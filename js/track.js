@@ -11,6 +11,7 @@
 import { clamp, lerp, smoothstep, wrap } from './utils.js';
 import { RING_PTS, RING_RUNS, JUNCTIONS } from './periph-data.js';
 import { CFG } from './config.js';
+import { REAL_ELEV } from './real-data.js';
 
 const STEP = 2;            // pas de la table (m)
 const EGRID = 10;          // pas de la grille d'altitude (m)
@@ -214,6 +215,15 @@ export class Track {
       for (let i = 1; i < m * 2; i++) { const a = (i - 1) % m, b = i % m; h[b] = clamp(h[b], h[a] - g, h[a] + g); }
       for (let i = m * 2; i > 0; i--) { const a = i % m, b = (i - 1) % m; h[b] = clamp(h[b], h[a] - g, h[a] + g); }
     }
+    // v30 : profil en long RÉEL (RGE ALTI / BD TOPO, IGN) entre la Porte de Gentilly et la Porte Dauphine
+    if (!globalThis.__NO_REAL_ELEV) {
+      const E = REAL_ELEV, e0 = E.s0, e1 = E.s0 + (E.h.length - 1) * E.step;
+      for (let i = 0; i < m; i++) {
+        const s = i * eg; if (s <= e0 || s >= e1) continue;
+        const f = (s - e0) / E.step, k = Math.min(E.h.length - 2, Math.floor(f)), v = lerp(E.h[k], E.h[k + 1], f - k);
+        h[i] = lerp(h[i], v, smoothstep(e0, e0 + 220, s) * smoothstep(e1, e1 - 150, s));
+      }
+    }
     this.elev = h;
     this.egrid = eg;
   }
@@ -342,6 +352,8 @@ export class Track {
       const s = /Maillot/.test(p.name) ? this.startS : /Ivry/.test(p.name) ? 3175 : wrap((best ? best.s : p.s) + 60, L);
       out.push({ name: p.name, s, entry: best });
     }
+    // v30 : départ au début du tronçon réaliste, juste avant la passerelle de la Porte de Gentilly
+    const po = out.find((o) => /Orl[ée]ans/.test(o.name)); if (po) po.s = 6262; else out.push({ name: "Porte d'Orléans", s: 6262, entry: null });
     out.sort((a, b) => wrap(a.s - this.startS, L) - wrap(b.s - this.startS, L));
     this._starts = out;
     return out;

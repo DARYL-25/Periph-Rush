@@ -28,203 +28,15 @@ import { buildDetailedLandmarks } from './landmarks.js';
 import { buildSkyline, buildRooftopSigns } from './skyline.js';
 import { seasonNow } from './wildlife.js';
 import { buildParcDesPrinces } from './stadium.js';
+import { Ramps } from './ramps.js';
+import { RealWorld } from './real.js';
+import { REAL_ZONE } from './real-data.js';
+const inReal = (s) => s >= REAL_ZONE[0] && s < REAL_ZONE[1];
 
 const ROW = 5;            // pas des rangées de construction (m)
 const MED = 0.31;         // demi-largeur de la DBA centrale
 const CEIL = 5.3;         // hauteur libre sous couverture
 const LW = CFG.LANE_WIDTH;
-
-// ---------- bretelles réelles (géométrie paramétrique) ----------
-class Ramps {
-  constructor(track) {
-    this.track = track;
-    const L = track.length;
-    this.list = [];
-    const J = track.junctions;
-    for (const j of J) {
-      const W = LW * Math.min(Math.max(j.lanes, 1), 2);
-      const h = track.elevationAt(j.s);
-      const target = Math.abs(h) > 2 ? 0 : h;
-      if (j.kind === 'X') {
-        const taper = 60, par = j.lanes > 1 ? 110 : 80, div = 240;
-        this.list.push({ j, kind: 'X', W, target, taper, par, div, G: 12 + W, s0: j.s - par - taper, s1: j.s + div });
-      } else {
-        const taper = 70, par = 100, div = 240;
-        this.list.push({ j, kind: 'E', W, target, taper, par, div, G: 12 + W, s0: j.s - div, s1: j.s + par + taper });
-      }
-    }
-    // entrecroisements : entrée suivie d'une sortie à moins de 420 m → voie continue
-    const sorted = [...J].sort((a, b) => a.s - b.s);
-    for (let i = 0; i < sorted.length; i++) {
-      const e = sorted[i], x = sorted[(i + 1) % sorted.length];
-      const d = wrap(x.s - e.s, L);
-      if (e.kind === 'E' && x.kind === 'X' && d < 420) this.list.push({ kind: 'W', W: LW, s0: e.s, s1: e.s + d });
-    }
-  }
-  // bretelles actives en s : [{gap, w, hr, parallel, r}]
-  at(s, hMain) {
-    const L = this.track.length, out = [];
-    for (const r of this.list) {
-      const u = wrap(s - r.s0, L);
-      if (u > wrap(r.s1 - r.s0, L)) continue;
-      let gap = 0, w = r.W, hr = hMain, t = 0;
-      if (r.kind === 'W') { out.push({ gap: 0, w, hr, parallel: true, r, t: 0 }); continue; }
-      if (r.kind === 'X') {
-        const v = s - r.j.s; const vv = v < -L / 2 ? v + L : v > L / 2 ? v - L : v;
-        if (vv < -r.par) w = r.W * smoothstep(-r.par - r.taper, -r.par, vv);
-        else if (vv > 0) {
-          t = vv / r.div;
-          gap = r.G * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(t, 1)));
-          hr = lerp(hMain, r.target, smoothstep(0.12, 0.95, t));
-        }
-      } else {
-        const v = r.j.s - s; const vv = v < -L / 2 ? v + L : v > L / 2 ? v - L : v; // >0 avant la jonction
-        if (vv < -r.par) w = r.W * smoothstep(-r.par - r.taper, -r.par, vv);
-        else if (vv > 0) {
-          t = vv / r.div;
-          gap = r.G * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(t, 1)));
-          hr = lerp(hMain, r.target, smoothstep(0.12, 0.95, t));
-        }
-      }
-      if (w < 0.05) continue;
-      out.push({ gap, w, hr, parallel: gap < 0.35, r, t });
-    }
-    // v17 : une bretelle qui diverge alors qu'une voie parallèle (accélération / entrecroisement) existe
-    // encore s'écarte depuis le bord EXTÉRIEUR de cette voie (avant : séparations au milieu de la voie)
-    let pw = 0;
-    for (const o of out) if (o.parallel) pw = Math.max(pw, o.w);
-    for (const o of out) { o.g = o.gap; o.pw = o.parallel ? 0 : pw; o.gap += o.pw; o.mid = o.pw + o.g * 0.5; }
-    out.sort((a, b) => a.gap - b.gap);
-    // fusion des voies parallèles superposées (entrecroisement + bretelle)
-    const merged = [];
-    for (const o of out) {
-      const last = merged[merged.length - 1];
-      if (last && last.parallel && o.parallel) { last.w = Math.max(last.w, o.w); continue; }
-      merged.push(o);
-    }
-    // séparation de chaque bretelle divergente : à mi-chemin entre le bord extérieur de ce qui est
-    // plus près de la chaussée (voie parallèle, autre bretelle) et son propre bord intérieur
-    let ref = pw;
-    for (const o of merged) {
-      if (o.parallel) continue;
-      o.ref = ref; o.mid = (ref + o.gap) * 0.5; o.room = o.gap - ref;
-      ref = Math.max(ref, o.gap + o.w);
-    }
-    return merged;
-  }
-  // géométrie d'UNE bretelle en s (pour les PNJ qui l'empruntent) ; null hors bretelle
-  one(r, s, hMain) {
-    const L = this.track.length;
-    const u = wrap(s - r.s0, L);
-    if (u > wrap(r.s1 - r.s0, L)) return null;
-    let gap = 0, w = r.W, hr = hMain, t = 0;
-    if (r.kind === 'W') return { gap, w, hr, t, parallel: true };
-    const v = r.kind === 'X' ? s - r.j.s : r.j.s - s;
-    const vv = v < -L / 2 ? v + L : v > L / 2 ? v - L : v;
-    if (vv < -r.par) w = r.W * smoothstep(-r.par - r.taper, -r.par, vv);
-    else if (vv > 0) {
-      t = vv / r.div;
-      gap = r.G * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(t, 1)));
-      hr = lerp(hMain, r.target, smoothstep(0.12, 0.95, t));
-    }
-    let g = gap, pw = 0, mid = gap * 0.5, ref = 0, room = gap;
-    if (gap >= 0.35) { // même décalage que at() (voie parallèle / autre bretelle plus proche)
-      const q = this.at(s, hMain).find((o) => o.r === r);
-      if (q) { gap = q.gap; pw = q.pw; mid = q.mid; ref = q.ref; room = q.room; }
-    }
-    return { gap, g, pw, mid, ref, room, w, hr, t, vv, parallel: g < 0.35 };
-  }
-  // v17 : position latérale (depuis le bord de la chaussée principale) de l'obstacle qui sépare
-  // la chaussée d'une bretelle divergente : DBA en pied de talus (rive en talus, bretelle haute)
-  // ou mur/DBA à mi-interstice. null tant que la bretelle est accolée (pas encore de séparation).
-  sepOff(o, s, hMain, list = null) {
-    if (o.parallel || o.g < 1.3 || o.room < 1.3) return null;
-    return this.talusSep(o, s, hMain, list) ? o.ref + 0.55 : o.mid;
-  }
-  // séparation en DBA de pied de talus (rive en talus, bretelle qui monte) — seulement pour la bretelle la
-  // plus proche (sinon la DBA couperait l'autre)
-  talusSep(o, s, hMain, list = null) {
-    if (o.parallel || o.g < 1.3 || o.room < 1.3) return false;
-    const sv = this.track.survey ? this.track.survey.side(s, 1) : null;
-    const inner = (list || this.at(s, hMain)).some((q) => q !== o && !q.parallel && q.gap < o.gap);
-    return !inner && o.hr - hMain > 1.5 && !!sv && sv.wall === 'talus';
-  }
-  // demi-épaisseur de la séparation (DBA / mur) entre chaussée et bretelle
-  get SEPW() { return 0.25; }
-  // v22 : dispositif de retenue réellement construit en rive droite (cf. buildSide) au droit de s :
-  //   R : bord extérieur roulable (chaussée + bretelles accolées), face : nu du dispositif côté
-  //   chaussée, c : marge centre-véhicule (demi-largeur « gabarit » half = largeur/2 − 0,18) →
-  //   butée = R + c − half. DBA : talon à R+0,55, le pneu vient lécher le talon ;
-  //   glissière en W : lisse à R+0,70 (la carrosserie la touche) ; parapet de viaduc vertical R+0,60.
-  barrier(s, hMain = this.track.elevationAt(s), list = this.at(s, hMain)) {
-    const t = this.track, Em = t.mainEdgeAt(s);
-    let R = Em, RH = hMain;
-    for (const o of list) if (Em + o.gap + o.w >= R) { R = Em + o.gap + o.w; RH = o.hr; }
-    const cover = !!t.coverAt(s);
-    const via = !!t.onViaduct(s) && hMain > 2 && RH > 2;
-    const trench = RH < -0.35 || cover;
-    let kind = 'dba';
-    if (!trench && via) kind = 'parapet';
-    else if (!trench) {
-      const sv = t.survey ? t.survey.side(s, 1) : null;
-      const scr = sv ? (sv.screen || (sv.wall === 'talus' ? 'talus' : 'grilleVerte')) : null;
-      if (scr === 'glissiere') kind = 'glissiere';
-    }
-    const off = { dba: 0.55, glissiere: 0.70, parapet: 0.60 }[kind];
-    const c = { dba: 0.40, glissiere: 0.44, parapet: 0.34 }[kind];   // ≈ 5 cm de garde (tolérance du maillage par rangées de 5 m)
-    return { R, RH, kind, face: R + off, c };
-  }
-  // v22 : butée latérale droite du gabarit sur la chaussée principale — partagée par le joueur, les
-  // événements et le contrôle de gabarit (tools/clearscan.py). Plus de mur invisible : on roule sur
-  // la bande dérasée / BAU jusqu'au dispositif de retenue réel, ou jusqu'à la séparation d'une
-  // bretelle divergente (DBA en pied de talus ou mur) ; le musoir peint (zébras) est franchissable.
-  mainMax(s, half, hMain = this.track.elevationAt(s)) {
-    const Em = this.track.mainEdgeAt(s);
-    const list = this.at(s, hMain);
-    const B = this.barrier(s, hMain, list);
-    let lim = B.R + B.c - half;
-    for (const o of list) {
-      if (o.parallel || o.g < 1.3) continue;
-      const sep = this.sepOff(o, s, hMain, list);
-      if (sep == null) continue;
-      // DBA de pied de talus (talon à sep) ou mur vertical épais (nu à sep − SEPW)
-      const c = this.talusSep(o, s, hMain, list) ? sep - 0.15 : sep - this.SEPW - 0.35;
-      lim = Math.min(lim, Em + c - half);
-    }
-    return Math.max(lim, Em - 0.72);
-  }
-  // v22 : butée gauche (DBA du TPC, éventuellement élargi) : talon de la DBA à mh + 0,31
-  medianHalfAt(s) {
-    let k = 0;
-    const sv = this.track.survey;
-    if (sv) for (const ds of [-36, -24, -12, 0, 12, 24, 36]) k += sv.wideMedian(s + ds) ? 1 : 0;
-    return 0.8 * smoothstep(0, 1, k / 7);
-  }
-  mainMin(s, half) {
-    return this.medianHalfAt(s) + 0.31 + 0.27 + half;   // pneu ~ 15 cm du talon (supports de panneaux sur le TPC)
-  }
-  // butée gauche sur une bretelle séparée (joueur engagé sur la bretelle)
-  rampMin(o, s, hMain, half) {
-    const Em = this.track.mainEdgeAt(s);
-    const sep = this.sepOff(o, s, hMain);
-    if (sep == null) return -Infinity;
-    // bande dérasée côté musoir limitée à 0,6 m : on ne roule pas dans l'interstice (remblais, murs)
-    return Em + (this.talusSep(o, s, hMain) ? o.gap - 0.35 : Math.max(sep + this.SEPW, o.gap - 0.6)) + 0.12 + half;
-  }
-  // bord extérieur de tout ce qui est roulable à droite (chaussée + bretelles) — r.R des rangées
-  outerEdge(s, hMain = this.track.elevationAt(s)) {
-    let e = this.track.mainEdgeAt(s);
-    const Em = e;
-    for (const o of this.at(s, hMain)) e = Math.max(e, Em + o.gap + o.w);
-    return e;
-  }
-  // largeur praticable supplémentaire à droite (voies parallèles) — pour le joueur
-  parallelWidth(s, hMain = 0) {
-    let w = 0;
-    for (const o of this.at(s, hMain)) if (o.parallel) w = Math.max(w, o.w);
-    return w;
-  }
-}
 
 // couronne d'arbre : 5 lobes déformés à normales radiales (aspect doux, 100 triangles)
 function makeTreeGeometry(T) {
@@ -261,8 +73,9 @@ function makeTreeGeometry(T) {
 
 // ============================================================
 export class World {
-  constructor(THREE, scene, track) {
+  constructor(THREE, scene, track, realTex = null) {
     this.T = THREE;
+    this.realTex = realTex;
     this.scene = scene;
     this.track = track;
     this.chunks = new Map();
@@ -285,6 +98,7 @@ export class World {
     this.skyline = buildSkyline(THREE, scene);                                          // v26 : tours et grands repères reconnaissables
     this.roofSigns = buildRooftopSigns(THREE, scene, this.scenery, track);              // v26 : enseignes lumineuses sur les toits
     this._p = {};
+    this.real = realTex ? new RealWorld(THREE, this, realTex) : null;                    // v30 : tronçon Porte d'Orléans → Porte Dauphine
   }
 
   // ---------- matériaux ----------
@@ -323,7 +137,7 @@ export class World {
     const Bt = makeAtlas(T, bEntries, 512, 6);   // v28 : 34 tuiles (6 × 6)
     const glow = makeAtlasLike(T, Bt, facades.map((f) => ({ image: f.glow.image })).concat([{ image: null }]), 512, 6);
     const m = {
-      road: new T.MeshPhongMaterial({ map: asphalt.map, bumpMap: asphalt.bump, bumpScale: 0.6, vertexColors: true, shininess: 6, specular: 0x111111 }),
+      road: this.realTex ? this.makeRoadMat() : new T.MeshPhongMaterial({ map: asphalt.map, bumpMap: asphalt.bump, bumpScale: 0.6, vertexColors: true, shininess: 6, specular: 0x111111 }),
       paint: new T.MeshPhongMaterial({ map: TX.paintTexture(T), vertexColors: true, side: DS, shininess: 18, specular: 0x222222, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
       struct: atlasify(new T.MeshLambertMaterial({ map: S.tex, vertexColors: true, side: DS })),
       concrete: new T.MeshLambertMaterial({ vertexColors: true, side: DS }), // compat. events.js
@@ -349,6 +163,20 @@ export class World {
     m.btiles = Bt.tiles;
     m.buildings = [m.bld];
     m.signCache = new Map();
+    return m;
+  }
+  // v30 : enrobé granuleux (granulats, normales), variations à grande échelle pour casser la répétition
+  makeRoadMat() {
+    const T = this.T, X = this.realTex, m = new T.MeshStandardMaterial({ map: X.road, normalMap: X.roadN, normalScale: new T.Vector2(0.45, 0.45), vertexColors: true, roughness: 0.94, metalness: 0, envMapIntensity: 0.9 });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uNo = { value: X.noise }; sh.uniforms.uLamp = this.lampU = this.lampU || { value: 0 };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D uNo; uniform float uLamp;')
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, .84, .62) * uLamp * .13;')
+        .replace('#include <map_fragment>', `vec4 sampledDiffuseColor = texture2D(map, vMapUv * 1.6); diffuseColor *= sampledDiffuseColor;
+float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; diffuseColor.rgb *= .70 + n1 * .42 + n2 * .22;`);
+    };
+    m.customProgramCacheKey = () => 'road30';
     return m;
   }
   signMat(tex) {
@@ -529,6 +357,7 @@ export class World {
     this.tick();
     const n = this.chunkCount();
     const cur = this.chunkIndex(playerS);
+    if (this.real) this.real.update(cur);
     const want = new Set();
     for (let i = -CFG.CHUNKS_BEHIND; i <= CFG.CHUNKS_AHEAD; i++) want.add(((cur + i) % n + n) % n);
     for (const [idx, chunk] of this.chunks) {
@@ -564,12 +393,14 @@ export class World {
     // v26 : fenêtres des tours éclairées la nuit, feux d'obstacle
     if (this.skyline) this.skyline.tick(1 / 60, Math.min(1, this.mats.lampGlow.opacity / 0.85));
     if (this.winT) this.winT.value += 1 / 60;
+    if (this.real) { this.real.winT.value += 1 / 60; this.real.lamps.value = Math.min(1, this.mats.bld.emissiveIntensity); if (this.lampU) this.lampU.value = this.real.lamps.value; }
     if (this.roofSigns) this.roofSigns.tick(1 / 60, Math.min(1, this.mats.lampGlow.opacity / 0.85));
   }
 
   prebuild(playerS) {
     const n = this.chunkCount();
     const cur = this.chunkIndex(playerS);
+    if (this.real) this.real.update(cur);
     for (let i = -CFG.CHUNKS_BEHIND; i <= CFG.CHUNKS_AHEAD; i++) {
       const idx = ((cur + i) % n + n) % n;
       if (!this.chunks.has(idx)) this.buildChunk(idx);
@@ -633,12 +464,14 @@ export class World {
     B.fac = TX.FACADES.map((f, i) => new TileView(Bb, bt['f' + i]));
     B.roof = new TileView(Bb, bt.roof);
     const glow = [];
-    const ctx = { s0, len, rows, B, glow, rand, group, geoms, idx, graf: new Batch() };
+    const ctx = { s0, len, rows, B, glow, rand, group, geoms, idx, graf: new Batch(), rand2: rng(idx * 6151 + 77) };
+    const RL = this.real && this.real.has(idx) ? this.real : null;
+    if (RL) RL.remap(B, idx);
 
     this.buildRoad(ctx);
     this.buildPaint(ctx);
-    this.buildMedian(ctx);
-    for (const side of [1, -1]) this.buildSide(ctx, side);
+    if (RL) { RL.median(ctx); RL.side(ctx, 1); RL.side(ctx, -1); RL.between(ctx); }
+    else { this.buildMedian(ctx); for (const side of [1, -1]) this.buildSide(ctx, side); }
     this.buildShoulder(ctx);
     this.buildRampStructures(ctx);
     this.buildCovers(ctx);
@@ -646,11 +479,12 @@ export class World {
     this.buildLighting(ctx);
     this.buildFeatures(ctx);
     this.buildWater(ctx);
-    this.buildTrees(ctx);
+    if (RL) RL.vegetation(ctx); else this.buildTrees(ctx);
     this.buildSpots(ctx);
 
     // bâtiments réels
-    this.scenery.buildChunk(idx, 21, B.fac, B.roof);
+    this.scenery.buildChunk(idx, RL ? 150 : 21, B.fac, B.roof, !!RL);
+    if (RL) { RL.buildings(ctx); this.addMesh(ctx, B.R, RL.mat, true, true); }
     // silhouette lointaine (au-delà des données)
     this.buildFarSkyline(ctx);
 
@@ -720,7 +554,7 @@ export class World {
         for (const [x, k] of pts) {
           const lat = side * x;
           const p = P(r, lat, r.h);
-          ids.push(B.road.v(p[0], p[1], p[2], lat / 8, r.s / 8, shade(base, k)));
+          ids.push(B.road.v(p[0], p[1], p[2], lat / 8, r.s / 8, r.cover ? [k * .62, k * .53, k * .42] : shade(base, k)));   // v30 : sous couverture, lumière sodium et non ciel ouvert
         }
         if (prev) for (let k = 0; k < ids.length - 1; k++) {
           if (side > 0) B.road.quad(prev[k], prev[k + 1], ids[k + 1], ids[k]);
@@ -878,7 +712,9 @@ export class World {
           // zébras (bandes obliques) dans le musoir tant que l'écart < 4 m
           if (oa.g < 4.2 && Math.abs(oa.hr - a.h) < 0.4) {
             const midL = a.Em + oa.mid;
-            this.paintLine(P2, a.s + 1, a.s + 2.2, midL - oa.g * 0.45, midL + oa.g * 0.45, 0.016);
+            // v30 : hachures obliques réelles (bandes de 0,6 m inclinées), plus de barreaux d'échelle
+            const w2 = oa.g * 0.45, sk = Math.min(3.4, w2 * 1.6), q4 = [[a.s + .6, -w2], [a.s + 1.5, -w2], [a.s + 1.5 + sk, w2], [a.s + .6 + sk, w2]].map(([ss, dl]) => { const pp = {}; t.pointAt(ss, pp); const la = midL + dl; return P2.v(pp.x + pp.rx * la, pp.y + .017, pp.z + pp.rz * la, .5, ss / 3, [1, 1, 1]); });
+            P2.quad(q4[0], q4[1], q4[2], q4[3]);
           }
         }
       }
@@ -1318,8 +1154,9 @@ export class World {
         const deckTop = Math.max(p.y + CEIL + 1.3, 0.25);
         boxAt(B.gba, r, 0, p.y + CEIL, W2, deckTop - p.y - CEIL, 0.9, rgb(0xc9c5bc), 3);
         // v17 : poutre de rive du pont de la porte de Châtillon peinte en bleu-blanc-rouge (relevé)
-        if (end === c.s0 && this.isPorteBridge(c, 'Porte de Châtillon')) {
-          for (const [k, col] of [[-1, 0x1d4f9c], [0, 0xf2f2ef], [1, 0xc8102e]]) boxAt(B.metal, this.rowAt(end - 0.5), k * W2 / 3, p.y + CEIL, W2 / 3 + 0.02, Math.min(1.6, deckTop - p.y - CEIL), 0.08, rgb(col), 1);
+        // v30 : c'est le pont de la Porte de MONTROUGE (relevé sept. 2026) — grands aplats bleus, liserés blancs, rouge au centre
+        if (end === c.s0 && end > 7300 && end < 7345) {
+          for (const [x0, x1, col] of [[-.5, -.13, 0x5d78b8], [-.13, -.06, 0xd9d9d6], [-.06, .1, 0xc23a36], [.1, .17, 0xd9d9d6], [.17, .5, 0x5b77ba]]) boxAt(B.metal, this.rowAt(end - 0.5), (x0 + x1) / 2 * W2, p.y + CEIL, W2 * (x1 - x0), Math.min(1.6, deckTop - p.y - CEIL), 0.08, rgb(col), 1);
         }
         boxAt(B.gba, r, 0, p.y + CEIL - 0.25, W2, 0.25, 1.0, rgb(0x9d998f), 3);   // larmier
         boxAt(B.gba, r, 0, deckTop, W2, 0.3, 0.45, rgb(0xb9b5ac), 3);              // bordure
@@ -1380,7 +1217,7 @@ export class World {
   // candélabre à crosse : mât effilé + bras courbe vers la chaussée (dir = sens latéral du bras)
   lampPost(ctx, r, lat, y0, dirs, h = 11, foot = 0.42) {
     const { B, glow } = ctx;
-    const mastC = rgb(0x8a9097);
+    const mastC = rgb(0xa9b596);   // v30 : mâts peints vert d'eau (relevé)
     const base = P(r, lat, y0);
     cylinder(B.metal, base[0], y0, base[2], 0.16, 0.08, h, 6, mastC);
     boxAt(B.metal, r, lat, y0, foot, 0.5, foot, shade(mastC, 0.85)); // embase
@@ -1397,7 +1234,7 @@ export class World {
       const tip = P(r, tipLat, y0 + h + R * 0.7);
       this.tube(B.metal, prev, tip, 0.1, mastC);
       // luminaire plat (carter gris, vasque éclairante)
-      boxAt(B.metal, r, tipLat + dir * 0.25, y0 + h + R * 0.7 - 0.12, 0.85, 0.16, 0.36, rgb(0x6c7176));
+      boxAt(B.metal, r, tipLat + dir * 0.25, y0 + h + R * 0.7 - 0.12, 0.85, 0.16, 0.36, rgb(0x3b3f42));
       boxAt(B.lamp, r, tipLat + dir * 0.25, y0 + h + R * 0.7 - 0.15, 0.7, 0.04, 0.3, [1, 1, 1]);
       const g = P(r, tipLat + dir * 0.25, y0 + h + R * 0.7 - 0.3);
       glow.push(g[0], g[1], g[2]);
@@ -2049,23 +1886,24 @@ export class World {
           const Lw = t.mainEdgeAt(f.s), Rw = Eo;
           const yd = Math.max(r.h + 5.7, 0.35), len = f.len || 20;
           const span = Rw + Lw + 26, cx = (Rw - Lw) / 2;
+          const TH = f.slim ? 0.6 : 1.15;
           const conc = rgb(0xbdb8ad), concD = rgb(0x8f8b83), stone = rgb(0xa58f6f);
-          boxAt(B.gba, r, cx, yd, span, 1.15, len, conc, 4);                        // tablier
+          boxAt(B.gba, r, cx, yd, span, TH, len, conc, 4);                        // tablier
           boxAt(B.gba, r, cx, yd - 0.22, span, 0.22, len - 1.2, concD, 4);          // sous-face
           for (const e of [-len / 2 + 0.18, len / 2 - 0.18]) {                      // garde-corps des deux rives du pont
             const rr = this.rowAt(f.s + e);
             if (f.parapet === 'cage') {   // passerelle : cage grillagée verte en arceaux
               const a0 = P(rr, cx - span / 2, 0), a1 = P(rr, cx + span / 2, 0);
-              this.railQuad(B.bars, [a0[0], a0[2]], [a1[0], a1[2]], yd + 1.15, 2.6, rgb(0x4f8a66), 2);
+              this.railQuad(B.bars, [a0[0], a0[2]], [a1[0], a1[2]], yd + TH, 2.6, rgb(0x4f8a66), 2);
               boxAt(B.metal, rr, cx, yd + 3.75, span, 0.1, 0.1, rgb(0x4f8a66));
             } else if (f.parapet === 'balustrade') {
-              boxAt(B.gba, rr, cx, yd + 1.15, span, 0.25, 0.36, rgb(0xcfc9bc), 4);
-              for (let x = -span / 2 + 0.6; x < span / 2; x += 1.2) boxAt(B.gba, rr, cx + x, yd + 1.4, 0.34, 0.62, 0.3, rgb(0xcfc9bc));
-              boxAt(B.gba, rr, cx, yd + 2.02, span, 0.2, 0.4, rgb(0xd6d0c3), 4);
+              boxAt(B.gba, rr, cx, yd + TH, span, 0.25, 0.36, rgb(0xcfc9bc), 4);
+              for (let x = -span / 2 + 0.6; x < span / 2; x += 1.2) boxAt(B.gba, rr, cx + x, yd + TH + 0.25, 0.34, 0.62, 0.3, rgb(0xcfc9bc));
+              boxAt(B.gba, rr, cx, yd + TH + 0.87, span, 0.2, 0.4, rgb(0xd6d0c3), 4);
             } else {
               const a0 = P(rr, cx - span / 2, 0), a1 = P(rr, cx + span / 2, 0);
-              boxAt(B.gba, rr, cx, yd + 1.15, span, 0.28, 0.3, rgb(0xcfc9bc), 4);
-              this.railQuad(B.bars, [a0[0], a0[2]], [a1[0], a1[2]], yd + 1.43, 0.95, rgb(0x8d979c), 2);
+              boxAt(B.gba, rr, cx, yd + TH, span, 0.28, 0.3, rgb(0xcfc9bc), 4);
+              this.railQuad(B.bars, [a0[0], a0[2]], [a1[0], a1[2]], yd + TH + 0.28, 0.95, rgb(0x8d979c), 2);
             }
           }
           // culées en meulière derrière les DBA de rive, pile(s) dans l'axe du TPC

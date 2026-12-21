@@ -15,6 +15,7 @@ import { VehicleFactory, CATALOG, PLAYER_IDS } from './vehicles.js';
 import { World } from './world.js';
 import { loadSignFont } from './signs.js';
 import { Ambience } from './weather.js';
+import { loadReal } from './real.js';
 import { Traffic } from './traffic.js';
 import { Events } from './events.js';
 import { Player } from './player.js';
@@ -124,10 +125,12 @@ async function boot() {
 
   await step(62, 'Béton, bitume et panneaux…');
   await loadSignFont();
-  const world = new World(THREE, scene, track);
+  let realTex = null;
+  try { realTex = await loadReal(THREE); } catch (e) { console.warn('Textures réalistes indisponibles', e); }
+  const world = new World(THREE, scene, track, realTex);
   const ambience = new Ambience(THREE, scene, camera);
   ambience.register(world.ambienceHooks());
-  ambience.register({ renderer });
+  ambience.register({ renderer, realTex, realMat: world.real && world.real.mat });
 
   const fleet = new Fleet(THREE, scene, factory, plates);
   const traffic = new Traffic(THREE, scene, track, factory, fleet);

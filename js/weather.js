@@ -14,25 +14,25 @@ const SUNRISE = 7.3, SUNSET = 19.9;
 const PRESETS = {
   jour: {
     skyTop: 0x4e93d6, skyHor: 0xd8e6f2, fog: 0xc9d8e6, fogFar: 1050,
-    hemiSky: 0xcaddee, hemiGrd: 0x8a8f84, hemiInt: 1.2,
-    sunCol: 0xfff3d8, sunInt: 1.9, sunY: 0.8, sunX: 0.45,
-    lamps: 0, windows: 0, wet: 0, rain: 0, head: 0, expo: 1.12, clouds: 0.8,
+    hemiSky: 0xdfe3e6, hemiGrd: 0x9a9284, hemiInt: 0.8,
+    sunCol: 0xffefd6, sunInt: 4.3, sunY: 0.8, sunX: 0.45,
+    lamps: 0, windows: 0, wet: 0, rain: 0, head: 0, expo: 0.86, clouds: 0.8,
   },
   coucher: {
     skyTop: 0x4b5d8c, skyHor: 0xf2a35c, fog: 0xdba97e, fogFar: 900,
     hemiSky: 0xd8a880, hemiGrd: 0x584a42, hemiInt: 0.7,
-    sunCol: 0xffa860, sunInt: 1.1, sunY: 0.16, sunX: -0.7,
-    lamps: 0.75, windows: 0.45, wet: 0, rain: 0, head: 1, expo: 1.05, clouds: 0.55,
+    sunCol: 0xffa860, sunInt: 2.6, sunY: 0.16, sunX: -0.7,
+    lamps: 0.75, windows: 0.45, wet: 0, rain: 0, head: 1, expo: 0.95, clouds: 0.6,
   },
   nuit: {
     skyTop: 0x0a1422, skyHor: 0x3a3a48, fog: 0x1b1e2a, fogFar: 780,   // v23 : halo orangé de la ville sur l'horizon
-    hemiSky: 0x2a3a54, hemiGrd: 0x0d1014, hemiInt: 0.55,
-    sunCol: 0x9fb6d8, sunInt: 0.28, sunY: 0.6, sunX: -0.3,
+    hemiSky: 0x5a5f68, hemiGrd: 0x2c2620, hemiInt: 1.1,
+    sunCol: 0x9fb6d8, sunInt: 0.2, sunY: 0.6, sunX: -0.3,
     lamps: 1, windows: 1, wet: 0, rain: 0, head: 1, expo: 1.15, clouds: 0.12,
   },
   nuitPluie: {
     skyTop: 0x0a1018, skyHor: 0x1e2836, fog: 0x10171f, fogFar: 560,
-    hemiSky: 0x27364a, hemiGrd: 0x0d1014, hemiInt: 0.5,
+    hemiSky: 0x50555e, hemiGrd: 0x2a2520, hemiInt: 1.0,
     sunCol: 0x8ea6c8, sunInt: 0.22, sunY: 0.6, sunX: -0.3,
     lamps: 1, windows: 0.9, wet: 1, rain: 1, head: 1, expo: 1.15, clouds: 0.5,
   },
@@ -45,7 +45,7 @@ const PRESETS = {
   pluie: {
     skyTop: 0x6f7d8a, skyHor: 0xa8b2ba, fog: 0x9aa5ae, fogFar: 640,
     hemiSky: 0xa8b2ba, hemiGrd: 0x5e625e, hemiInt: 0.8,
-    sunCol: 0xdde4ea, sunInt: 0.55, sunY: 0.7, sunX: 0.3,
+    sunCol: 0xdde4ea, sunInt: 1.1, sunY: 0.7, sunX: 0.3,
     lamps: 0.35, windows: 0.25, wet: 1, rain: 1, head: 1, expo: 1.0, clouds: 1.0,
   },
 };
@@ -124,20 +124,27 @@ export class Ambience {
         uniform vec3 sunDir; uniform float clouds; uniform float sunAmt; uniform float drift;
         uniform sampler2D cloudMap;
         void main(){
-          vec3 d = normalize(vP);
-          float h = clamp(d.y * 1.6, 0.0, 1.0);
-          vec3 col = mix(hor, top, pow(h, 0.75));
-          // nuages projetés sur le dôme (drift lent)
-          if (d.y > 0.02) {
-            vec2 uv = vec2(atan(d.z, d.x) / 6.2831 + drift, clamp(d.y * 1.35, 0.0, 1.0));
-            float c = texture2D(cloudMap, uv).r * clouds;
-            c *= smoothstep(0.02, 0.18, d.y);
-            col = mix(col, cloudTint, clamp(c, 0.0, 0.85));
-          }
-          // soleil : disque net + halo large
-          float sd = max(dot(d, normalize(sunDir)), 0.0);
-          col += sunCol * sunAmt * (pow(sd, 900.0) * 1.6 + pow(sd, 24.0) * 0.18);
+          // v30 : ciel physique simplifié (voile d'horizon, halo de Mie) et altocumulus projetés sur un plan
+          vec3 d = normalize(vP), sd3 = normalize(sunDir);
+          float h = clamp(d.y, 0.0, 1.0), sd = max(dot(d, sd3), 0.0);
+          vec3 col = mix(hor, top, 1.0 - pow(1.0 - h, 3.2));
+          col = mix(col, hor * 1.04, exp(-h * 9.0) * .75);
+          col += sunCol * sunAmt * (pow(sd, 8.0) * .10 + pow(sd, 64.0) * .16);
+          if (d.y > 0.0) {
+            vec2 p = d.xz / (d.y + .10); vec2 q = p * .052 + vec2(drift, drift * .4);
+            float w = texture2D(cloudMap, q * .31 + .37).r;                                   // grands bancs
+            float n = texture2D(cloudMap, q).r * .50 + texture2D(cloudMap, q * 2.7 + .2).g * .32 + texture2D(cloudMap, q * 7.3).b * .18;
+            vec2 o = sd3.xz * .012;
+            float n2 = texture2D(cloudMap, q + o).r * .50 + texture2D(cloudMap, (q + o) * 2.7 + .2).g * .32 + texture2D(cloudMap, (q + o) * 7.3).b * .18;
+            float th = .70 - clouds * .30 + (w - .5) * -.34;
+            float c = smoothstep(th, th + .20, n) * smoothstep(0.0, .10, d.y) * min(1.0, clouds * 1.6);
+            float lit = clamp(.80 + (n - n2) * 2.6 - (n - th) * .45, .42, 1.12);
+            vec3 cc = mix(mix(hor, top, .35) * .82, cloudTint, lit) + sunCol * sunAmt * pow(sd, 10.0) * .22;
+            col = mix(col, cc, c * .94);
+            col += sunCol * sunAmt * pow(sd, 1400.0) * 5.0 * (1.0 - c * .8);
+          } else col = mix(hor * .62, vec3(.16, .155, .145) * (.25 + hor.g), smoothstep(0.0, -.18, d.y));
           gl_FragColor = vec4(col, 1.0);
+          #include <colorspace_fragment>
         }`,
     });
     this.sky = new THREE.Mesh(skyGeo, this.skyMat);
@@ -160,7 +167,23 @@ export class Ambience {
     this._m4 = new THREE.Matrix4();
   }
 
-  register(hooks) { Object.assign(this.hooks, hooks); }
+  register(hooks) {
+    Object.assign(this.hooks, hooks);
+    if (hooks.realTex) this.skyMat.uniforms.cloudMap.value = hooks.realTex.noise;
+    if (hooks.renderer) { // v30 : les vitrages, l'enrobé et les carrosseries reflètent le VRAI ciel du moment
+      const T = this.T; this.pmrem = new T.PMREMGenerator(hooks.renderer); this.envScene = new T.Scene();
+      const dome = new T.Mesh(new T.SphereGeometry(50, 24, 14), this.skyMat); this.envScene.add(dome);
+      const city = new T.Mesh(new T.CylinderGeometry(40, 40, 9, 24, 1, true).translate(0, .5, 0), this.cityMat = new T.MeshBasicMaterial({ color: 0x6f6a62, side: T.BackSide })); this.envScene.add(city);
+    }
+  }
+  refreshEnv(force = false) {
+    if (!this.pmrem) return;
+    const c = this.cur, key = [Math.round((this.hour || 0) * 3), Math.round((c.rain || 0) * 5), Math.round((this.fogAmt || 0) * 4), Math.round((c.windows || 0) * 4), this.presetName].join('|');
+    if (!force && key === this._envKey) return; this._envKey = key;
+    this.cityMat.color.copy(this.skyMat.uniforms.hor.value).multiplyScalar(.36);
+    const rt = this.pmrem.fromScene(this.envScene, 0, .5, 120), old = this._envRT; this._envRT = rt;
+    this.scene.environment = rt.texture; if (old) old.dispose();
+  }
 
   // qualité des ombres selon la puissance de l'appareil
   setShadowQuality(tier) {
@@ -333,7 +356,7 @@ export class Ambience {
     const fog = this.scene.fog;
     fog.color.copy(fogC).lerp(this._tunnelFog || (this._tunnelFog = new T.Color(0x2a1d10)), tb);
     fog.far = lerp(c.fogFar, 300, tb);
-    fog.near = lerp(60, 24, tb);
+    fog.near = lerp(Math.min(170, c.fogFar * .16), 24, tb);
     this.hemi.color.copy(mix('hemiSky')).lerp(this._tunnelHemi || (this._tunnelHemi = new T.Color(0xcfa96a)), tb * 0.8);
     this.hemi.groundColor.copy(mix('hemiGrd'));
     this.hemi.intensity = c.hemiInt * (1 - tb * 0.25) + tb * 0.45; // couvertures éclairées au sodium jour et nuit
@@ -350,14 +373,17 @@ export class Ambience {
     const H = this.hooks;
     if (H.renderer) H.renderer.toneMappingExposure = c.expo;
     // reflets d'environnement des carrosseries atténués la nuit / sous la pluie
-    if ('environmentIntensity' in this.scene) this.scene.environmentIntensity = lerp(0.18, 1, this.continuous ? this.daylight : 1) * (1 - 0.3 * (c.rain || 0));
+    if ('environmentIntensity' in this.scene) this.scene.environmentIntensity = lerp(0.5, 0.62, this.continuous ? this.daylight : 1) * (1 - 0.3 * (c.rain || 0));
     if (H.lampMat) {
       H.lampMat.color.setHex(0x40454c).lerp(new T.Color(0xffc46a), c.lamps);
       H.lampMat.color.multiplyScalar(1 + c.lamps * 1.2);
     }
     if (H.buildingMats) for (const bm of H.buildingMats) bm.emissiveIntensity = c.windows;
     if (H.lampGlowMat) H.lampGlowMat.opacity = c.lamps * 0.85;
-    if (H.roadMat) {
+    if (H.roadMat && H.roadMat.isMeshStandardMaterial) { // v30 : enrobé PBR — sec et mat, ou mouillé et miroitant
+      const sc = c.snowCover || 0; H.roadMat.roughness = lerp(.94, .20, c.wet); H.roadMat.color.setScalar(1 - c.wet * .48); H.roadMat.envMapIntensity = .9 + c.wet * .5; H.roadMat.normalScale.setScalar(.45 - c.wet * .25);
+      if (sc > .01) H.roadMat.color.lerp(this._snowC || (this._snowC = new T.Color(2.2, 2.25, 2.35)), sc * .75);
+    } else if (H.roadMat) {
       H.roadMat.shininess = 6 + c.wet * 120;
       H.roadMat.specular.setScalar(0.06 + c.wet * 0.75);
       H.roadMat.color.setScalar(1 - c.wet * 0.42);
@@ -368,6 +394,7 @@ export class Ambience {
     if (H.paintMat) H.paintMat.opacity = 1 - (c.snowCover || 0) * 0.7;
     if (H.tunnelLightMat) H.tunnelLightMat.color.setHex(0xffb860); // sodium (relevé v12)
 
+    this.refreshEnv();
     // ciel suit la caméra
     if (playerPos) this.sky.position.set(playerPos.x, 0, playerPos.z);
 

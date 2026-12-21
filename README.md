@@ -107,3 +107,7 @@ Jeu original créé avec Claude. Three.js © MIT. Police des panneaux : Barlow S
 Condensed (SIL OFL, `fonts/`). **Tracé, voies, ouvrages, bâtiments et occupation du
 sol : © contributeurs OpenStreetMap, sous licence ODbL** (https://www.openstreetmap.org/copyright). Aucune affiliation avec les
 constructeurs automobiles : silhouettes stylisées sans logos ni badges.
+
+## Tronçon réaliste (v30)
+
+Porte de Gentilly → Porte Dauphine (≈ 10,8 km). Emprises et hauteurs des bâtiments, profil en long et ponts : © IGN — BD TOPO®, RGE ALTI® (Licence Ouverte Etalab 2.0). Arbres : Ville de Paris, « Les arbres » (ODbL). Feuillage, écorce, herbe et terre dérivés de `@dgreenheck/ez-tree` (MIT, © 2024 Daniel Greenheck) — licence : `assets/real/LICENSE-ez-tree.txt`. Toutes les autres textures sont synthétisées par `tools/real/`.

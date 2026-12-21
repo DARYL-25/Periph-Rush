@@ -334,11 +334,11 @@ export class Scenery {
   }
 
   // construit les bâtiments d'un segment : 1 batch par façade + 1 batch toitures
-  buildChunk(ci, roadClear, facB, roofB) {
+  buildChunk(ci, roadClear, facB, roofB, real = false) {
     const list = this.byChunk.get(ci);
     if (!list) return;
     for (const b of list) {
-      if (b.dist < roadClear) continue; // ne jamais empiéter sur la chaussée
+      if (b.dist < roadClear || (real && (b.custom || b.h > 23))) continue; // ne jamais empiéter sur la chaussée
       this.drawBuilding(b, facB, roofB);
     }
   }

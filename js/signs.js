@@ -283,7 +283,7 @@ export function bpStack(THREE, lines, minW = 0) {
       let x = (W - tot) / 2;
       if (ln.ref) { // v28 : cartouche d'autoroute rouge devant la mention (« A 10 BORDEAUX-NANTES », « A 13 ROUEN »)
         const rh = c * 1.3;
-        ctx.fillStyle = '#c8102e'; ctx.fillRect(x, ym - rh / 2, rw0, rh);
+        ctx.fillStyle = ln.kind === 'green' ? '#24499c' : '#c8102e'; ctx.fillRect(x, ym - rh / 2, rw0, rh);   // v30 : cartouche bleu sur plaque verte (« A13 ROUEN »)
         ctx.strokeStyle = '#f6f7f4'; ctx.lineWidth = 2; ctx.strokeRect(x + 2, ym - rh / 2 + 2, rw0 - 4, rh - 4);
         drawSignText(ctx, ln.ref, x + rw0 / 2, ym, c * 0.82, '#f6f7f4', 'center', L2);
         x += rw0 + c * 0.4;

@@ -1,0 +1,339 @@
+// ============================================================
+// Périph' Rush — v30 : moteur de décor RÉALISTE du tronçon Porte d'Orléans → Porte Dauphine
+//  • matériau PBR unique à tableau de textures (62 couches : façades, parements, sols) avec normales,
+//    rugosité et vitrages qui reflètent le ciel ; fenêtres allumées la nuit
+//  • ~1 000 bâtiments réels (emprises + hauteurs IGN) : façade attribuée une par une au premier rang
+//  • ~11 800 arbres (positions/essences Ville de Paris + alignements relevés), feuillage photographique
+//  • profils en travers relevés sur place, tronçon par tronçon (murs, couronnements, talus, murets)
+// Données : js/real-data.js · profils : js/real-profile.js · textures : tools/real/*.py
+// ============================================================
+import { LID } from './real-layers.js';
+const NFAC = LID.pierre - 0.5;   // couches < NFAC : façades (4 travées × 4 niveaux)
+import { REAL_ZONE, REAL_STYLES, REAL_BLD, REAL_TREES, REAL_ROADS } from './real-data.js';
+import { profileR, profileL } from './real-profile.js';
+import { rgb, shade, P, band, boxAt } from './geo.js';
+import { CFG } from './config.js';
+import { rng, clamp, smoothstep } from './utils.js';
+
+const img = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error(src)); i.src = src; });
+const pixels = (im, w = im.width, h = im.height) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); const d = g.getImageData(0, 0, w, h); c.width = c.height = 1; return d.data; };
+
+export async function loadReal(T, base = 'assets/real/') {
+  const n = Object.keys(LID).length, S = 512, Q = 256;
+  const A = new Uint8Array(n * S * S * 4), N = new Uint8Array(n * Q * Q * 4);
+  const [g0, n0, leaves, bark, noise, road, roadN, ...sheets] = await Promise.all(['g0', 'n0', 'leaves', 'bark', 'noise', 'road', 'roadn', ...[0, 1, 2, 3].slice(0, Math.ceil(n / 16)).map((i) => 'a' + i)].map((f) => img(base + f + '.webp')));
+  sheets.forEach((im, k) => {                     // couches stockées bas → haut (v = 0 en pied de façade)
+    const d = pixels(im);
+    for (let i = k * 16; i < Math.min(n, k * 16 + 16); i++) {
+      const cx = (i % 4) * S, cy = ((i % 16) >> 2) * S;
+      for (let y = 0; y < S; y++) { const o = ((cy + S - 1 - y) * 2048 + cx) * 4; A.set(d.subarray(o, o + S * 4), (i * S * S + y * S) * 4); }
+    }
+  });
+  { const d = pixels(g0);                         // masque de vitrage (256² par couche) → alpha, interpolé ×2
+    for (let i = 0; i < n; i++) { const cx = (i % 8) * Q, cy = (i >> 3) * Q; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) A[(i * S * S + y * S + x) * 4 + 3] = d[((cy + ((S - 1 - y) >> 1)) * 2048 + cx + (x >> 1)) * 4]; } }
+  { const d = pixels(n0);
+    for (let i = 0; i < n; i++) { const cx = (i % 8) * Q, cy = (i >> 3) * Q; for (let y = 0; y < Q; y++) { const o = ((cy + Q - 1 - y) * 2048 + cx) * 4; N.set(d.subarray(o, o + Q * 4), (i * Q * Q + y * Q) * 4); } } }
+  const arr = (data, s, srgb) => { const t = new T.DataArrayTexture(data, s, s, n); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; if (srgb) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t; };
+  const tex = (im, srgb, rep) => { const t = new T.Texture(im); if (srgb) t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; };
+  return { A: arr(A, S, true), N: arr(N, Q, false), leaves: tex(leaves, true), bark: tex(bark, true, true), noise: tex(noise, false, true), road: tex(road, true, true), roadN: tex(roadN, false, true) };
+}
+
+// ---------- accumulateur de sommets : position / uv / couleur / couche ----------
+class RBatch {
+  constructor() { this.pos = []; this.uv = []; this.col = []; this.lay = []; this.idx = []; this.n = 0; }
+  put(x, y, z, u, v, c, l) { this.pos.push(x, y, z); this.uv.push(u, v); this.col.push(c[0], c[1], c[2]); this.lay.push(l); return this.n++; }
+  build(T) {
+    if (!this.idx.length) return null;
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(this.col, 3)); g.setAttribute('layer', new T.Float32BufferAttribute(this.lay, 1));
+    g.setIndex(this.n > 65535 ? new T.Uint32BufferAttribute(this.idx, 1) : new T.Uint16BufferAttribute(this.idx, 1)); g.computeVertexNormals(); g.computeBoundingSphere(); return g;
+  }
+}
+// vue sur une couche : même interface que Batch (geo.js) ; ku/kv remettent les uv historiques à l'échelle,
+// grey : les teintes d'origine (prévues pour les anciennes textures claires) ne gardent que leur valeur
+class RView {
+  constructor(b, name, ku = 1, kv = 1, grey = false) { this.b = b; this.l = LID[name] ?? LID.dba; this.ku = ku; this.kv = kv; this.grey = grey; }
+  get count() { return this.b.n; }
+  v(x, y, z, u, w, c) { if (this.grey) { const k = clamp((c[0] + c[1] + c[2]) / 3 / 0.55, 0.55, 1.2); c = [k, k, k]; } return this.b.put(x, y, z, u * this.ku, w * this.kv, c, this.l); }
+  tri(a, b, c) { this.b.idx.push(a, b, c); }
+  quad(a, b, c, d) { this.b.idx.push(a, b, c, a, c, d); }
+  addGeometry(geo, c, uvScale = 1) { const p = geo.getAttribute('position'), uv = geo.getAttribute('uv'), base = this.b.n; for (let i = 0; i < p.count; i++) this.v(p.getX(i), p.getY(i), p.getZ(i), uv ? uv.getX(i) * uvScale : 0, uv ? uv.getY(i) * uvScale : 0, c); if (geo.index) for (let i = 0; i < geo.index.count; i++) this.b.idx.push(geo.index.array[i] + base); else for (let i = 0; i < p.count; i++) this.b.idx.push(base + i); geo.dispose(); }
+}
+
+const W1 = [1, 1, 1], COV = [1, 1, 1];
+export class RealWorld {
+  constructor(T, world, tex) {
+    this.T = T; this.w = world; this.tex = tex; this.lamps = { value: 0 }; this.winT = { value: 0 };
+    const L = CFG.CHUNK_LEN; this.c0 = Math.round(REAL_ZONE[0] / L); this.c1 = Math.round(REAL_ZONE[1] / L) - 1;
+    const by = (k) => { const m = new Map(); m.at = (i) => m.get(i) || m.set(i, []).get(i); return m; };
+    this.bld = by(); for (const b of REAL_BLD) this.bld.at(Math.floor(b[0] / L)).push(b);
+    this.trees = by(); for (let i = 0; i < REAL_TREES.length; i += 5) this.trees.at(Math.floor(REAL_TREES[i] / L)).push(i);
+    this.roads = by(); for (const [w, f] of REAL_ROADS) for (let i = 0; i + 5 < f.length; i += 3) this.roads.at(Math.floor(f[i + 2] / L)).push([w, f[i] / 10, f[i + 1] / 10, f[i + 3] / 10, f[i + 4] / 10]);
+    this.mat = this.makeMat(); this.leafMat = this.makeLeafMat(); this.barkMat = new T.MeshLambertMaterial({ map: tex.bark, color: 0xb9ada0 });
+    this.geo = [0, 1, 2, 3, 4, 5].map((k) => ({ near: treeGeo(T, k, 1.75), mid: treeGeo(T, k, .5), far: treeGeo(T, k, .17) }));
+    this.trunk = new T.CylinderGeometry(.6, 1, 1, 6, 1, true).translate(0, .5, 0);
+    this.lod = [];
+  }
+  has(idx) { return idx >= this.c0 && idx <= this.c1; }
+  makeMat() {
+    const T = this.T, m = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 1, metalness: 0, envMapIntensity: 1 });
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, { uA: { value: this.tex.A }, uN: { value: this.tex.N }, uNo: { value: this.tex.noise }, uLamp: this.lamps, uWt: this.winT });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float layer;\nvarying float vL;\nvarying vec2 vU;\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = layer; vU = uv; vW = position;')
+        .replace('#include <shadowmap_vertex>', 'if (dot(transformedNormal, mvPosition.xyz) > 0.0) transformedNormal = -transformedNormal;\n#include <shadowmap_vertex>');   // faces retournées : biais d\'ombre du bon côté
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>
+precision highp sampler2DArray;
+uniform sampler2DArray uA; uniform sampler2DArray uN; uniform sampler2D uNo; uniform float uLamp; uniform float uWt;
+varying float vL; varying vec2 vU; varying vec3 vW;
+float rHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+vec4 rA; vec4 rN; float rGlass; float rFac;`)
+        .replace('#include <map_fragment>', `float lay = floor(vL + .5);
+rA = texture(uA, vec3(vU, lay)); rN = texture(uN, vec3(vU, lay)); rFac = step(lay, ${NFAC.toFixed(1)}); rGlass = rA.a * rFac;
+vec2 cel = floor(vU * 4.0); float hc = rHash(cel + lay * 7.0);
+vec3 alb = rA.rgb; alb *= mix(1.0, .62 + .76 * hc, rGlass);                                  // chaque baie a sa propre valeur (rideaux, pièces)
+vec2 mw = vec2(vW.x + vW.z, vW.y * 1.7 + vW.x * .3) * .021; float mac = texture2D(uNo, mw).r * .65 + texture2D(uNo, mw * 4.7).g * .35;
+alb *= mix(1.0, .74 + mac * .52, 1.0 - rGlass);
+diffuseColor.rgb *= alb;`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(rN.b, .05 + hc * .05, rGlass * .85);')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = rGlass * .62;')
+        .replace('#include <normal_fragment_maps>', `{ vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vU), s1 = dFdy(vU); vec3 Nn = normal; vec3 q1p = cross(q1, Nn), q0p = cross(Nn, q0); vec3 Tt = q1p * s0.x + q0p * s1.x, Bb = q1p * s0.y + q0p * s1.y; float dt = max(dot(Tt, Tt), dot(Bb, Bb)); float sc = dt == 0.0 ? 0.0 : inversesqrt(dt);
+vec2 nm = (rN.xy * 2.0 - 1.0) * mix(1.15, .35, rGlass); nm += (vec2(hc, rHash(cel.yx + 3.7)) - .5) * .035 * rGlass; normal = normalize(Tt * sc * nm.x + Bb * sc * nm.y + Nn * sqrt(max(.05, 1.0 - dot(nm, nm)))); }`)
+        .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, .84, .62) * uLamp * .11 * (1.0 - rGlass) * exp(-max(0.0, vW.y - 3.0) * .09);   // éclairage public diffus
+if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc) * 7.1 + lay)); vec3 wc = mix(vec3(1.0, .72, .42), vec3(.85, .93, 1.0), step(.7, rHash(cel + 9.1))); totalEmissiveRadiance += rGlass * on * wc * (.35 + rA.rgb * 1.2) * uLamp * .85; }`);
+    };
+    m.customProgramCacheKey = () => 'real30'; return m;
+  }
+  makeLeafMat() {
+    const T = this.T, m = new T.MeshLambertMaterial({ map: this.tex.leaves, alphaTest: .42, side: T.DoubleSide });
+    m.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+{ vec2 dx = dFdx(vMapUv) * 1024.0, dy = dFdy(vMapUv) * 1024.0; float lv = max(0.0, .5 * log2(max(dot(dx, dx), dot(dy, dy)))); diffuseColor.a *= 1.0 + lv * .28; }`)
+        .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+    };
+    m.customProgramCacheKey = () => 'leaf30'; return m;
+  }
+  // remplace les vues d'atlas historiques par les couches réalistes (ponts, couvertures, piles, bretelles…)
+  remap(B, idx) {
+    const R = this.R = new RBatch(); this.b = R; const V = (n, u, v, g) => new RView(R, n, u, v, g); B.R = R;
+    B.gba = V('dba', .8, .45, true); B.wall = V(idx < 78 ? 'lave' : 'lisse', 1, 1, true); B.ceil = V('plafond', 1, 1, true); B.ground = V('trottoir', 2, 2, true); B.grass = V('herbe', 1.4, 1.4, true); B.ivy = V('lierre', 1.2, 1.2, true);
+    const M = { beton: 'lisse', beige: 'dalles', meuliere: 'meuliere', pierre: 'pierre', moellons: 'pierre', dalles: 'dalles', caissons: 'lave', talus: 'lisse' };
+    for (const k in B.mat) B.mat[k] = V(M[k] || 'lisse', 1, 1, true);
+    this.V = V; this.view = {}; for (const k in LID) this.view[k] = new RView(R, k);
+  }
+
+  // ---------- terre-plein central : deux murets bas et bande de terre envahie d'herbes ----------
+  median(ctx) {
+    const { rows } = ctx, w = this.w, V = this.view, mh = (r) => w.medianHalf(r), c = shade(W1, .95), cd = shade(W1, .7);
+    for (const sg of [1, -1]) {
+      const prof = [[.31, 0, cd], [.24, .1, c], [.13, .3, c], [.1, .74, shade(W1, 1.12)], [-.1, .74, shade(W1, 1.12)], [-.12, .1, cd]];
+      for (let k = 0; k < prof.length - 1; k++) { const a = prof[k], b = prof[k + 1]; band(V.dba, rows, (r) => [sg * (mh(r) + a[0]), r.h + a[1], a[2]], (r) => [sg * (mh(r) + b[0]), r.h + b[1], b[2]], c, 5, 2.4); }
+    }
+    band(V.terre, rows, (r) => (mh(r) > .3 ? [-(mh(r) - .1), r.h + .52] : null), (r) => (mh(r) > .3 ? [mh(r) - .1, r.h + .52] : null), W1, 3, 3);
+    // herbes folles
+    if (!ctx.weeds) ctx.weeds = [];
+    const rd = ctx.rand2; for (const r of rows) if (mh(r) > .4 && !r.cover) for (let k = 0; k < 2; k++) if (rd() < .34) { const q = P(r, (rd() - .5) * 1.1, r.h + .4); ctx.weeds.push([q[0], q[1], q[2], .18 + rd() * rd() * .6]); }
+  }
+
+  // comble l'interstice chaussée / bretelle quand les deux sont au même niveau
+  between(ctx) {
+    const V = this.view, w = this.w;
+    for (const slot of [0, 1]) band(V.rue, ctx.rows, (r) => { const q = r.ramps[slot]; return q && !q.parallel && q.g > .35 && Math.abs(q.hr - r.h) <= .62 ? [r.Em + q.ref + .3, r.h - .012] : null; }, (r) => { const q = r.ramps[slot]; return q && !q.parallel && q.g > .35 && Math.abs(q.hr - r.h) <= .62 ? [r.Em + q.gap - .3, q.hr - .012] : null; }, shade(W1, 1.1), 5, 5);
+    void w;
+  }
+
+  // ---------- une rive complète, d'après le profil relevé ----------
+  side(ctx, sd) {
+    const { rows, B } = ctx, w = this.w, V = this.view, t = w.track, prof = sd > 0 ? profileR : profileL;
+    const E = (r) => (sd > 0 ? r.R : r.Lft), H = (r) => (sd > 0 ? r.RH : r.LH), X = (v) => sd * v, key = sd > 0 ? '_pR' : '_pL';
+    const pf = (r) => r[key] || (r[key] = prof(r.s));
+    const trench = (r) => H(r) < -.35 || r.cover, via = (r) => r.viaduct && H(r) > 2, slope = (r) => trench(r) && !r.cover && !!pf(r).slope;
+    // segments [r0, r1] homogènes (profil de la rangée amont) → pas de trou aux changements de parement
+    const seg = (on, view, fa, fb, su, sv, ca = W1, cb = ca) => { for (let i = 0; i < rows.length - 1; i++) { const a = rows[i], b = rows[i + 1]; if (!on(a)) continue; const vw = typeof view === 'function' ? view(a) : view; if (!vw) continue; const b2 = b[key] === a[key] ? b : Object.assign(Object.create(b), { [key]: pf(a), cover: a.cover, viaduct: a.viaduct }); const q = [fa(a), fa(b2), fb(b2), fb(a)]; if (q.some((e) => !e)) continue; const p = q.map((e, k) => P(k === 0 || k === 3 ? a : b, X(e[0]), e[1])); const k0 = ca === COV ? (a.cover ? [.78, .66, .5] : W1) : ca, k1 = ca === COV ? k0 : cb; const d0 = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]), d1 = Math.hypot(q[2][0] - q[1][0], q[2][1] - q[1][1]); const S = typeof su === 'function' ? su(a) : su, Sv = typeof sv === 'function' ? sv(a) : sv; vw.quad(vw.v(...p[0], a.s / S, 0, k0), vw.v(...p[1], b.s / S, 0, k0), vw.v(...p[2], b.s / S, d1 / Sv, k1), vw.v(...p[3], a.s / S, d0 / Sv, k1)); } };
+    const c = W1, cd = shade(W1, .72), cl = shade(W1, 1.15);
+    // bordure + muret de rive (le talon reste à R + 0,55 : butée de conduite inchangée)
+    const mur = (r) => !via(r), MH = (r) => pf(r).dba ?? .82;
+    const blocs = (r) => pf(r).blocs;
+    seg((r) => mur(r), V.dba, (r) => [E(r) + .28, H(r) + .005], (r) => [E(r) + .3, H(r) + .11], 5, 2, cd, c);
+    seg((r) => mur(r), V.trottoir, (r) => [E(r) + .3, H(r) + .11], (r) => [E(r) + .6, H(r) + .13], 4, 4, cd);
+    seg((r) => mur(r), V.dba, (r) => [E(r) + .55, H(r) + .1], (r) => [E(r) + .62, H(r) + .3], 5, 2.2, cd, c);
+    seg((r) => mur(r), V.dba, (r) => [E(r) + .62, H(r) + .3], (r) => [E(r) + .72, H(r) + MH(r)], 5, 2.2, c, c);
+    seg((r) => mur(r), V.dba, (r) => [E(r) + .72, H(r) + MH(r)], (r) => [E(r) + .96, H(r) + MH(r)], 5, 2.2, cl);
+    seg((r) => mur(r), V.dba, (r) => [E(r) + .96, H(r) + MH(r)], (r) => [E(r) + .98, H(r)], 5, 2.2, cd);
+    // blocs béton modulaires (joints et ouïes) : Porte de Gentilly
+    for (const r of rows) if (mur(r) && blocs(r) && !r.cover) for (const o of [0, 2.5]) { const q = w.rowAt(r.s + o); boxAt(V.blanc, q, X(E(r) + .8), H(r), .56, MH(r) + .03, .09, [.08, .075, .07]); boxAt(V.blanc, w.rowAt(r.s + o + 1.2), X(E(r) + .62), H(r) + .02, .1, .16, .55, [.05, .05, .05]); }
+    // --- murs de tranchée ---
+    const wx = (r) => E(r) + 1.25 + (r.cover ? 0 : pf(r).gap || 0), base = (r) => H(r) + .12;
+    const vert = (r) => trench(r) && !slope(r), topY = (r) => (r.cover ? r.h + 5.32 : pf(r).wh ? H(r) + pf(r).wh : Math.max(H(r) + 1.0, (pf(r).over || 0) + Math.min(0, H(r) + 1.6 > 0 ? 0 : 0)));
+    seg((r) => vert(r) && !r.cover, (r) => V[pf(r).bed || 'trottoir'], (r) => [E(r) + .97, base(r) + ((pf(r).gap || 0) > .6 ? .35 : 0)], (r) => [wx(r), base(r) + ((pf(r).gap || 0) > .6 ? .45 : 0)], 4, 4);
+    seg(vert, (r) => (r.cover ? V[pf(r).tun || 'lisse'] : V[pf(r).wall || 'lisse']), (r) => [wx(r), H(r)], (r) => [wx(r), topY(r)], (r) => pf(r).su || 6, (r) => pf(r).sv || 6, COV, COV);
+    const open = (r) => vert(r) && !r.cover, back = (r) => Math.min(0, topY(r) - .02);
+    // couronnement béton : débord + dessus
+    const cr = (r) => pf(r).crown || 'dalle';
+    seg((r) => open(r), V.dba, (r) => [wx(r) - .12, topY(r) - .3], (r) => [wx(r) - .12, topY(r) + .02], 5, 2.4, shade(W1, 1.05));
+    seg((r) => open(r), V.dba, (r) => [wx(r) - .12, topY(r) - .3], (r) => [wx(r), topY(r) - .3], 5, 2.4, shade(W1, .4));
+    seg((r) => open(r), V.dba, (r) => [wx(r) - .12, topY(r) + .02], (r) => [wx(r) + .42, topY(r) + .02], 5, 2.4, cl);
+    seg((r) => open(r), V.dba, (r) => [wx(r) + .42, topY(r) + .02], (r) => [wx(r) + .42, Math.min(-.05, topY(r) - .1)], 5, 2.4, cd);
+    seg((r) => open(r) && cr(r) === 'carres', V.carres, (r) => [wx(r) - .1, topY(r)], (r) => [wx(r) - .1, topY(r) + 1.45], 5.6, 1.45);
+    seg((r) => open(r) && cr(r) === 'carres', V.dba, (r) => [wx(r) - .1, topY(r) + 1.45], (r) => [wx(r) + .3, topY(r) + 1.45], 5, 2.4, cl);
+    seg((r) => open(r) && cr(r) === 'carres', V.dba, (r) => [wx(r) + .3, topY(r) + 1.45], (r) => [wx(r) + .3, topY(r)], 5, 2.4, cd);
+    seg((r) => open(r) && cr(r) === 'solide', (r) => V[pf(r).wall], (r) => [wx(r) + .02, topY(r)], (r) => [wx(r) + .02, topY(r) + .95], 6, 6);
+    seg((r) => open(r) && cr(r) === 'solide', V.dba, (r) => [wx(r) - .06, topY(r) + .95], (r) => [wx(r) + .42, topY(r) + 1.0], 5, 2.4, cl);
+    seg((r) => open(r) && cr(r) === 'solide', V.dba, (r) => [wx(r) + .42, topY(r) + 1.0], (r) => [wx(r) + .42, topY(r)], 5, 2.4, cd);
+    // écran ou clôture posés au-dessus du mur (panneaux béton, bardage ocre)
+    seg((r) => open(r) && pf(r).tier, (r) => V[pf(r).tier[0]], (r) => [wx(r) + (pf(r).tier[2] || .3), topY(r)], (r) => [wx(r) + (pf(r).tier[2] || .3), topY(r) + pf(r).tier[1]], (r) => pf(r).tier[3] || 6, (r) => pf(r).tier[1], shade(W1, .95));
+    seg((r) => open(r) && pf(r).tier, V.dba, (r) => [wx(r) + (pf(r).tier[2] || .3) - .08, topY(r) + pf(r).tier[1]], (r) => [wx(r) + (pf(r).tier[2] || .3) + .2, topY(r) + pf(r).tier[1]], 5, 2.4, cl);
+    // conduite incendie rouge fixée au mur (Passy)
+    for (let i = 0; i < rows.length - 1; i++) { const r = rows[i]; if (open(r) && pf(r).pipe) w.tube(B.metal, P(r, X(wx(r) - .22), H(r) + 3.1), P(rows[i + 1], X(wx(rows[i + 1]) - .22), H(rows[i + 1]) + 3.1), .17, rgb(0xb3251f)); }
+    const ivy = (r) => pf(r).ivy && (((Math.floor(r.s / 15) * 2654435761) >>> 0) % 10) > 3;
+    // lierre retombant
+    seg((r) => open(r) && ivy(r), V.lierre, (r) => [wx(r) - .2, topY(r) - pf(r).ivy * (.25 + 1.1 * Math.sin(r.s * .37) ** 2 * Math.abs(Math.sin(r.s * .11)))], (r) => [wx(r) - .24, topY(r) + (pf(r).tier ? pf(r).tier[1] * (.45 + .4 * Math.sin(r.s * .53) ** 2) : .25)], 2.6, 2.6, [.86, .78, .7]);
+    seg((r) => open(r) && ivy(r) && pf(r).tier, V.lierre, (r) => [wx(r) - .24, topY(r) + pf(r).tier[1] * (.45 + .4 * Math.sin(r.s * .53) ** 2)], (r) => [wx(r) + .5, topY(r) + pf(r).tier[1] * (.55 + .6 * Math.sin(r.s * .53) ** 2)], 2.6, 2.6, [.86, .78, .7]);
+    // --- talus ---
+    const foot = (r) => pf(r).foot || 0, sx = (r) => E(r) + (foot(r) ? 1.5 : 1.0), sy = (r) => H(r) + (foot(r) || MH(r) - .1), run = (r) => Math.max(2.2, (-sy(r)) * (pf(r).slope.k || 1.7)), sTop = (r) => sx(r) + run(r);
+    seg((r) => slope(r) && foot(r), V.lisse, (r) => [E(r) + 1.45, H(r)], (r) => [E(r) + 1.45, H(r) + foot(r)], 6, 6);
+    seg((r) => slope(r) && foot(r), V.dba, (r) => [E(r) + 1.38, H(r) + foot(r)], (r) => [E(r) + 1.8, H(r) + foot(r) + .03], 5, 2.4, cl);
+    seg(slope, (r) => V[pf(r).slope.s || 'herbe'], (r) => [sx(r), sy(r)], (r) => [sx(r) + run(r) * .5, sy(r) * .42], 7, 7, W1);
+    seg(slope, (r) => V[pf(r).slope.s || 'herbe'], (r) => [sx(r) + run(r) * .5, sy(r) * .42], (r) => [sTop(r), .02], 7, 7, W1);
+    seg((r) => slope(r) && pf(r).back, (r) => V[pf(r).back[0]], (r) => [sTop(r) - .4, -.9], (r) => [sTop(r) - .4, pf(r).back[1]], 6, 6);
+    seg((r) => slope(r) && pf(r).back, V.dba, (r) => [sTop(r) - .46, pf(r).back[1]], (r) => [sTop(r), pf(r).back[1]], 5, 2.4, cl);
+    // --- hors tranchée : muret / contre-allée ---
+    const flat = (r) => !trench(r) && !via(r), ext = (r) => pf(r).ext;
+    seg((r) => flat(r) && ext(r), V.rue, (r) => [E(r) + .98, H(r) + .02], (r) => [E(r) + ext(r)[0], H(r) + .02], 5, 5, shade(W1, 1.25));
+    seg((r) => flat(r) && ext(r), V.blanc, (r) => [E(r) + ext(r)[0] - .55, H(r) + .035], (r) => [E(r) + ext(r)[0] - .4, H(r) + .035], 5, 5, [.75, .75, .72]);
+    seg((r) => flat(r) && ext(r), (r) => V[ext(r)[1]], (r) => [E(r) + ext(r)[0], H(r)], (r) => [E(r) + ext(r)[0], H(r) + ext(r)[2]], 6, 6);
+    seg((r) => flat(r) && ext(r), V.dba, (r) => [E(r) + ext(r)[0] - .04, H(r) + ext(r)[2]], (r) => [E(r) + ext(r)[0] + .4, H(r) + ext(r)[2]], 5, 2.4, cl);
+    seg((r) => flat(r) && pf(r).muret, (r) => V[pf(r).muret[0]], (r) => [E(r) + pf(r).muret[2], H(r)], (r) => [E(r) + pf(r).muret[2], H(r) + pf(r).muret[1]], 6, 6);
+    seg((r) => flat(r) && pf(r).muret, V.dba, (r) => [E(r) + pf(r).muret[2] - .05, H(r) + pf(r).muret[1]], (r) => [E(r) + pf(r).muret[2] + .4, H(r) + pf(r).muret[1]], 5, 2.4, cl);
+    // --- viaducs : longrine béton brune + lisses métalliques vert pâle ou garde-corps à barreaux ---
+    const px = (r) => E(r) + .6;
+    seg(via, V.dba, (r) => [E(r) + .25, H(r) + .005], (r) => [E(r) + .3, H(r) + .13], 5, 2, cd, c);
+    seg(via, V.dba, (r) => [E(r) + .3, H(r) + .13], (r) => [px(r), H(r) + .15], 5, 2, c);
+    seg(via, V.dba, (r) => [px(r), H(r) + .15], (r) => [px(r) + .04, H(r) + .72], 5, 2.4, c); seg(via, V.dba, (r) => [px(r) + .04, H(r) + .72], (r) => [px(r) + .45, H(r) + .74], 5, 2.4, cl);
+    seg(via, V.lisse, (r) => [px(r) + .45, H(r) + .74], (r) => [px(r) + .45, H(r) - 1.7], 6, 6);
+    // garde-corps : lisses (tubes) ou barreaudage
+    const railG = rgb(0x9fae8c), railB = rgb(0xb5b294), railF = rgb(0x3f6b52);
+    const lisses = (r, a, y, n, col) => { const i = rows.indexOf(r), q = rows[i + 1]; if (!q) return; for (let k = 0; k < n; k++) w.tube(B.metal, P(r, X(a(r) + (k === n - 1 ? 0 : -.06)), y(r) + .22 + k * .3), P(q, X(a(q) + (k === n - 1 ? 0 : -.06)), y(q) + .22 + k * .3), k === n - 1 ? .11 : .085, col); boxAt(B.metal, r, X(a(r) + .06), y(r), .07, .28 + (n - 1) * .3, .1, col); };
+    for (const r of rows) {
+      if (via(r) && (pf(r).rail || 'lisses') === 'lisses') lisses(r, (q) => px(q) + .25, (q) => H(q) + .74, 3, railG);
+      if (open(r) && cr(r) === 'lisses') lisses(r, (q) => wx(q) + .15, topY, 3, railB);
+      if (open(r) && cr(r) === 'balus') this.balus(r, w.rowAt(r.s + 2.5), (q) => X(wx(r) + .12), topY(r));
+      if (flat(r) && pf(r).balus) this.balus(r, w.rowAt(r.s + 2.5), () => X(E(r) + pf(r).balus), H(r) + .1);
+      if (open(r) && cr(r) === 'solide' && Math.round(r.s) % 10 === 0) boxAt(V.dba, r, X(wx(r) + .16), topY(r) - .1, .62, 1.3, .9, cl, 4);
+    }
+    const bars = (on, x, y, col, h = 1.05) => w.railBand(B.bars, rows, on, (r) => X(x(r)), y, h, col, 2);
+    bars((r) => via(r) && pf(r).rail === 'bars', (r) => px(r) + .25, (r) => H(r) + .74, rgb(0x86a88f)); bars((r) => open(r) && cr(r) === 'bars', (r) => wx(r) + .15, topY, rgb(0x86a88f));
+    bars((r) => flat(r) && ext(r) && ext(r)[3], (r) => E(r) + ext(r)[0] + .8, (r) => H(r) + .3, rgb(0x15181a), 2.0); bars((r) => slope(r) && pf(r).back === undefined && pf(r).topRail, (r) => sTop(r) - .2, () => 0, rgb(0x7fa38b), 1.1);
+    for (const [on, x, y, h] of [[(r) => slope(r) && pf(r).fence, (r) => E(r) + 1.62, (r) => H(r) + foot(r), 1.05], [(r) => flat(r) && pf(r).fence, (r) => E(r) + 1.6, (r) => H(r) + .1, 1.8], [(r) => via(r) && pf(r).fence, (r) => px(r) + .5, (r) => H(r) + .74, 1.7]]) { w.railBand(B.chain, rows, on, (r) => X(x(r)), y, h, railF, 2.2); for (const r of rows) if (on(r) && Math.round(r.s) % 5 === 0) boxAt(B.metal, r, X(x(r)), y(r), .06, h + .06, .06, railF); }
+    // paroi de fond sous le terrain
+    seg((r) => r.h < -.8 && !slope(r), V.lisse, (r) => [wx(r) + .5, Math.min(r.h, H(r)) - .3], (r) => [wx(r) + .5, -.04], 6, 6, cd);
+    // naissance / fin d'une bretelle : le bord extérieur saute de plusieurs mètres → tympan maçonné + sol, jamais de jour
+    for (let i = 0; i < rows.length - 1; i++) {
+      const a = rows[i], b = rows[i + 1]; if (Math.abs(E(a) - E(b)) < 2.5 || a.cover || b.cover) continue;
+      const e0 = Math.min(E(a), E(b)) + .3, e1 = Math.max(E(a), E(b)) + 1.6, lo = Math.min(H(a), H(b), a.h, b.h) - .35, hi = Math.max(H(a), H(b)) + .02, vw = V[pf(a).wall || 'lisse'] || V.lisse, q = (r, x, y) => P(r, X(x), y);
+      for (const r of [a, b]) if (hi - lo > .5) { const p = [q(r, e0, lo), q(r, e1, lo), q(r, e1, hi), q(r, e0, hi)]; vw.quad(vw.v(...p[0], 0, 0, W1), vw.v(...p[1], (e1 - e0) / 6, 0, W1), vw.v(...p[2], (e1 - e0) / 6, (hi - lo) / 6, W1), vw.v(...p[3], 0, (hi - lo) / 6, W1)); }
+      const w2 = V.rue; for (const y of hi - lo > .5 ? [lo + .3, hi] : [lo + .3]) w2.quad(w2.v(...q(a, e0, y), 0, 0, W1), w2.v(...q(a, e1, y), (e1 - e0) / 5, 0, W1), w2.v(...q(b, e1, y), (e1 - e0) / 5, 1, W1), w2.v(...q(b, e0, y), 0, 1, W1));
+    }
+    // --- sol de la ville ---
+    const lu = w.scenery.landuse, offs = [0, 2.2, 5, 9, 16, 28, 45, 70, 105, 150, 210, 290]; let prev = null, pk = null;
+    const KL = { wood: 'sousbois', park: 'herbe', pitch: 'herbe', cemetery: 'gravier', rail: 'gravier', water: 'rue' };
+    for (const r of rows) {
+      let x0, y0; const f = pf(r);
+      if (slope(r)) { x0 = sTop(r) - .1; y0 = .02; } else if (trench(r)) { x0 = wx(r) + .42; y0 = Math.min(0, topY(r)); } else if (via(r)) { x0 = 0; y0 = 0; } else { x0 = E(r) + (ext(r) ? ext(r)[0] + .3 : .98); y0 = H(r) > .1 ? H(r) : Math.min(H(r), .02); }
+      const pt = offs.map((o, k) => { const la = X(x0 + o), y = k === 0 ? y0 : k === 1 && H(r) > .1 && !via(r) ? H(r) * .7 : k < 4 && H(r) > .1 && !via(r) ? H(r) * (1 - (o / 12)) : 0; const q = P(r, la, Math.max(0, y)); if (k === 0) q[1] = y0; const kind = lu.at(q[0], q[2]); let ln = KL[kind] || (f.sol && k < 5 ? f.sol : k > 3 ? 'trottoir' : 'trottoir'); if (f.bois && k < 9) ln = k < 2 ? 'herbe' : 'sousbois'; if (kind === 'water') q[1] = -3.6; return [q, ln]; });
+      if (prev) for (let k = 0; k < offs.length - 1; k++) { const vw = V[pt[k][1]], sc = vw === V.trottoir ? 7 : 8, u = (q) => vw.v(q[0], q[1], q[2], q[0] / sc, q[2] / sc, shade(W1, vw === V.trottoir ? .8 : 1)); vw.quad(u(prev[k][0]), u(prev[k + 1][0]), u(pt[k + 1][0]), u(pt[k][0])); }
+      prev = pt;
+    }
+  }
+  // balustrade à claustra béton (dés + potelets) sur 5 m
+  balus(r, mid, lat, y) {
+    const V = this.view.dba, la = lat(r), c1 = shade(W1, 1.08), cl = shade(W1, 1.22);
+    boxAt(V, mid, la, y, .42, .2, 5.04, c1, 5); boxAt(V, mid, la, y + .82, .44, .2, 5.04, cl, 5); boxAt(V, r, la, y + .1, .52, 1.06, .62, c1, 5);
+    for (let k = 1; k < 9; k++) boxAt(V, this.w.rowAt(r.s + .1 + k * .55), la, y + .2, .26, .62, .24, c1, 5);
+  }
+
+  // ---------- bâtiments réels ----------
+  buildings(ctx) {
+    const V = this.view, T = this.T, rd = ctx.rand2;
+    for (const b of this.bld.at(ctx.idx)) {
+      const [, m, h10, si, f] = b, H = h10 / 10, [fac, fh, bw, o = {}] = REAL_STYLES[si], pts = []; let x = 0, z = 0; for (let i = 0; i < f.length; i += 2) { x += f[i] / 10; z += f[i + 1] / 10; pts.push([x, z]); }
+      const vw = V[fac] || V.enduit, near = Math.abs(m) < 75, tint = shade(W1, .92 + (h10 * 7 % 13) / 80), n = pts.length, Hm = o.m || o.r ? Math.max(H - (o.m ? 3.4 : 2.6), H * .7) : H;
+      const floors = Math.max(1, Math.round(Hm / fh)), vk = floors / 4 / Hm; let per = 0; const L = pts.map((p, i) => Math.hypot(pts[(i + 1) % n][0] - p[0], pts[(i + 1) % n][1] - p[1])); const nor = [];
+      for (let i = 0; i < n; i++) {
+        const a = pts[i], c = pts[(i + 1) % n], l = L[i]; nor.push([-(c[1] - a[1]) / (l || 1), (c[0] - a[0]) / (l || 1)]); if (l < .15) continue;
+        let u0 = 0, u1; if (o.smooth) { u0 = per / (bw * 4); u1 = (per + l) / (bw * 4); } else { const bays = Math.round(l / bw); u1 = Math.max(bays, l < 1.6 ? .18 : 1) / 4; u0 = ((i * 5) % 4) / 4; u1 += u0; if (l < 1.6) { u0 = .01; u1 = .05; } } per += l;
+        const g0 = o.g ? Math.min(4, Hm * .4) : 0;
+        if (g0) { const q = V.rdc; q.quad(q.v(a[0], -.6, a[1], 0, 0, W1), q.v(c[0], -.6, c[1], l / 17, 0, W1), q.v(c[0], g0, c[1], l / 17, .25, W1), q.v(a[0], g0, a[1], 0, .25, W1)); }
+        const lo = g0 || -1; vw.quad(vw.v(a[0], lo, a[1], u0, lo * vk, tint), vw.v(c[0], lo, c[1], u1, lo * vk, tint), vw.v(c[0], Hm, c[1], u1, floors / 4, tint), vw.v(a[0], Hm, a[1], u0, floors / 4, tint));
+      }
+      const miter = (i, d) => { const a = nor[(i - 1 + n) % n], b2 = nor[i]; let mx = a[0] + b2[0], mz = a[1] + b2[1]; const q = mx * mx + mz * mz; if (q < .15) return [pts[i][0] + b2[0] * d, pts[i][1] + b2[1] * d]; const k = Math.min(2 * d / q, d * 2.2 / Math.sqrt(q)) * (d < 0 ? 1 : 1); return [pts[i][0] + mx * (d < 0 ? Math.max(2 * d / q, d * 2.2 / Math.sqrt(q)) : k), pts[i][1] + mz * (d < 0 ? Math.max(2 * d / q, d * 2.2 / Math.sqrt(q)) : k)]; };
+      const slab = (v2, y, d, th, col) => { const O = pts.map((_, i) => miter(i, d)); for (let i = 0; i < n; i++) { if (L[i] < .3) continue; const j = (i + 1) % n, a = pts[i], c = pts[j], p = O[i], q = O[j], l = L[i] / 5; v2.quad(v2.v(p[0], y, p[1], 0, 0, col), v2.v(q[0], y, q[1], l, 0, col), v2.v(q[0], y + th, q[1], l, th / 5, col), v2.v(p[0], y + th, p[1], 0, th / 5, col)); v2.quad(v2.v(a[0], y + th, a[1], 0, 0, col), v2.v(c[0], y + th, c[1], l, 0, col), v2.v(q[0], y + th, q[1], l, d / 5, col), v2.v(p[0], y + th, p[1], 0, d / 5, col)); const dk = shade(col, .55); v2.quad(v2.v(a[0], y, a[1], 0, 0, dk), v2.v(c[0], y, c[1], l, 0, dk), v2.v(q[0], y, q[1], l, d / 5, dk), v2.v(p[0], y, p[1], 0, d / 5, dk)); } };
+      if (o.b && near) for (let k = 1; k <= floors; k++) slab(V.blanc, k * Hm / floors - .16, o.b, .3, [.66, .64, .6]);
+      if (o.c) slab(V.blanc, Hm - .1, o.c > 1 ? .5 + o.c * .6 : .55, .35, o.c > 1 ? [.42, .44, .46] : [.55, .5, .43]);
+      // toiture
+      const roof = (R2, y, view, col = W1, s = 7) => { let tri = []; try { tri = T.ShapeUtils.triangulateShape(R2.map((q) => new T.Vector2(q[0], q[1])), []); } catch (e) { return; } const id = R2.map((q) => view.v(q[0], y, q[1], q[0] / s, q[1] / s, col)); for (const [a, b2, c] of tri) view.tri(id[a], id[b2], id[c]); };
+      if (o.arch) { // couverture cintrée (institut, halls)
+        let cx = 0, cz = 0; for (const p of pts) { cx += p[0] / n; cz += p[1] / n; } let R0 = pts, y0 = Hm; for (const [k, dy] of [[.93, .16], [.78, .34], [.55, .5], [.28, .6]]) { const R1 = pts.map((p) => [cx + (p[0] - cx) * k, cz + (p[1] - cz) * k]), y1 = Hm + dy * Math.min(9, H * .5); for (let i = 0; i < n; i++) { const j = (i + 1) % n; V.zinc.quad(V.zinc.v(R0[i][0], y0, R0[i][1], 0, 0, shade(W1, .7)), V.zinc.v(R0[j][0], y0, R0[j][1], L[i] / 7, 0, shade(W1, .7)), V.zinc.v(R1[j][0], y1, R1[j][1], L[i] / 7, .6, shade(W1, .8)), V.zinc.v(R1[i][0], y1, R1[i][1], 0, .6, shade(W1, .8))); } R0 = R1; y0 = y1; } roof(R0, y0, V.zinc, shade(W1, .8)); continue;
+      }
+      if (o.m || o.r) { // comble mansardé en zinc ou toit de tuiles
+        const inset = o.m ? 1.5 : 2.6, ry = H + (o.m ? .2 : .6), v2 = o.m ? V.zinc : V.tuile, O = pts.map((_, i) => miter(i, -inset)), ov = pts.map((_, i) => miter(i, .28));
+        for (let i = 0; i < n; i++) { if (L[i] < .3) continue; const j = (i + 1) % n, l = L[i] / 6; v2.quad(v2.v(ov[i][0], Hm, ov[i][1], 0, 0, W1), v2.v(ov[j][0], Hm, ov[j][1], l, 0, W1), v2.v(O[j][0], ry, O[j][1], l, .7, W1), v2.v(O[i][0], ry, O[i][1], 0, .7, W1));
+          if (o.m && near && L[i] > 5) { const nb = Math.floor(L[i] / bw), nx = nor[i][0], nz = nor[i][1], a = pts[i], c = pts[j]; for (let k = 0; k < nb; k++) { const f2 = (k + .5) / nb, cx = a[0] + (c[0] - a[0]) * f2, cz = a[1] + (c[1] - a[1]) * f2, ux = (c[0] - a[0]) / L[i], uz = (c[1] - a[1]) / L[i], y = Hm + .5, hw = .62, q = [[-hw, .12], [hw, .12]].map(([e, d]) => [cx + ux * e + nx * d, cz + uz * e + nz * d]), q2 = [[-hw, -1.2], [hw, -1.2]].map(([e, d]) => [cx + ux * e + nx * d, cz + uz * e + nz * d]), G = V.haussmann; G.quad(G.v(q[0][0], y, q[0][1], .082, .06, W1), G.v(q[1][0], y, q[1][1], .168, .06, W1), G.v(q[1][0], y + 1.7, q[1][1], .168, .205, W1), G.v(q[0][0], y + 1.7, q[0][1], .082, .205, W1)); const Z = V.zinc; Z.quad(Z.v(q[0][0], y + 1.7, q[0][1], 0, 0, W1), Z.v(q[1][0], y + 1.7, q[1][1], .2, 0, W1), Z.v(q2[1][0], y + 1.95, q2[1][1], .2, .2, W1), Z.v(q2[0][0], y + 1.95, q2[0][1], 0, .2, W1)); for (const e of [0, 1]) Z.tri(Z.v(q[e][0], y, q[e][1], 0, 0, W1), Z.v(q[e][0], y + 1.7, q[e][1], 0, .3, W1), Z.v(q2[e][0], y + 1.9, q2[e][1], .2, .3, W1)); } } }
+        roof(O, ry, v2, shade(W1, .9));
+        if (near) for (let k = 0; k < Math.min(3, n / 3); k++) { const p = O[(k * 3) % n], r = { x: p[0], z: p[1], rx: 1, rz: 0, tx: 0, tz: 1 }; boxAt(V.hbmBrique, r, 0, ry - .3, .7, 1.7, 1.8, [.8, .75, .7], 30); }
+        continue;
+      }
+      roof(pts, H, V.gravier, shade(W1, .85));
+      // acrotère (débord de façade au-dessus du toit) et édicules techniques
+      if (!o.c) { const I = pts.map((_, i) => miter(i, -.35)); for (let i = 0; i < n; i++) { if (L[i] < .3) continue; const j = (i + 1) % n, v2 = V.blanc, col = [.5, .48, .45]; v2.quad(v2.v(pts[i][0], H, pts[i][1], 0, 0, col), v2.v(pts[j][0], H, pts[j][1], 1, 0, col), v2.v(pts[j][0], H + .7, pts[j][1], 1, 1, col), v2.v(pts[i][0], H + .7, pts[i][1], 0, 1, col)); v2.quad(v2.v(pts[i][0], H + .7, pts[i][1], 0, 0, col), v2.v(pts[j][0], H + .7, pts[j][1], 1, 0, col), v2.v(I[j][0], H + .7, I[j][1], 1, 1, col), v2.v(I[i][0], H + .7, I[i][1], 0, 1, col)); } }
+      if (H > 12) { let cx = 0, cz = 0; for (const p of pts) { cx += p[0] / n; cz += p[1] / n; } const e = pts.reduce((a, p, i) => (L[i] > L[a] ? i : a), 0), ux = -nor[e][1], uz = nor[e][0], sz = Math.min(7, L[e] * .22), r = { x: cx, z: cz, rx: ux, rz: uz, tx: -uz, tz: ux };
+        if (sz > 1.5) { boxAt(V.pignon, r, 0, H, sz * 1.4, 2.6, sz * .7, shade(W1, .75), 8); if (H > 24) { boxAt(V.blanc, r, sz * .3, H + 2.6, .12, 5 + H * .06, .12, [.3, .3, .3]); boxAt(V.blanc, r, sz * .3, H + 5, .5, 1.3, .16, [.7, .7, .7]); } } }
+      if (o.dome) { let cx = 0, cz = 0; for (const p of pts) { cx += p[0] / n; cz += p[1] / n; } const g = new T.SphereGeometry(6.2, 14, 8, 0, 6.3, 0, 1.5).translate(cx, H + .4, cz); V.vitreClaire.addGeometry(g, W1, 2); }
+    }
+    // rues riveraines
+    for (const [w0, x0, z0, x1, z1] of this.roads.at(ctx.idx)) { const l = Math.hypot(x1 - x0, z1 - z0); if (l < .5 || l > 40) continue; const nx = -(z1 - z0) / l * w0 / 2, nz = (x1 - x0) / l * w0 / 2, v = V.rue, ex = (x1 - x0) / l * .6, ez = (z1 - z0) / l * .6, q = (x, z) => v.v(x, .06, z, x / 5, z / 5, W1); v.quad(q(x0 - ex + nx, z0 - ez + nz), q(x1 + ex + nx, z1 + ez + nz), q(x1 + ex - nx, z1 + ez - nz), q(x0 - ex - nx, z0 - ez - nz)); }
+  }
+
+  // ---------- végétation : 3 niveaux de détail par segment ----------
+  vegetation(ctx) {
+    const T = this.T, w = this.w, list = this.trees.at(ctx.idx), by = [[], [], [], [], [], []], tr = [], m = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), v = new T.Vector3(), s3 = new T.Vector3(), col = new T.Color(), rd = ctx.rand2;
+    const LT = this.lt || (this.lt = [[.52, .47, .40], [.52, .50, .42], [.58, .60, .62], [.56, .52, .42], [.54, .52, .38], [.62, .52, .40], [.86, .46, .28]]);
+    for (const i of list) {
+      const x = REAL_TREES[i + 1] / 10, z = REAL_TREES[i + 2] / 10; let k = REAL_TREES[i + 3]; const h = REAL_TREES[i + 4] / 10, y = this.groundAt(REAL_TREES[i], x, z, ctx.rows[clamp(Math.round((REAL_TREES[i] - ctx.s0) / 5), 0, ctx.rows.length - 1)]);
+      const c = LT[k] || LT[0], j = .82 + rd() * .36, warm = 1 + (rd() - .5) * .3; const rot = rd() * 6.28, sx = h * (.9 + rd() * .25); if (k === 6) k = 0;
+      by[k].push([x, y - .15, z, rot, sx, h, [c[0] * j * warm * 2.3, c[1] * j * 2.3, c[2] * j * 2.3]]); if (k !== 3) tr.push([x, y - .3, z, h, k]);
+    }
+    for (const [x, y, z, h] of ctx.weeds || []) by[3].push([x, y, z, rd() * 6.28, h * 1.25, h, [.95 * (.8 + rd() * .5), .95, .46]]);
+    const sets = { near: [], mid: [], far: [] };
+    by.forEach((L, k) => { if (!L.length) return; const im = L.map(() => 0); void im; let first = null; for (const lod of ['near', 'mid', 'far']) { const me = new T.InstancedMesh(this.geo[k][lod], this.leafMat, L.length); if (!first) { L.forEach((e, i) => { q.setFromAxisAngle(up, e[3]); m.compose(v.set(e[0], e[1], e[2]), q, s3.set(e[4], e[5], e[4])); me.setMatrixAt(i, m); me.setColorAt(i, col.setRGB(e[6][0], e[6][1], e[6][2])); }); first = me; } else { me.instanceMatrix = first.instanceMatrix; me.instanceColor = first.instanceColor; } me.castShadow = lod === 'near'; me.receiveShadow = false; me.computeBoundingSphere(); ctx.group.add(me); sets[lod].push(me); } });
+    if (tr.length) { const me = new T.InstancedMesh(this.trunk, this.barkMat, tr.length); tr.forEach(([x, y, z, h, k], i) => { q.identity(); const r = h * (k === 2 ? .024 : k === 4 ? .014 : .019); m.compose(v.set(x, y, z), q, s3.set(r, h * .72, r)); me.setMatrixAt(i, m); }); me.castShadow = true; me.computeBoundingSphere(); ctx.group.add(me); }
+    ctx.group.userData.lod = sets; ctx.group.userData.idx = ctx.idx; this.applyLod(ctx.group);
+  }
+  groundAt(s, x, z, r) { // altitude du terrain sous un arbre : talus éventuel
+    const t = this.w.track, p = this._p || (this._p = {}); t.pointAt(s, p); const la = (x - p.x) * p.rx + (z - p.z) * p.rz; if (Math.abs(la) < 1) return p.y + .5;
+    const sd = la > 0 ? 1 : -1, E = sd > 0 ? r.R : r.Lft, H = sd > 0 ? r.RH : r.LH, f = (sd > 0 ? profileR : profileL)(s), d = Math.abs(la) - E;
+    if (r.cover) return 0; if (H > .1) return r.viaduct ? 0 : Math.max(0, H * (1 - d / 12)); if (H > -.35) return Math.min(0, H);
+    if (f.slope) { const sx = f.foot ? 1.5 : 1.0, sy = H + (f.foot || (f.dba ?? .82) - .1), run = Math.max(2.2, -sy * (f.slope.k || 1.7)), u = clamp((d - sx) / run, 0, 1); return u < .5 ? sy + (sy * .42 - sy) * u * 2 : sy * .42 * (1 - (u - .5) * 2); }
+    return d < 1.25 + (f.gap || 0) ? H + .5 : 0;
+  }
+  applyLod(g) { const cur = this.cur ?? g.userData.idx, d = Math.abs(g.userData.idx - cur), L = g.userData.lod, hi = this.quality !== 'low', a = d <= (hi ? 1 : 0), b = !a && d <= (hi ? 4 : 2); for (const m of L.near) m.visible = a; for (const m of L.mid) m.visible = b; for (const m of L.far) m.visible = !a && !b; }
+  update(cur) { if (cur === this.cur) return; this.cur = cur; for (const [, c] of this.w.chunks) if (c.group.userData.lod) this.applyLod(c.group); }
+}
+
+// ---------- arbre unitaire (hauteur 1) : cartes de feuillage à normales sphériques ----------
+function treeGeo(T, kind, dens) {
+  const rd = rng(500 + kind), pos = [], nor = [], uv = [], idx = [];
+  //          cartes, base, haut, rayon, taille, quadrant, aplat
+  const K = [[74, .24, .98, .33, .26, 0, 0], [58, .30, .98, .28, .25, 1, 0], [64, .16, .97, .34, .30, 2, 1], [26, -.05, .95, .62, .72, 3, 0], [54, .10, .99, .10, .16, 1, 0], [46, .28, .97, .34, .32, 3, 0]][kind];
+  const n = Math.max(5, Math.round(K[0] * dens)), sz = K[4] / Math.pow(dens, .36), cy = (K[1] + K[2]) / 2, ry = (K[2] - K[1]) / 2 - sz * .22, U = [[0, .5], [.5, .5], [0, 0], [.5, 0]][K[5]];
+  for (let i = 0; i < n; i++) {
+    const f = (i + .5) / n; let th = i * 2.39996 + rd() * .7, yy = 1 - 2 * f, rr = Math.sqrt(1 - yy * yy) * (i % 4 === 0 ? .45 : .72 + rd() * .22); if (kind === 2) { const lv = Math.floor(f * 7) / 7; yy = 1 - 2 * lv; rr = (.25 + .75 * Math.sqrt(lv)) * (.25 + .75 * rd()); }
+    if (kind === 0 || kind === 5) rr *= 1 - .18 * Math.max(0, -yy); const x = Math.cos(th) * rr * K[3], z = Math.sin(th) * rr * K[3], y = cy + yy * ry;
+    const N = [x / K[3], (y - cy) / ry * .8 + .35, z / K[3]], l = Math.hypot(...N) || 1; N[0] /= l; N[1] /= l; N[2] /= l;
+    // orientation : face vers l'extérieur, inclinaison aléatoire
+    let D = kind === 2 ? [N[0] * .3 + (rd() - .5) * .3, 1, N[2] * .3 + (rd() - .5) * .3] : [N[0] + (rd() - .5) * 1.1, N[1] * .5 + (rd() - .5) * .8, N[2] + (rd() - .5) * 1.1]; const dl = Math.hypot(...D) || 1; D = D.map((e) => e / dl);
+    let A = [-D[2], 0, D[0]], al = Math.hypot(...A); A = al < .05 ? [1, 0, 0] : A.map((e) => e / al); const Bv = [D[1] * A[2] - D[2] * A[1], D[2] * A[0] - D[0] * A[2], D[0] * A[1] - D[1] * A[0]], ro = (rd() - .5) * 1.4, ca = Math.cos(ro), sa = Math.sin(ro), s = sz * (.8 + rd() * .4) * .5, b = pos.length / 3, hs = kind === 4 ? 1.7 : 1;
+    for (const [e, g] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const a1 = (e * ca - g * sa) * s, b1 = (e * sa + g * ca) * s * hs; const px = x + A[0] * a1 + Bv[0] * b1, py = y + A[1] * a1 + Bv[1] * b1, pz = z + A[2] * a1 + Bv[2] * b1; pos.push(px, py, pz); const M = [px / K[3] * .6 + N[0] * .5, (py - cy) / ry * .5 + .38, pz / K[3] * .6 + N[2] * .5], ml = Math.hypot(...M) || 1; nor.push(M[0] / ml, M[1] / ml, M[2] / ml); uv.push(U[0] + (e + 1) * .25, U[1] + (g + 1) * .25); }
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere(); return g;
+}

@@ -925,3 +925,13 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
   fine ; arêtes aluminium de la Tour Triangle ; **reflets du soleil** sur les façades vitrées (`skyline.glint`,
   facettes calculées depuis la géométrie) + éblouissement bref (`feel.towerGlare`).
 - Cache SW `periph-v27`, `?v=27`.
+
+## v30 — tronçon réaliste Porte d'Orléans → Porte Dauphine (déc. 2026)
+- **Zone** `REAL_ZONE` (s = 6200 → 17000) : `world.buildChunk` délègue murs, TPC, sol, bâtiments et végétation à `js/real.js` ; bretelles, couvertures, portiques et marquage restent ceux de `world.js`, dont les vues d'atlas sont redirigées (`RealWorld.remap`).
+- **Données** (`tools/real/build_data.mjs` → `js/real-data.js`) : BD TOPO, RGE ALTI, arbres de Paris. L'axe OSM est celui de la chaussée intérieure et non du TPC : tout est décalé de `shift(s)` (≈ 6 à 9 m). Façades attribuées par identifiant dans `ST`, règles automatiques sinon.
+- **Profils** relevés sur Street View (sept. 2026, consultation seulement, aucune image reprise) : `js/real-profile.js`. Panneaux : `js/releve28.js`.
+- **Textures** : `tools/real/{textures,road,foliage}.py` (62 couches, tableau de textures WebGL2 ; façades = 4 travées × 4 niveaux).
+- **Lumière** : ciel et nuages procéduraux, reflets d'environnement calculés depuis ce ciel (`ambience.refreshEnv`).
+- **Vérification** : `python3 tools/abshot.py nom s1,s2,…` (abscisses absolues ; env `HOUR`, `WX`, `OUT`).
+- **Limites connues** : Balard (s 10350-11150, rive droite) flouté sur Street View ; bâtiments de second rang en façade automatique ; Parc des Princes, Tour Triangle, tour TF1 = modèles antérieurs. Performances jamais mesurées sur un iPhone réel.
+- Cache SW `periph-v30`, `?v=30`.

@@ -19,6 +19,8 @@
 // ============================================================
 
 import { wrap } from './utils.js';
+import { REAL_MEDIAN, profileR, profileL } from './real-profile.js';
+import { REAL_ZONE } from './real-data.js';
 import { SIDE_R as R28, SIDE_G as G28, MEDIAN_WIDE as MED28, LAMPS as LAMPS28, inSector as in28 } from './releve28.js';
 
 const R = [
@@ -180,10 +182,7 @@ export const SPOTS = [
   { off: 14350, kind: 'eqGantry' },
   { off: 14380, kind: 'radarMed' },
   { off: 16850, kind: 'billboard', side: 1, ad: 0 },
-  { off: 22950, kind: 'billboard', side: 1, ad: 2 }, { off: 23000, kind: 'billboard', side: -1, ad: 3 },
-  { off: 23420, kind: 'billboard', side: 1, ad: 4 }, { off: 23440, kind: 'billboard', side: 1, ad: 5 },
-  { off: 26700, kind: 'footbridge' },
-  { off: 31200, kind: 'footbridge' },
+  { off: 23570, kind: 'billboard', side: 1, ad: 4 },
   { off: 34650, kind: 'mast', side: 1 }, { off: 34700, kind: 'mast', side: -1 },
   { off: 34700, kind: 'flyover', h: 8, skew: 0.5 }, { off: 34780, kind: 'flyover', h: 8, skew: -0.4 },
 ];
@@ -206,8 +205,16 @@ export class Survey {
   }
   // v28 : le relevé Look Around prime sur les relevés précédents dans le tronçon reconstruit
   over(list, s) { s = wrap(s, this.L); for (const [a, b, v] of list) if (s >= a && s < b) return v; return null; }
-  side(s, side) { return this.over(side > 0 ? R28 : G28, s) || this.find(side > 0 ? this.R : this.G, s) || {}; }
-  wideMedian(s) { return !!this.over(MED28.map(([a, b]) => [a, b, true]), s) || !!this.find(this.med, s); }
+  side(s, side) {
+    const q = wrap(s, this.L);
+    if (q > REAL_ZONE[0] && q < REAL_ZONE[1]) { // v30 : le profil réaliste fait foi (retenue, séparations de bretelles, supports de panneaux)
+      const f = (side > 0 ? profileR : profileL)(q); if (f._sv) return f._sv;
+      const M = { carrelage: 'beton', lave: 'caissons', meuliere: 'meuliere', pierre: 'pierre', dalles: 'dalles', dallesGris: 'dalles', dallesTag: 'dalles' };
+      return (f._sv = { wall: f.slope ? 'talus' : M[f.wall] || 'beton', screen: f.rail ? 'grilleVerte' : 'muret', veg: '' });
+    }
+    return this.over(side > 0 ? R28 : G28, s) || this.find(side > 0 ? this.R : this.G, s) || {};
+  }
+  wideMedian(s) { const q30 = wrap(s, this.L); if (q30 > REAL_ZONE[0] && q30 < REAL_ZONE[1]) return REAL_MEDIAN.some(([a, b]) => q30 >= a && q30 < b); return !!this.over(MED28.map(([a, b]) => [a, b, true]), s) || !!this.find(this.med, s); }
   lampStyle(s) { const q = wrap(s, this.L); if (in28(q)) return this.over(LAMPS28, q) || 'edge'; return this.find(this.lamps, s) || 'edge'; }
   cover(s) { return this.find(this.covers, s) || { piers: 'voile' }; }
 }

@@ -9,7 +9,7 @@
 // 19850-20350 (Asnières nord).
 // ============================================================
 
-export const SECTORS = [[3100, 4250], [4600, 10350], [11450, 13700], [14650, 17567], [18300, 19850], [20350, 20900]];
+export const SECTORS = [[3100, 4250], [4600, 17567], [18300, 19850], [20350, 20900]];
 export const SECTOR = [3100, 20900];
 export const inSector = (s) => SECTORS.some(([a, b]) => s >= a && s < b);
 const F = { wall: 'talus', screen: 'talus', veg: 'fourre' };   // talus couvert d'un fourré dense
@@ -117,19 +117,23 @@ export const FEATURES = [
   { type: 'noStop', s: 5642 },
   // ---- Gentilly → Orléans → Châtillon ----
   { type: 'textPanel', s: 5810, lines: ['ALLUMEZ VOS', 'CODES'] },
-  { type: 'noStop', s: 6260 },
-  { type: 'obridge', s: 6470, len: 4, parapet: 'cage' },                              // passerelle du Cambodge
+  // v30 : positions et textes relus sur Street View (sept. 2026), ponts calés sur la BD TOPO
+  { type: 'obridge', s: 6319, len: 3.4, parapet: 'rail', slim: true },                 // passerelle de la Porte de Gentilly
+  { type: 'bridgeSign', s: 6317.1, cols: [{ lines: [A13, P('PÉRIPHÉRIQUE')], left: true }, { lines: [D('N 20', '400 m'), P("Porte d'Orléans")], right: true }] },
+  { type: 'rg', s: 6656, panels: [{ at: 1.0, lines: [A13, P('PÉRIPHÉRIQUE')] }, { at: 2.9, lines: [D('D 920', null), P("Porte d'Orléans")] }] },
   { type: 'sos', s: 6476 },
   { type: 'rg', s: 6880, vmsAt: 1.0, panels: [{ at: 'R', lines: [D('D 906', '800 m'), P('Porte de Châtillon'), P('Porte de Montrouge')] }] },
   { type: 'limit', s: 6874 }, { type: 'limit', s: 6876, median: true },
   { type: 'sosDist', s: 6945, dist: '200 m' }, { type: 'noStop', s: 7050 },
-  { type: 'limit', s: 7300 }, { type: 'limit', s: 7302, median: true },
+  { type: 'rg', s: 7296, panels: [{ at: 'R', lines: [D('D 906', '400 m'), P('Porte de Châtillon'), P('Porte de Montrouge')] }] },
+  { type: 'limit', s: 7240 }, { type: 'limit', s: 7302, median: true },
   { type: 'sos', s: 7450 },
   { type: 'presign', s: 7600, lines: [D('D 906', null, true), P('Porte de Châtillon'), P('Porte de Montrouge')] },
   { type: 'danger', s: 8060 }, { type: 'sos', s: 8130 },
-  { type: 'limit', s: 8250 }, { type: 'limit', s: 8252, median: true },
+  { type: 'limit', s: 8165 }, { type: 'limit', s: 8166, median: true },
+  { type: 'rg', s: 8290, vmsAt: 1.3, panels: [{ at: 2.75, lines: [D(null, '400 m'), P('Porte Brancion'), P('Porte de Vanves')] }] },
+  { type: 'obridge', s: 8302, len: 16, parapet: 'rail' },                             // pont de l'avenue Georges-Lafenestre
   // ---- Vanves, Plaine, Versailles ----
-  { type: 'obridge', s: 8500, len: 16, parapet: 'balustrade' },
   { type: 'rg', s: 8550, style: 'beige', vmsAt: 1.2, panels: [{ at: 'R', lines: [P('Porte Brancion'), P('Porte de Vanves')] }] },
   { type: 'limit', s: 8556 }, { type: 'sos', s: 8590 }, { type: 'noStop', s: 8570 },
   { type: 'tunnelSign', s: 8585, name: 'Vanves', dist: '420 m' },
@@ -138,13 +142,16 @@ export const FEATURES = [
     { at: 1.9, lines: [D(null, '500 m'), P('Porte de la Plaine'), P('Porte de Versailles')] },
     { at: 'R', lines: [D(null, null, true), P('Porte Brancion'), P('Porte de Vanves')] }] },
   { type: 'sos', s: 9030 },
-  { type: 'presign', s: 9036, lines: [P('Porte de la Plaine'), P('Porte de Versailles')] },
+  { type: 'rg', s: 9078, panels: [{ at: 'R', lines: [D(null, null, true), P('Porte de la Plaine'), P('Porte de Versailles')] }] },
   { type: 'noStop', s: 9160 },
   { type: 'radarSign', s: 9250 },
   { type: 'rg', s: 9450, vmsAt: 1.2, panels: [] },
   { type: 'limit', s: 9452 }, { type: 'limit', s: 9454, median: true },
   { type: 'eqGantry', s: 9650 },
+  { type: 'presign', s: 10088, lines: [D(null, '600 m'), P('Porte de Sèvres')] },
   { type: 'sos', s: 10210 },
+  { type: 'rg', s: 11160, vmsAt: undefined, panels: [{ at: 0.6, lines: [A13] }, { at: 1.75, lines: [{ kind: 'green', text: 'PARIS-CENTRE' }, P('Porte de Saint-Cloud')] }, { at: 'R', lines: [D(null, '100 m'), { kind: 'green', text: 'BORDEAUX-NANTES', ref: 'A 10' }, P("Quai d'Issy"), P('Pont du Garigliano')] }] },
+  { type: 'limit', s: 11164 },
   // ---- viaduc de Seine, Saint-Cloud, Molitor, Parc des Princes ----
   { type: 'sos', s: 11700 },
   { type: 'rg', s: 11990, vmsAt: 1.2, panels: [] },
@@ -152,18 +159,22 @@ export const FEATURES = [
   { type: 'hov', s: 12330 },
   { type: 'bridgeSign', s: 12359.4, cols: [{ lines: [A13], far: true }, { lines: [P("Porte d'Auteuil"), P('Porte Molitor')], left: true }, { lines: [D('D 910', '100 m'), { kind: 'green', text: 'BOULOGNE' }], right: true }] },
   { type: 'bridgeSign', s: 12700.4, cols: [{ lines: [D(null, '700 m'), P("Porte d'Auteuil"), P('Porte Molitor')], right: true }] },
+  { type: 'rg', s: 12627, vmsAt: 1.6, panels: [] }, { type: 'obridge', s: 12636, len: 4, parapet: 'rail', slim: true },   // passerelle de la Porte de Saint-Cloud
   { type: 'limit', s: 12830 }, { type: 'limit', s: 12832, median: true },
   { type: 'rg', s: 12900, vmsAt: 1.2, panels: [] },
-  { type: 'bridgeSign', s: 12971.4, cols: [{ lines: [{ kind: 'blue', text: 'ROUEN', ref: 'A 13' }, { kind: 'blue', text: 'VERSAILLES' }], left: true }, { lines: [P("Porte d'Auteuil")], right: true }] },
+  { type: 'bridgeSign', s: 12971.4, cols: [{ lines: [P('Porte de Passy')], far: true }, { lines: [D('A 13', '300 m'), { kind: 'blue', text: 'ROUEN' }, { kind: 'blue', text: 'ST-QUENTIN-EN-Y.' }, { kind: 'blue', text: 'VERSAILLES' }], left: true }, { lines: [D(null, '400 m'), P("Porte d'Auteuil"), P('Porte Molitor')], right: true }] },
   { type: 'noStop', s: 13565 }, { type: 'sos', s: 13570 },
   { type: 'rg', s: 13605, panels: [
     { at: 0.7, lines: [VERS, CDG] },
     { at: 2.0, lines: [P('Porte de Passy')] },
     { at: 'R', lines: [D('A 13', null, true), { kind: 'blue', text: 'ROUEN' }, { kind: 'blue', text: 'ST-QUENTIN-EN-Y.' }, { kind: 'blue', text: 'VERSAILLES' }] }] },
   // ---- bois de Boulogne : Passy, Muette, Dauphine, approche Maillot ----
-  { type: 'rg', s: 14690, vmsAt: 1.0, panels: [] },
-  { type: 'bridgeSign', s: 14737.4, cols: [{ lines: [D(null, '400 m'), P('Porte de Passy')], right: true }] },
-  { type: 'rg', s: 15332, panels: [{ at: 3.0, lines: [P('Porte de la Muette')] }] },
+  { type: 'obridge', s: 14014, len: 13, parapet: 'rail' },                            // bretelle de l'A 13 franchissant le périphérique
+  { type: 'limit', s: 14085 }, { type: 'noStop', s: 14130 }, { type: 'sos', s: 14136 },
+  { type: 'rg', s: 14690, vmsAt: 1.1, panels: [{ at: 'R', lines: [D(null, '400 m'), P('Porte de Passy')] }] },
+  { type: 'tunnelSign', s: 14696, name: 'Lac Supérieur', dist: '580 m' },
+  { type: 'rg', s: 15436, panels: [{ at: 'R', lines: [D(null, '300 m'), P('Porte de la Muette')] }] },
+  { type: 'rg', s: 15528, panels: [{ at: 2.3, lines: [P('Porte Dauphine')] }, { at: 'R', lines: [P('Porte de la Muette'), D(null, '150 m')] }] },
   { type: 'noStop', s: 15346 },
   { type: 'radarSign', s: 15705 },
   { type: 'danger', s: 16130 },
@@ -171,8 +182,8 @@ export const FEATURES = [
     { at: 2.5, lines: [VERS, CDG, { kind: 'green', text: 'LA DÉFENSE' }, P('Porte Maillot')] },
     { at: 'R', lines: [P('Porte Dauphine')] }] },
   { type: 'limit', s: 16304, median: true },
-  { type: 'presign', s: 16746, lines: [D(null, null, true), P('Porte Dauphine')] },
-  { type: 'limit', s: 16790 }, { type: 'noStop', s: 16810 },
+  { type: 'rg', s: 16792, panels: [{ at: 'R', lines: [D(null, null, true), P('Porte Dauphine')] }] },
+  { type: 'limit', s: 16830 }, { type: 'noStop', s: 16860 },
   { type: 'limit', s: 17260 }, { type: 'limit', s: 17262, median: true },
   { type: 'rg', s: 17335, panels: [
     { at: 0.8, lines: [{ kind: 'vers', ref: 'A 14' }] },

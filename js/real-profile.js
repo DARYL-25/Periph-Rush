@@ -1,0 +1,71 @@
+// v30 — profils en travers relevés sur Street View (sept. 2026), Porte d'Orléans → Porte Dauphine.
+// dba : hauteur du muret de rive · blocs : séparateurs modulaires · gap/bed : largeur et sol entre muret et mur ·
+// wall/su/sv : parement · over : dépassement au-dessus de la ville · crown : dalle | balus | carres | lisses | bars | solide
+// tier : [couche, hauteur, recul] écran posé sur le mur · slope {s: sol, k: pente} · foot : mur de pied · fence : grillage
+// ext : [largeur, parement, hauteur, grille] contre-allée puis muret · muret : [parement, hauteur, recul] · tun : piédroit de couverture
+const R = [
+  [6200, 6500, { dba: .78, ext: [5.6, 'pierre', .95, 0], sol: 'terre' }],
+  [6500, 6595, { dba: .8, blocs: true, ext: [7.6, 'pierre', .8, 1], sol: 'herbe' }], [6595, 6850, { dba: .8, ext: [1.9, 'pierre', .9, 1], sol: 'herbe' }],
+  [6850, 7200, { wall: 'meuliere', crown: 'balus', gap: .6, bed: 'terre', tun: 'meuliere' }],
+  [7200, 7383, { slope: { s: 'herbe', k: 1.25 }, foot: 1.5, tun: 'pierre' }],
+  [7383, 7700, { wall: 'lave', crown: 'carres', gap: 1.1, bed: 'trottoir', su: 7, sv: 6 }],
+  [7700, 7992, { wall: 'carrelage', crown: 'lisses', gap: .5, bed: 'terre', su: 5, sv: 6.6, tun: 'carrelage' }],
+  [7992, 8312, { slope: { s: 'herbe', k: 2.0 }, dba: .85 }],
+  [8312, 8405, { slope: { s: 'herbe', k: 1.5 }, foot: 1.55, fence: 1 }],
+  [8405, 8480, { slope: { s: 'herbe', k: 1.3 }, back: ['tague', 2.3] }],
+  [8480, 8565, { wall: 'tague', gap: 2.3, bed: 'terre', crown: 'solide' }],
+  [8565, 8625, { wall: 'pierre', crown: 'balus', gap: .7, bed: 'terre', tun: 'lisse' }],
+  [8625, 9018, { wall: 'pierre', tun: 'lisse' }],
+  [9018, 9128, { slope: { s: 'terre', k: 1.25 }, foot: 1.45, fence: 1, topRail: 1 }],
+  [9128, 9250, { wall: 'pierre', crown: 'balus', gap: .2, su: 7, sv: 7 }],
+  [9250, 9400, { wall: 'pierre', crown: 'solide', gap: 3.0, bed: 'terre', su: 7, sv: 7 }],
+  [9400, 9520, { wall: 'pierre', crown: 'balus', gap: 2.2, bed: 'trottoir', su: 7, sv: 7, tun: 'pierre' }],
+  [9520, 9640, { wall: 'pierre', crown: 'balus', gap: .3, su: 7, sv: 7, tun: 'pierre' }],
+  [9640, 9725, { wall: 'pierre', crown: 'solide', gap: 2.8, bed: 'terre', su: 7, sv: 7 }],
+  [9725, 9960, { rail: 'lisses', fence: 1 }], [9960, 11100, { rail: 'lisses' }], [11100, 11240, { rail: 'lisses', fence: 1 }],
+  [11240, 11380, { rail: 'lisses' }], [11380, 12030, { rail: 'bars' }],
+  [12030, 12215, { ext: [6.2, 'pignon', 3.0, 0], sol: 'herbe' }],
+  [12215, 12375, { wall: 'dalles', crown: 'bars', gap: .5, bed: 'terre', su: 7, sv: 7, tun: 'dallesGris' }],
+  [12375, 12700, { wall: 'dallesGris', crown: 'bars', gap: .5, bed: 'terre', su: 7, sv: 7, tun: 'dallesGris' }],
+  [12700, 12972, { wall: 'dalles', crown: 'bars', gap: .2, su: 6.4, sv: 6.4, tun: 'dallesGris' }],
+  [12972, 13554, { tun: 'dallesGris', wall: 'dalles' }],
+  [13554, 13724, { wall: 'dallesGris', gap: 1.3, bed: 'trottoir', tier: ['bardageBrun', 2.4, .1, 4], su: 6.4, sv: 6.4 }],
+  [13724, 13880, { wall: 'lisse', tun: 'lisse' }],
+  [13880, 14000, { wall: 'lisse', crown: 'bars', gap: .8, bed: 'terre' }],
+  [14000, 14234, { slope: { s: 'herbe', k: 1.5 }, dba: .9, bois: 1 }],
+  [14234, 14600, { wall: 'dalles', tun: 'dallesGris', bois: 1 }],
+  [14600, 14745, { wall: 'dalles', crown: 'bars', gap: .7, bed: 'trottoir', pipe: 1, ivy: 0, su: 7, sv: 7, bois: 1, tun: 'dallesGris' }],
+  [14745, 15312, { tun: 'dallesGris', wall: 'dalles', bois: 1 }],
+  [15312, 15445, { wall: 'lichen', gap: .3, bed: 'trottoir', bois: 1 }],
+  [15445, 15580, { wall: 'dallesTag', gap: .3, bed: 'trottoir', su: 7, sv: 7, bois: 1 }],
+  [15580, 15648, { tun: 'dallesGris', bois: 1 }],
+  [15648, 15818, { wall: 'lisse', crown: 'bars', gap: 6.5, bed: 'terre', bois: 1, tun: 'dallesGris' }],
+  [15818, 16108, { tun: 'dallesGris', bois: 1 }],
+  [16108, 16215, { slope: { s: 'herbe', k: 1.9 }, foot: 1.4, fence: 1, bois: 1 }],
+  [16215, 16350, { wall: 'dalles', gap: .4, bed: 'terre', su: 7, sv: 7, bois: 1 }],
+  [16350, 16525, { wall: 'dalles', gap: .4, bed: 'terre', ivy: 1.4, su: 7, sv: 7, tun: 'lisse' }],
+  [16525, 16740, { tun: 'lisse' }],
+  [16740, 16880, { wall: 'dallesGris', gap: .4, bed: 'trottoir', su: 7, sv: 7 }],
+  [16880, 17300, { slope: { s: 'herbe', k: 1.6 }, foot: 2.1, fence: 1, tun: 'lisse' }],
+];
+const L = [
+  [6200, 6420, { dba: .7, muret: ['pierre', .95, 2.6], sol: 'herbe' }], [6420, 6620, { dba: .7, muret: ['pierre', .7, 2.2], sol: 'herbe' }], [6620, 6860, { dba: .6, balus: 1.7, sol: 'trottoir' }],
+  [6860, 7140, { wall: 'meuliere', crown: 'balus', gap: .2, tun: 'meuliere' }],
+  [7140, 7262, { wall: 'meuliere', crown: 'balus', gap: .2, tier: ['crenel', 2.3, 2.4, 8] }], [7262, 7383, { wall: 'meuliere', crown: 'balus', gap: .2, tier: ['crenel', 2.6, 1.4, 8], ivy: 2.2, tun: 'pierre' }],
+  [7383, 7478, { wall: 'lave', gap: .4, tier: ['crenel', 2.4, .6, 8], ivy: 1.2, su: 7 }], [7478, 7700, { wall: 'lave', gap: .4, tier: ['crenel', 2.4, .6, 8], su: 7 }],
+  [7700, 7992, { wall: 'carrelage', crown: 'lisses', gap: .4, su: 5, sv: 6.6, tun: 'carrelage' }],
+  [7992, 8205, { wall: 'pierre', gap: 1.6, bed: 'terre', sol: 'herbe' }], [8205, 8420, { slope: { s: 'herbe', k: 1.8 } }],
+  [8420, 8480, { wall: 'meuliere', gap: 1.4, bed: 'terre', sol: 'herbe' }], [8480, 8560, { wall: 'pierre', crown: 'balus', gap: .4, sol: 'herbe' }],
+  [8560, 9112, { wall: 'perfore', gap: .2, over: .6, tun: 'lisse', su: 7, sv: 5.4 }],
+  [9112, 9440, { wall: 'meuliere', crown: 'solide', gap: .9, bed: 'terre' }], [9440, 9725, { wall: 'pierre', crown: 'balus', gap: .3, tun: 'pierre' }],
+  [9725, 11380, { rail: 'lisses' }], [11380, 12030, { rail: 'bars' }], [12030, 12215, { muret: ['pignon', 1.2, 3], sol: 'herbe' }],
+  [12215, 12375, { wall: 'lisse', crown: 'bars', gap: .4, tun: 'dallesGris' }], [12375, 12720, { wall: 'lave', crown: 'bars', gap: .4, tun: 'dallesGris' }], [12720, 13554, { wall: 'coffre', over: 1.6, gap: .3, tun: 'coffre' }],
+  [13554, 13640, { wall: 'coffre', over: .8, gap: .3 }], [13640, 13730, { slope: { s: 'herbe', k: 1.6 } }], [13730, 13880, { tun: 'lisse', wall: 'lisse' }],
+  [13880, 14234, { slope: { s: 'herbe', k: 1.6 }, bois: 1 }], [14234, 14750, { wall: 'lisse', over: .9, gap: .3, tun: 'dallesGris', bois: 1 }], [14750, 15345, { wall: 'lisse', tun: 'dallesGris', bois: 1 }],
+  [15345, 15580, { slope: { s: 'sousbois', k: 1.7 }, bois: 1 }], [15580, 15650, { tun: 'dallesGris', bois: 1 }], [15650, 15818, { slope: { s: 'sousbois', k: 1.7 }, bois: 1 }], [15818, 16106, { tun: 'dallesGris', bois: 1 }],
+  [16106, 16524, { slope: { s: 'sousbois', k: 1.7 }, bois: 1 }], [16524, 16742, { tun: 'lisse', bois: 1 }], [16742, 17300, { slope: { s: 'sousbois', k: 1.7 }, bois: 1, tun: 'lisse' }],
+];
+const DEF = { wall: 'lisse', tun: 'lisse' };
+const find = (L2) => (s) => { let lo = 0, hi = L2.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (s < L2[m][0]) hi = m - 1; else if (s >= L2[m][1]) lo = m + 1; else return L2[m][2]; } return DEF; };
+export const profileR = find(R), profileL = find(L);
+export const REAL_MEDIAN = [[6300, 8620], [9020, 9720], [11060, 11360], [12190, 12372], [12555, 12700], [13554, 13724], [14600, 14736], [15312, 15578], [15645, 15815], [16105, 16522], [16743, 16947]];

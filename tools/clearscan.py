@@ -23,7 +23,7 @@ async ([c0, c1]) => {
   const { CFG } = await import('/js/config.js');
   const P = window.__periph, W = P.world, t = P.track, L = t.length, M = W.mats;
   const signMats = new Set(M.signCache.values());
-  const skip = new Set([M.road, M.paint, M.pool, M.tpool, M.water, M.lampGlow, M.graf, M.bld, M.canopy, M.trunk]);
+  const skip = new Set([M.road, M.paint, M.pool, M.tpool, M.water, M.lampGlow, M.graf, M.bld, M.canopy, M.trunk, ...(W.real ? [W.real.leafMat, W.real.barkMat] : [])]);
   const n = W.chunkCount();
   const out = { gab: [], sign: [], nsigns: 0 };
   const rc = new T.Raycaster();
