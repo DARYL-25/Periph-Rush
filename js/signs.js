@@ -763,6 +763,24 @@ export function textPanelTexture(THREE, lines) {
   weather(ctx, W, H, 0.6);
   return finish(THREE, cv, key);
 }
+// --- v34 : itinéraire de déviation « E » (pastille orange, flèche bleue) ----
+export function deviationTexture(THREE) {
+  const key = 'devE'; if (texCache.has(key)) return texCache.get(key);
+  const W = 128, H = 256, cv = makeCanvas(W, H), c = cv.getContext('2d');
+  c.fillStyle = '#f1f2ef'; rrect(c, 0, 0, W, 192, 8); c.fill(); rrect(c, 24, 196, 80, 60, 6); c.fill();
+  c.fillStyle = '#1b1c1e'; c.fillRect(38, 14, 52, 52); c.fillStyle = '#ea6a2a'; c.fillRect(45, 21, 38, 38);
+  c.fillStyle = '#2f78c4'; c.beginPath(); c.arc(64, 130, 48, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 11; c.beginPath(); c.arc(74, 142, 26, Math.PI, 4.6); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(70, 94); c.lineTo(98, 116); c.lineTo(70, 138); c.fill();
+  text(c, 'E', 64, 226, 54, '#16181a', 'center', 700); return finish(THREE, cv, key);
+}
+// --- v34 : enseigne peinte sur une façade carrelée blanche (hôpital Robert-Debré) ----
+export function enseigneTexture(THREE, lines) {
+  const key = 'ens:' + lines.join('|'); if (texCache.has(key)) return texCache.get(key);
+  const W = 512, H = 256, cv = makeCanvas(W, H), ctx = cv.getContext('2d');
+  ctx.fillStyle = '#e3e5e3'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#c3c6c4'; for (let y = 0; y < H; y += 16) ctx.fillRect(0, y, W, 2);
+  lines.forEach((l, i) => text(ctx, l, 26, 82 + i * 92, 62, '#4a5763', 'left', 700));
+  ctx.strokeStyle = '#4a5763'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(W - 48, 62, 24, 0, 7); ctx.stroke(); ctx.fillStyle = '#4a5763'; ctx.fillRect(W - 51, 46, 6, 32);
+  return finish(THREE, cv, key);
+}
 // --- v28 : entrée de tunnel (plaque du nom + C111 + panonceau de longueur) ----
 export function tunnelSignTexture(THREE, name, dist) {
   const key = 'tun:' + name + dist;

@@ -1,6 +1,6 @@
 // ============================================================
-// Périph' Rush — v30 : moteur de décor RÉALISTE du tronçon Porte d'Orléans → Porte de la Villette
-//  • matériau PBR unique à tableau de textures (82 couches : façades, parements, sols) avec normales,
+// Périph' Rush — v30 : moteur de décor RÉALISTE du tronçon Porte d'Orléans → Porte des Lilas
+//  • matériau PBR unique à tableau de textures (93 couches : façades, parements, sols) avec normales,
 //    rugosité et vitrages qui reflètent le ciel ; fenêtres allumées la nuit
 //  • ~1 000 bâtiments réels (emprises + hauteurs IGN) : façade attribuée une par une au premier rang
 //  • ~11 800 arbres (positions/essences Ville de Paris + alignements relevés), feuillage photographique
@@ -14,6 +14,7 @@ import { profileR, profileL, REAL_PROPS } from './real-profile.js';
 import { rgb, shade, P, band, boxAt, cylinder } from './geo.js';
 import { CFG } from './config.js';
 import { rng, clamp, smoothstep } from './utils.js';
+import { enseigneTexture, deviationTexture } from './signs.js';
 
 const img = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error(src)); i.src = src; });
 const pixels = (im, w = im.width, h = im.height) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); const d = g.getImageData(0, 0, w, h); c.width = c.height = 1; return d.data; };
@@ -190,7 +191,7 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     seg((r) => open(r) && ivy(r) && pf(r).tier, V.lierre, (r) => [wx(r) - .24, topY(r) + pf(r).tier[1] * (.45 + .4 * Math.sin(r.s * .53) ** 2)], (r) => [wx(r) + .5, topY(r) + pf(r).tier[1] * (.55 + .6 * Math.sin(r.s * .53) ** 2)], 2.6, 2.6, [.86, .78, .7]);
     // --- talus ---
     const foot = (r) => pf(r).foot || 0, sx = (r) => E(r) + (foot(r) ? 1.5 : 1.0), sy = (r) => H(r) + (foot(r) || MH(r) - .1), run = (r) => Math.max(2.2, (-sy(r)) * (pf(r).slope.k || 1.7)), sTop = (r) => sx(r) + run(r);
-    seg((r) => slope(r) && foot(r), V.lisse, (r) => [E(r) + 1.45, H(r)], (r) => [E(r) + 1.45, H(r) + foot(r)], 6, 6);
+    seg((r) => slope(r) && foot(r), (r) => V[pf(r).footW || 'lisse'], (r) => [E(r) + 1.45, H(r)], (r) => [E(r) + 1.45, H(r) + foot(r)], 6, 6);
     seg((r) => slope(r) && foot(r), V.dba, (r) => [E(r) + 1.38, H(r) + foot(r)], (r) => [E(r) + 1.8, H(r) + foot(r) + .03], 5, 2.4, cl);
     seg(slope, (r) => V[pf(r).slope.s || 'herbe'], (r) => [sx(r), sy(r)], (r) => [sx(r) + run(r) * .5, sy(r) * .42], 7, 7, W1);
     seg(slope, (r) => V[pf(r).slope.s || 'herbe'], (r) => [sx(r) + run(r) * .5, sy(r) * .42], (r) => [sTop(r), .02], 7, 7, W1);
@@ -214,6 +215,8 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     seg((r) => flat(r) && ext(r), V.dba, (r) => [E(r) + ext(r)[0] - .04, H(r) + ext(r)[2]], (r) => [E(r) + ext(r)[0] + .4, H(r) + ext(r)[2]], 5, 2.4, cl);
     seg((r) => flat(r) && pf(r).muret, (r) => V[pf(r).muret[0]], (r) => [E(r) + pf(r).muret[2], H(r)], (r) => [E(r) + pf(r).muret[2], H(r) + pf(r).muret[1]], (r) => pf(r).muret[3] || 6, (r) => pf(r).muret[4] || 6);
     seg((r) => flat(r) && pf(r).muret, V.dba, (r) => [E(r) + pf(r).muret[2] - .05, H(r) + pf(r).muret[1]], (r) => [E(r) + pf(r).muret[2] + .4, H(r) + pf(r).muret[1]], 5, 2.4, cl);
+    seg((r) => flat(r) && pf(r).muret2, (r) => V[pf(r).muret2[0]], (r) => [E(r) + pf(r).muret2[2], H(r)], (r) => [E(r) + pf(r).muret2[2], H(r) + pf(r).muret2[1]], (r) => pf(r).muret2[3] || 6, (r) => pf(r).muret2[4] || 6);
+    seg((r) => flat(r) && pf(r).muret2, V.dba, (r) => [E(r) + pf(r).muret2[2] - .05, H(r) + pf(r).muret2[1]], (r) => [E(r) + pf(r).muret2[2] + .4, H(r) + pf(r).muret2[1]], 5, 2.4, cl);
     // --- viaducs : longrine béton brune + lisses métalliques vert pâle ou garde-corps à barreaux ---
     const px = (r) => E(r) + .6;
     seg(via, V.dba, (r) => [E(r) + .25, H(r) + .005], (r) => [E(r) + .3, H(r) + .13], 5, 2, cd, c);
@@ -222,7 +225,7 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     seg(via, V.lisse, (r) => [px(r) + .45, H(r) + .74], (r) => [px(r) + .45, H(r) - 1.7], 6, 6);
     // écran antibruit posé sur la longrine (Saint-Ouen)
     const scr = (r) => via(r) && pf(r).scr, sx1 = (r) => px(r) + .22;
-    seg(scr, (r) => V[pf(r).scr[0]], (r) => [sx1(r), H(r) + .74], (r) => [sx1(r) + .12, H(r) + .74 + pf(r).scr[1]], (r) => (({ acoustique: 12, mosaique: 13, cadres: 12, fresque: 15 })[pf(r).scr[0]] || 8), (r) => pf(r).scr[1]);
+    seg(scr, (r) => V[pf(r).scr[0]], (r) => [sx1(r), H(r) + .74], (r) => [sx1(r) + .12, H(r) + .74 + pf(r).scr[1]], (r) => (({ acoustique: 12, mosaique: 13, cadres: 12, fresque: 15, ecranVerre: 12, pannTag: 12, tole: 14 })[pf(r).scr[0]] || 8), (r) => pf(r).scr[1]);
     seg(scr, V.dba, (r) => [sx1(r), H(r) + .74 + pf(r).scr[1]], (r) => [sx1(r) + .3, H(r) + .74 + pf(r).scr[1]], 5, 2.4, cl);
     seg(scr, V.lisse, (r) => [sx1(r) + .3, H(r) + .74 + pf(r).scr[1]], (r) => [sx1(r) + .3, H(r) + .7], 6, 6, cd);
     for (const r of rows) if (scr(r) && pf(r).scr[0] === 'mosaique') for (const o of [0, 2.5]) { const q = w.rowAt(r.s + o), g = P(q, X(sx1(r) + .1), 0); cylinder(B.metal, g[0], H(r) + .74, g[2], .21, .21, pf(r).scr[1] + .28, 7, rgb(0x9b8f7c)); }   // pilastres ronds
@@ -244,7 +247,7 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     for (const [on, c] of [[(r) => r.s < 24190, 0x86a88f], [(r) => r.s >= 24190, 0xc2dcb4]]) bars((r) => via(r) && pf(r).rail === 'bars' && on(r), (r) => px(r) + .25, (r) => H(r) + .74, rgb(c)); bars((r) => open(r) && cr(r) === 'bars' && !pf(r).casq, (r) => wx(r) + .15, topY, rgb(0x86a88f));
     bars(cq, (r) => ci(r) + .2, () => .5, rgb(0x86a88f)); bars((r) => mur(r) && !r.cover && pf(r).rbar, (r) => E(r) + .84, (r) => H(r) + MH(r), rgb(0xa8a08c), .95);
     bars((r) => flat(r) && ext(r) && ext(r)[3], (r) => E(r) + ext(r)[0] + .8, (r) => H(r) + .3, rgb(0x15181a), 2.0); bars((r) => slope(r) && pf(r).back === undefined && pf(r).topRail, (r) => sTop(r) - .2, () => 0, rgb(0x7fa38b), 1.1);
-    for (const [on, x, y, h] of [[(r) => slope(r) && pf(r).fence, (r) => E(r) + 1.62, (r) => H(r) + foot(r), 1.05], [(r) => flat(r) && pf(r).fence, (r) => E(r) + 1.6, (r) => H(r) + .1, 1.8], [(r) => via(r) && pf(r).fence, (r) => px(r) + .5, (r) => H(r) + .74, 1.7]]) { w.railBand(B.chain, rows, on, (r) => X(x(r)), y, h, railF, 2.2); for (const r of rows) if (on(r) && Math.round(r.s) % 5 === 0) boxAt(B.metal, r, X(x(r)), y(r), .06, h + .06, .06, railF); }
+    for (const [on, x, y, h] of [[(r) => slope(r) && pf(r).fence, (r) => E(r) + 1.62, (r) => H(r) + foot(r), 1.05], [(r) => open(r) && pf(r).topF, (r) => wx(r) + .2, topY, 1.15], [(r) => flat(r) && pf(r).fence, (r) => E(r) + 1.6, (r) => H(r) + .1, 1.8], [(r) => via(r) && pf(r).fence, (r) => px(r) + .5, (r) => H(r) + .74, 1.7]]) { w.railBand(B.chain, rows, on, (r) => X(x(r)), y, h, railF, 2.2); for (const r of rows) if (on(r) && Math.round(r.s) % 5 === 0) boxAt(B.metal, r, X(x(r)), y(r), .06, h + .06, .06, railF); }
     // paroi de fond sous le terrain
     seg((r) => r.h < -.8 && !slope(r), V.lisse, (r) => [wx(r) + .5, Math.min(r.h, H(r)) - .3], (r) => [wx(r) + .5, -.04], 6, 6, cd);
     // naissance / fin d'une bretelle : le bord extérieur saute de plusieurs mètres → tympan maçonné + sol, jamais de jour
@@ -277,7 +280,13 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     const V = this.view, B = ctx.B, w = this.w, t = w.track, gris = rgb(0x8d9291), rou = rgb(0xb5302a), blc = rgb(0xe4e4e0), s1 = ctx.s0 + ctx.len, inn = (o) => o.s >= ctx.s0 && o.s < s1;
     for (const o of REAL_PROPS) {
       if (o.k === 'voile') { // mur séparatif dans l'axe
-        for (const r of ctx.rows) if (r.s >= o.s0 && r.s < o.s1 && r.s < s1 - 1) boxAt(V.lisse, w.rowAt(r.s + 2.5), 0, r.h, .5, o.h, 5.02, shade(W1, 1.25), 6);
+        for (const r of ctx.rows) if (r.s >= o.s0 && r.s < o.s1 && r.s < s1 - 1) { if (!o.v) { boxAt(V.lisse, w.rowAt(r.s + 2.5), 0, r.h, .5, o.h, 5.02, shade(W1, 1.25), 6); continue; }
+          // v34 : voile cannelé entre deux tubes, tête en pente, surmonté d'un écran de tôle beige aux abords des couvertures
+          const b = w.rowAt(r.s + 5), hh = (s) => (o.h0 === undefined ? o.h : o.h0 + (o.h - o.h0) * (s - o.s0) / (o.s1 - o.s0)), ha = hh(r.s), hb = hh(r.s + 5), k = o.top ? 3.9 : 99, a1 = Math.min(ha, k), b1 = Math.min(hb, k), x = o.w / 2, t0 = r.s / 7, t1 = (r.s + 5) / 7;
+          const Q = (v, la, y0a, y1a, y0b, y1b, u0, u1, f, c) => { const p = P(r, la, 0), q = P(b, la, 0); v.quad(v.v(p[0], r.h + y0a, p[2], u0, y0a / f, c), v.v(q[0], b.h + y0b, q[2], u1, y0b / f, c), v.v(q[0], b.h + y1b, q[2], u1, y1b / f, c), v.v(p[0], r.h + y1a, p[2], u0, y1a / f, c)); };
+          const D = (v, x0, x1, ya, yb, c) => { const p = P(r, x0, 0), q = P(b, x0, 0), q2 = P(b, x1, 0), p2 = P(r, x1, 0); v.quad(v.v(p[0], r.h + ya, p[2], r.s / 5, 0, c), v.v(q[0], b.h + yb, q[2], r.s / 5 + 1, 0, c), v.v(q2[0], b.h + yb, q2[2], r.s / 5 + 1, .3, c), v.v(p2[0], r.h + ya, p2[2], r.s / 5, .3, c)); };
+          for (const sg of [-1, 1]) { Q(V[o.v], sg * x, 0, a1, 0, b1, t0, t1, 6, shade(W1, 1.1)); if (o.top && (ha > k || hb > k)) Q(V.tole, sg * .16, a1, ha, b1, hb, r.s / 14, (r.s + 5) / 14, 5, [1.02, .88, .68]); if (!o.top && Math.round(r.s) % 15 === 0) boxAt(B.tlight, w.rowAt(r.s + 2.5), sg * (x + .12), r.h + 4.15, .2, .2, 1.5, W1); }
+          D(V.dba, -x - .06, x + .06, a1, b1, shade(W1, 1.1)); if (o.top) D(V.dba, -.2, .2, ha, hb, shade(W1, .9)); }
         continue;
       }
       if (o.k === 'rampe') { // rampe de l'échangeur, à hauteur de la ville, qui rejoint le pont
@@ -333,6 +342,16 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
           for (const S of [A, C]) Z.quad(Z.v(...P(S, o.la0 + .5, y - .4), 0, 0, k), Z.v(...P(S, o.la1, y - .4), 10, 0, k), Z.v(...P(M, o.la1, h + .1), 10, 1.2, k), Z.v(...P(M, o.la0 + .5, h + .1), 0, 1.2, k));
           for (const S of [A, C]) w.tube(B.metal, P(S, o.la0 + .45, y - .3), P(M, o.la0 + .45, h + .1), .34, rgb(0xe2ddd2)); }
         continue;
+      }
+      if (o.k === 'devi') { // panneau de déviation « E » fixé aux mâts des portiques
+        if (!inn(o)) continue; const r = w.rowAt(o.s), la = o.m ? .1 : w.ramps.outerEdge(o.s, r.h) + 1.15; w.addSign(ctx, o.s - .45, la, r.h + 3.1, deviationTexture(this.T), .95, 1.9); continue;
+      }
+      if (o.k === 'contrefort') { // contrefort béton incliné entre deux pans d'écran
+        if (!inn(o)) continue; const r = w.rowAt(o.s), e = w.ramps.outerEdge(o.s, r.h); for (const [y0, y1, d] of [[0, 2.2, 0], [2.2, 4.4, .22], [4.4, 6.3, .44]]) boxAt(V.lave, r, e + 1.9 + d, r.h + y0, 1.0, y1 - y0, 1.1, shade(W1, .8), 5); boxAt(B.metal, w.rowAt(o.s + .75), e + 1.55, r.h + .3, .22, 5.6, .22, rgb(0x5a4334)); continue;
+      }
+      if (o.k === 'enseigne') { // lettrage sur une façade (coordonnées monde)
+        if (!inn(o)) continue; const [x0, z0, x1, z1] = o.p, l = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / l * o.sg, nz = (x1 - x0) / l * o.sg, q = {}; t.pointAt(o.s, q); const mx = (x0 + x1) / 2 + nx * .12 - q.x, mz = (z0 + z1) / 2 + nz * .12 - q.z, fx = -q.tx, fz = -q.tz;
+        const la = mx * q.rx + mz * q.rz, ds = mx * q.tx + mz * q.tz; t.pointAt(o.s + ds, q); w.addSign(ctx, o.s + ds, la, o.y, enseigneTexture(this.T, o.l), o.wd, o.wd / 2, false, Math.atan2(nx * fz - nz * fx, nx * fx + nz * fz)); continue;
       }
       if (o.k === 'plaque') { // élément de façade rapporté (coordonnées monde), légèrement en saillie
         const [x0, z0, x1, z1] = o.p, l = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / l * o.e, nz = (x1 - x0) / l * o.e, v = V[o.v], c = o.t || W1, q = (x, y, z, u, n) => v.v(x + nx, y, z + nz, u, n, c), f = rgb(0x9f4630);

@@ -148,9 +148,9 @@ function makeTextures(T) {
   }, litGrid(16, 8, 0.35, 0.4));
   // Philharmonie : pavage d'« oiseaux » en aluminium (trois gris + noir), motif original
   X.phil = facade(T, 512, 512, 2015, (c, W, H, r) => {
-    c.fillStyle = '#5a6066'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#8b9196'; c.fillRect(0, 0, W, H);
     const s = 64;
-    const shades = ['#d3d8dc', '#b9bfc4', '#9aa1a7', '#eceef0', '#4a4f55'];
+    const shades = ['#d3d8dc', '#bcc2c6', '#a9afb4', '#eceef0', '#5f656a'];
     for (let y = 0; y < H; y += s / 2) for (let x = 0; x < W; x += s) {
       const ox = ((y / (s / 2)) % 2) * (s / 2);
       c.fillStyle = shades[Math.floor(r() * (r() < 0.12 ? 5 : 4))];
@@ -458,21 +458,29 @@ function mercuriales(T, M) {
 
 // Philharmonie de Paris : « colline » d'aluminium (emprise OSM), lame inclinée en surplomb
 function philharmonie(T, M) {
-  const base = cleanPoly([3912, -3680, 3924, -3600, 3932, -3569, 3951, -3573, 4026, -3601, 4017, -3604, 4017, -3630, 4014, -3675, 4011, -3692, 4008, -3686, 4004, -3713, 4009, -3717, 4002, -3746, 3974, -3729]);
-  const [cx, cz] = centroid(base);
-  const rings = [{ y: 0, pts: base }];
-  for (const [y, k, ox] of [[14, 0.95, 0], [26, 0.78, 4], [34, 0.5, 8]]) rings.push({ y, pts: base.map(([x, z]) => [cx + (x - cx) * k + ox, cz + (z - cz) * k]) });
-  loft(M.phil, rings, rgb(0xffffff), 34, 34);
-  capPoly(T, M.solid, rings[rings.length - 1].pts, 34, rgb(0x9aa0a5));
-  // lame inclinée (belvédère) : plaque épaisse inclinée qui surplombe le côté du périphérique
-  const W = frame(cx + 6, cz - 12, -1.2);
-  const p = [W(-34, -6), W(34, -6), W(34, 6), W(-34, 6)];
-  const up = [W(-30, -14), W(38, -14), W(38, -2), W(-30, -2)];
-  loft(M.phil, [{ y: 30, pts: p }, { y: 52, pts: up }], rgb(0xffffff), 34, 34);
-  capPoly(T, M.solid, up, 52, rgb(0xd5d9dc));
-  // rampe d'accès au toit
-  const rp = [W(-46, 18), W(-10, 18), W(-10, 22), W(-46, 22)];
-  prism(M.solid, rp, 0, 1, rgb(0x6f757a), 8, 8);
+  // v34 — reprise d'après les volumes BD TOPO et Street View (vue du viaduc de Pantin) : socle vitré en retrait, plateau en porte-à-faux,
+  // rubans d'aluminium froissé, toit-colline qui descend vers le nord, grande lame dressée au sud (49,5 m)
+  const A = [[3940, -3589], [3953, -3591], [3993, -3605], [4011, -3609.5], [4012, -3637], [4009.8, -3653], [4006, -3687], [4004, -3700], [3999, -3731], [3979, -3714], [3955, -3695], [3928, -3671], [3926, -3639], [3928, -3621], [3935, -3602]];
+  const [cx, cz] = centroid(A), W1 = rgb(0xffffff), sc = (k, ox = 0, oz = 0) => A.map(([x, z]) => [cx + (x - cx) * k + ox, cz + (z - cz) * k + oz]);
+  const top = (z, e = 0) => { const u = Math.max(0, Math.min(1, (z + 3731) / 95)); return 13 + e + 20 * u * u * (3 - 2 * u); };
+  loft(M.dDark, [{ y: 0, pts: sc(.93) }, { y: 9.6, pts: sc(.95) }], W1, 16, 16);                      // rez-de-chaussée vitré sombre
+  loft(M.phil, [{ y: 9.4, pts: sc(1.07) }, { y: 10.8, pts: sc(1.08) }], rgb(0xc9cdd0), 34, 34); capPoly(T, M.solid, sc(1.08), 10.8, rgb(0x8b9094)); capPoly(T, M.solid, sc(1.07), 9.4, rgb(0x4a4d50));
+  const band2 = (k0, k1, f0, f1, col, tu, B = M.phil) => { const P0 = sc(k0), P1 = sc(k1), n = A.length; let u = 0; for (let i = 0; i < n; i++) { const q = (i + 1) % n, l = Math.hypot(P0[q][0] - P0[i][0], P0[q][1] - P0[i][1]), m = Math.max(1, Math.round(l / 7)); for (let e = 0; e < m; e++) { const g = (t0, X, F) => { const x = X[i][0] + (X[q][0] - X[i][0]) * t0, z = X[i][1] + (X[q][1] - X[i][1]) * t0; return [x, F(z, u + l * t0), z]; }, a = g(e / m, P0, f0), b = g((e + 1) / m, P0, f0), c = g((e + 1) / m, P1, f1), d = g(e / m, P1, f1), V = (w, uu) => B.v(w[0], w[1], w[2], uu / tu, w[1] / tu, col); B.quad(V(a, u + l * e / m), V(b, u + l * (e + 1) / m), V(c, u + l * (e + 1) / m), V(d, u + l * e / m)); } u += l; } };
+  const wav = (z, u) => 1.1 * Math.sin(u * .31) + .8 * Math.sin(u * .83 + z * .1);
+  band2(1.0, .985, () => 10.8, (z, u) => Math.min(top(z) - 2, 15.5 + wav(z, u)), rgb(0xe9e4d8), 13, M.solid);      // rubans froissés, plus clairs
+  band2(.985, 1.0, (z, u) => Math.min(top(z) - 2, 15.5 + wav(z, u)), (z) => Math.min(top(z) - .8, 21), rgb(0xb7b1a5), 13, M.solid);
+  band2(1.0, 1.035, (z) => Math.min(top(z) - .8, 21), (z) => top(z), rgb(0xe2e4e5), 22);
+  band2(1.035, .62, (z) => top(z), (z) => top(z, 4), rgb(0xffffff), 22); band2(.62, .3, (z) => top(z, 4), (z) => top(z, 5.5), rgb(0xffffff), 22); band2(.3, .02, (z) => top(z, 5.5), (z) => top(z, 6), rgb(0xffffff), 22);   // toiture pavée d'« oiseaux »
+  // garde-corps du toit accessible
+  for (let i = 0; i < 26; i++) { const x = 4003 - i * .3, z = -3612 - i * 4.2, y = top(z, 1.6); prism(M.solid, [[x, z], [x + .16, z], [x + .16, z + .16], [x, z + .16]], y - 1, y + 1.2, rgb(0x9fa4a7), 4, 4); }
+  // long ruban de façade : du pied de la lame jusqu'au parvis nord
+  { const R = [[4013.5, -3603, 25.5], [4015.5, -3632, 22.5], [4014.5, -3662, 17.5], [4011, -3694, 12], [4004, -3733, 6]], c = rgb(0xd5d8da); for (let i = 0; i < 4; i++) { const [x0, z0, y0] = R[i], [x1, z1, y1] = R[i + 1], V = (x, y, z, u) => M.phil.v(x, y, z, u / 22, y / 22, c); M.phil.quad(V(x0, y0, z0, z0), V(x1, y1, z1, z1), V(x1, y1 + 2.6, z1, z1), V(x0, y0 + 2.6, z0, z0)); M.phil.quad(V(x0, y0 + 2.6, z0, 0), V(x1, y1 + 2.6, z1, 8), V(x1 - 7, y1 + 3.4, z1, 8), V(x0 - 7, y0 + 3.4, z0, 0)); M.phil.quad(V(x0, y0, z0, 0), V(x1, y1, z1, 8), V(x1 - 7, y1 - .4, z1, 8), V(x0 - 7, y0 - .4, z0, 0)); } }
+  // la lame : plaque dressée est-ouest, pied relevé en porte-à-faux côté périphérique
+  { const B0 = [[4016, -3611.5], [4012, -3603], [3947.4, -3578.5], [3931.8, -3577.8], [3930, -3580.2], [3941.7, -3590.5], [3993.2, -3604.9]], lo = [22, 22, 30, 30, 30, 30, 24], hi = [50.5, 50.5, 47, 46.5, 46.5, 47, 49.5], c = rgb(0xa9aeb2), n = B0.length;
+    for (let i = 0; i < n; i++) { const q = (i + 1) % n, l = Math.hypot(B0[q][0] - B0[i][0], B0[q][1] - B0[i][1]), V = (k, y, u) => M.phil.v(B0[k][0], y, B0[k][1], u / 20, y / 20, c); M.phil.quad(V(i, lo[i], 0), V(q, lo[q], l), V(q, hi[q], l), V(i, hi[i], 0)); }
+    capPoly(T, M.solid, B0, 47, rgb(0x6d7275)); capPoly(T, M.solid, B0, 29, rgb(0x54585b)); }
+  // administration et restaurant : volume bas au nord-ouest
+  prism(M.solid, [[3951.3, -3700.4], [3955.1, -3695.1], [3927.7, -3671.2], [3926.9, -3659.5], [3916.1, -3673.6]], 0, 26, rgb(0x8f9498), 8, 8);
 }
 
 // Stade Jean-Bouin : boîte aux angles arrondis entièrement enveloppée d'une résille blanche

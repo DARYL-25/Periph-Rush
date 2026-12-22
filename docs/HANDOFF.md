@@ -961,3 +961,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `ramps.talusSep` forcé entre 25725 et 25871 (séparation en bord de chaussée, sous l'écran). `rg.cantR` : potence sur montant de rive. Conifères : cartes de feuillage moins horizontales (toutes zones).
 - **Limites** : terrain du jeu plat (la vallée de l'Ourcq est rendue par des hauteurs relatives) ; viaduc continu là où un court remblai existe entre 26925 et 27140 ; enseignes et fresques non reproduites à l'identique ; bâtiments du Millénaire sans hauteur dans la BD TOPO estimés à vue.
 - Cache SW `periph-v33`, `?v=33`.
+
+## v34 — tronçon réaliste prolongé jusqu'à la Porte des Lilas et à la couverture des Fougères (déc. 2026)
+- `REAL_ZONE` = 6200 → 30900 : viaduc de Pantin, Philharmonie, écrans de tôle et bureaux du boulevard d'Algérie, Pré-Saint-Gervais, hôpital Robert-Debré, couvertures des Lilas et des Fougères. Identifiants BD TOPO ≥ 3318 ; tirage `rndE` ; styles dans `ST34` (tirage `rndD` factice pour les anciens identifiants). Tronçons v30-v33 inchangés jusqu'à s 27660.
+- **11 couches** (93 sur 96 au maximum : la prochaine extension devra réutiliser l'existant ou relever la limite) : rayuresBV, bureauBeige, hotelFentes, vague, lamellesClaires, hopital, tole, ecranVerre, pannTag, biais, lamesBrunes.
+- **REAL_PROPS** : `voile` avec `v` (couche), `h0`→`h` (tête en pente), `top` (écran de tôle) ; `enseigne`, `devi` (déviation « E »), `contrefort`. Profils : `muret2`, `footW`, `topF`.
+- Philharmonie refaite dans `skyline.js` d'après les volumes BD TOPO (lame de 49,5 m, toit-colline, rubans d'aluminium). Têtes de couverture métalliques pour s > 29800.
+- **Limites** : terrain du jeu plat (relief réel des Lilas rendu par des hauteurs relatives) ; intérieur des tunnels simplifié ; tags et enseignes non copiés ; façades de second rang automatiques.
+- Cache SW `periph-v34`, `?v=34`.

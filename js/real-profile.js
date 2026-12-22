@@ -1,4 +1,4 @@
-// v30 — profils en travers relevés sur Street View (sept. 2026), Porte d'Orléans → Porte de la Villette.
+// v30 — profils en travers relevés sur Street View (sept. 2026), Porte d'Orléans → Porte des Lilas.
 // dba : hauteur du muret de rive · blocs : séparateurs modulaires · gap/bed : largeur et sol entre muret et mur ·
 // wall/su/sv : parement · over : dépassement au-dessus de la ville · crown : dalle | balus | carres | lisses | bars | solide
 // tier : [couche, hauteur, recul] écran posé sur le mur · slope {s: sol, k: pente} · foot : mur de pied · fence : grillage
@@ -67,7 +67,13 @@ const R = [
   [25262, 25345, { wall: 'betonPeint', crown: 'balus', gap: 3.4, bed: 'sousbois', su: 9, sv: 6 }], [25345, 25495, { wall: 'betonPeint', crown: 'balus', gap: .5, bed: 'terre', su: 9, sv: 6, tun: 'lisse' }], [25495, 25620, { tun: 'lisse' }], [25620, 25692, { slope: { s: 'herbe', k: 2.2 }, dba: .9 }],
   // v33 — Porte d'Aubervilliers → Porte de la Villette → canal de l'Ourcq
   [25692, 25738, { wall: 'lisse', gap: .35, bed: 'trottoir', tier: ['lamesAcier', 4.6, .1, 14] }], [25738, 25862, { dba: .85, sol: 'trottoir', muret: ['lierre', 2.6, 2.4, 3, 3] }], [25862, 25946, { dba: .85, sol: 'herbe', muret: ['lierre', 2.9, 3.2, 3, 3] }], [25946, 25992, { dba: .9, sol: 'herbe', muret: ['cadres', 2.9, 2.6, 12, 2.9] }],
-  [25992, 26262, { dba: .9, sol: 'herbe', muret: ['reliefNoir', 2.9, 2.2, 17, 2.9] }], [26262, 26361, { rail: 'lisses', col: 0x92abb8 }], [26361, 26519, { dba: .95, sol: 'herbe' }], [26519, 27165, { rail: 'lisses', col: 0x92abb8, sol2: 'sousbois' }], [27165, 27440, { rail: 'lisses', sol2: 'gravier' }], [27440, 27647, { rail: 'lisses', sol2: 'herbe' }], [27647, 28000, { dba: .9, sol: 'herbe', plat: 40, muret: ['lisse', .7, 9.4] }],
+  [25992, 26262, { dba: .9, sol: 'herbe', muret: ['reliefNoir', 2.9, 2.2, 17, 2.9] }], [26262, 26361, { rail: 'lisses', col: 0x92abb8 }], [26361, 26519, { dba: .95, sol: 'herbe' }], [26519, 27165, { rail: 'lisses', col: 0x92abb8, sol2: 'sousbois' }], [27165, 27440, { rail: 'lisses', sol2: 'gravier' }], [27440, 27647, { rail: 'lisses', sol2: 'herbe' }], [27647, 27850, { dba: .9, sol: 'herbe', plat: 40, muret: ['lisse', .7, 9.4] }],
+  // v34 — viaduc de Pantin → Pré-Saint-Gervais → Porte des Lilas (tranchées et couvertures des Lilas et des Fougères)
+  [27850, 28085, { rail: 'lisses', col: 0xb9c08d, sol2: 'rue' }], [28085, 28332, { rail: 'lisses', col: 0x6c9276 }], [28332, 28452, { scr: ['ecranVerre', 3.3] }], [28452, 28574, { scr: ['pannTag', 2.9] }], [28574, 28700, { scr: ['tole', 3.7] }], [28700, 28858, { scr: ['tole', 4.7] }],
+  [28858, 28905, { dba: .92, sol: 'sousbois', muret: ['tole', 5.4, 1.75, 14, 5.4] }], [28905, 28922, { dba: .92, sol: 'sousbois', muret: ['ecranVerre', 5.2, 1.75, 12, 5.2] }], [28922, 29066, { dba: .92, sol: 'sousbois', muret: ['tole', 5.2, 1.75, 14, 5.2] }], [29066, 29176, { dba: .92, sol: 'sousbois', muret: ['lierre', 3.9, 1.7, 3, 3] }],
+  [29176, 29300, { dba: .92, sol: 'herbe', plat: 9 }], [29300, 29340, { rail: 'lisses', col: 0x9cc4ab }], [29340, 29440, { dba: .92, sol: 'sousbois', plat: 12 }], [29440, 29600, { dba: .92, sol: 'herbe' }], [29600, 29632, { dba: .85, sol: 'herbe', muret: ['pierre', 1.25, 1.5] }],
+  [29632, 29820, { slope: { s: 'herbe', k: 2.4 }, foot: 1.5, footW: 'pierre', fence: 1, tun: 'biais' }], [29820, 30173, { tun: 'biais' }], [30173, 30292, { wall: 'pierre', crown: 'dalle', gap: 1.8, bed: 'trottoir', ivy: 2.1, su: 7, sv: 7, tun: 'biais' }],
+  [30292, 30404, { slope: { s: 'herbe', k: 2.4 }, dba: .92, tun: 'biais' }], [30404, 30722, { tun: 'biais' }], [30722, 31100, { wall: 'dalles', crown: 'dalle', gap: 1.3, bed: 'terre', topF: 1, su: 9, sv: 9 }],
 ];
 const L = [
   [6200, 6420, { dba: .7, muret: ['pierre', .95, 2.6], sol: 'herbe' }], [6420, 6620, { dba: .7, muret: ['pierre', .7, 2.2], sol: 'herbe' }], [6620, 6860, { dba: .6, balus: 1.7, sol: 'trottoir' }],
@@ -95,14 +101,19 @@ const L = [
   [20785, 21160, { rail: 'lisses' }], [21160, 22005, { scr: ['acoustique', 2.6] }], [22005, 22330, { rail: 'lisses' }], [22330, 22700, { scr: ['acoustique', 2.6] }], [22700, 23262, { scr: ['crenel', 2.5] }],
   [23262, 23440, { scr: ['lisse', 2.3] }], [23440, 23742, { rail: 'lisses' }], [23742, 23850, { scr: ['lisse', 2.2] }], [23850, 23985, { rail: 'lisses' }], [23985, 24232, { scr: ['crenel', 2.5] }], [24232, 24752, { rail: 'bars' }],
   [24752, 25262, { dba: .85, sol: 'herbe' }], [25262, 25495, { wall: 'betonPeint', crown: 'balus', gap: .4, bed: 'terre', su: 9, sv: 6, tun: 'lisse' }], [25495, 25620, { tun: 'lisse' }], [25620, 25700, { slope: { s: 'terre', k: 2.3 } }],
-  [25700, 25905, { dba: .85, wall: 'lisse', gap: .3, sol: 'rue' }], [25905, 26262, { dba: .85, sol: 'trottoir', muret: ['dallesTag', 2.6, 3.2, 9, 5] }], [26262, 26361, { rail: 'lisses', col: 0xc6cdce }], [26361, 26540, { dba: .85, sol: 'herbe' }], [26540, 27165, { scr: ['fresque', 1.9] }], [27165, 27440, { rail: 'lisses', sol2: 'gravier' }], [27440, 27647, { rail: 'lisses' }], [27647, 28000, { dba: .85, sol: 'terre', plat: 34, muret: ['tague', 4.2, 11.4, 7, 7] }],
+  [25700, 25905, { dba: .85, wall: 'lisse', gap: .3, sol: 'rue' }], [25905, 26262, { dba: .85, sol: 'trottoir', muret: ['dallesTag', 2.6, 3.2, 9, 5] }], [26262, 26361, { rail: 'lisses', col: 0xc6cdce }], [26361, 26540, { dba: .85, sol: 'herbe' }], [26540, 27165, { scr: ['fresque', 1.9] }], [27165, 27440, { rail: 'lisses', sol2: 'gravier' }], [27440, 27647, { rail: 'lisses' }], [27647, 27850, { dba: .85, sol: 'terre', plat: 34, muret: ['tague', 4.2, 11.4, 7, 7] }],
+  // v34
+  [27850, 28085, { rail: 'lisses', col: 0xb9c08d, sol2: 'rue' }], [28085, 28332, { rail: 'lisses', col: 0x6c9276 }], [28332, 28476, { scr: ['ecranVerre', 2.9] }], [28476, 28858, { scr: ['pannTag', 2.7] }], [28858, 29300, { dba: .9, sol: 'terre', muret: ['pannTag', 3.0, 1.9, 12, 3.0] }], [29300, 29340, { scr: ['pannTag', 2.6] }], [29340, 29484, { dba: .9, sol: 'terre', muret: ['pannTag', 3.0, 1.9, 12, 3.0] }],
+  [29484, 29560, { dba: .85, sol: 'terre', muret: ['lamesBrunes', 3.6, 1.8, 10, 3.6] }], [29560, 29632, { dba: .85, sol: 'sousbois', muret: ['pierre', 1.3, 1.5], muret2: ['lamesBrunes', 4.6, 7.5, 11, 4.6] }],
+  [29632, 29752, { wall: 'pierre', wh: 1.7, gap: 1.0, bed: 'terre', tier: ['lamesBrunes', 4.4, 5.5, 11], sol: 'sousbois', tun: 'biais' }], [29752, 29820, { wall: 'biais', crown: 'dalle', gap: 2.6, bed: 'sousbois', tun: 'biais' }], [29820, 30173, { tun: 'biais' }],
+  [30173, 30290, { slope: { s: 'sousbois', k: 1.7 }, dba: .85, tun: 'biais' }], [30290, 30404, { wall: 'pannTag', crown: 'bars', gap: 3.6, bed: 'terre', su: 12, sv: 4.4, tun: 'biais' }], [30404, 30722, { tun: 'biais' }], [30722, 31100, { slope: { s: 'herbe', k: 2.6 }, foot: 1.7, topRail: 1, tun: 'biais' }],
 ];
 const DEF = { wall: 'lisse', tun: 'lisse' };
 const find = (L2) => (s) => { let lo = 0, hi = L2.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (s < L2[m][0]) hi = m - 1; else if (s >= L2[m][1]) lo = m + 1; else return L2[m][2]; } return DEF; };
 export const profileR = find(R), profileL = find(L);
 export const REAL_MEDIAN = [[6300, 8620], [9020, 9720], [11060, 11360], [12190, 12372], [12555, 12700], [13554, 13724], [14600, 14736], [15312, 15578], [15645, 15815], [16105, 16522], [16743, 16947],
   [17185, 17565], [17618, 17780], [17841, 17919], [18009, 18107], [18151, 18559], [18774, 18998], [19309, 19424], [20046, 20436], [20536, 20800],
-  [23060, 23345], [24440, 24752], [25020, 25494], [25622, 25960], [26330, 26470]];
+  [23060, 23345], [24440, 24752], [25020, 25494], [25622, 25960], [26330, 26470], [28340, 28745], [29485, 29735]];
 // v31 — objets isolés relevés : mâts de grande hauteur, grues, voiles dans le TPC, caténaires, mâts de stade, rampes de l'échangeur Maillot, structures métalliques
 export const REAL_PROPS = [
   { k: 'hmast', s: 17738, la: 16 }, { k: 'hmast', s: 17890, la: -34, h: 26 }, { k: 'hmast', s: 18236, la: -31, h: 26 }, { k: 'hmast', s: 17560, la: 40 },
@@ -126,5 +137,11 @@ export const REAL_PROPS = [
   { k: 'chapiteau', s: 27453, la: 41 }, { k: 'pyr', s: 27585, p: [[4226, -4152.5, 15, 13, 48.3, 12], [4186.5, -4207, 12, 0, 47, 11], [4167, -4170, 13, 0, 44, 11], [4203, -4163, 10, 0, 50, 12]] },
   { k: 'quai', s: 27588, sg: -1 }, { k: 'quai', s: 27647, sg: 1 },
   { k: 'grue', s: 26470, la: 210, h: 50, a: 1.2 }, { k: 'grue', s: 26700, la: 150, h: 46, a: 2.4 }, { k: 'grue', s: 27180, la: -140, h: 40, a: 4 },
+  // v34 — Lilas : voiles séparatifs cannelés entre les deux tubes, têtes montantes ; grues et enseigne de l'hôpital Robert-Debré
+  { k: 'voile', s0: 29740, s1: 29815, h: 6.1, h0: .9, v: 'biais', w: .7, top: 1 }, { k: 'voile', s0: 29815, s1: 30175, h: 5.3, v: 'biais', w: 1.7 }, { k: 'voile', s0: 30175, s1: 30225, h: 1.2, h0: 6.1, v: 'biais', w: .7, top: 1 }, { k: 'voile', s0: 30355, s1: 30405, h: 6.1, h0: .9, v: 'biais', w: .7, top: 1 }, { k: 'voile', s0: 30405, s1: 30720, h: 5.3, v: 'biais', w: 1.7 }, { k: 'voile', s0: 30720, s1: 30785, h: 1.2, h0: 6.1, v: 'biais', w: .7, top: 1 },
+  { k: 'devi', s: 28938 }, { k: 'devi', s: 28938, m: 1 }, { k: 'devi', s: 29352 }, { k: 'devi', s: 29352, m: 1 }, { k: 'contrefort', s: 28903 }, { k: 'contrefort', s: 28923 }, { k: 'contrefort', s: 29064 },
+  { k: 'enseigne', s: 29368, p: [4574.4, -2448.2, 4568.7, -2453.9], sg: 1, y: 19.4, wd: 7.4, l: ['HÔPITAL', 'ROBERT-DEBRÉ'] },
+  { k: 'grue', s: 29478, la: 52, h: 58, a: 3.4 }, { k: 'grue', s: 29520, la: 96, h: 46, a: 1.1 },
+  { k: 'hmast', s: 27990, la: -30, h: 24 }, { k: 'hmast', s: 28130, la: -34, h: 24 },
   { k: 'grue', s: 22500, la: 108, h: 52, a: 2.6 }, { k: 'grue', s: 22668, la: -62, h: 46, a: .4 }, { k: 'grue', s: 22590, la: 66, h: 44, a: 3.6 },
 ];

@@ -1182,7 +1182,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
           }
         } else {
           // garde-corps à barreaudage du pont de la porte (relevé : gris ou vert)
-          if (inReal(end) && end > 25400) { boxAt(B.gba, r, 0, yb, W2, 0.22, 0.42, rgb(0xb5ab98), 3); for (let x = -W2 / 2 + 0.4; x < W2 / 2; x += 0.62) boxAt(B.gba, r, x, yb + 0.22, Math.round((x + W2 / 2 - 0.4) / 0.62) % 9 ? 0.26 : 0.6, 0.66, 0.26, rgb(0xa89e8b)); boxAt(B.gba, r, 0, yb + 0.88, W2, 0.2, 0.46, rgb(0xb9af9c), 3); continue; }   // v32 : balustrade de la Porte d'Aubervilliers
+          if (inReal(end) && end > 29800) { boxAt(B.gba, this.rowAt(end + (end === c.s0 ? -.6 : .6)), 0, p.y + CEIL - .2, W2, 1.5, .3, rgb(0x5f5a53), 3); for (let x = -W2 / 2 + 1; x < W2 / 2; x += 2.9) boxAt(B.gba, this.rowAt(end + (end === c.s0 ? -.8 : .8)), x, p.y + CEIL - .2, .16, 1.5, .2, rgb(0xb5b0a4)); for (const y of [.25, .6, .95]) boxAt(B.metal, r, 0, yb + y, W2, .09, .09, rgb(0xdedfda)); for (let x = -W2 / 2 + .5; x < W2 / 2; x += 2) boxAt(B.metal, r, x, yb, .09, 1, .09, rgb(0xdedfda)); } else if (inReal(end) && end > 25400) { boxAt(B.gba, r, 0, yb, W2, 0.22, 0.42, rgb(0xb5ab98), 3); for (let x = -W2 / 2 + 0.4; x < W2 / 2; x += 0.62) boxAt(B.gba, r, x, yb + 0.22, Math.round((x + W2 / 2 - 0.4) / 0.62) % 9 ? 0.26 : 0.6, 0.66, 0.26, rgb(0xa89e8b)); boxAt(B.gba, r, 0, yb + 0.88, W2, 0.2, 0.46, rgb(0xb9af9c), 3); continue; }   // v32 : balustrade de la Porte d'Aubervilliers
           const rail = this.offOf(end) > 2800 && this.offOf(end) < 11000 ? rgb(0x5d8a72) : rgb(0x8d959b);
           const a0 = P(r, -W2 / 2, 0), a1 = P(r, W2 / 2, 0);
           this.railQuad(B.bars, [a0[0], a0[2]], [a1[0], a1[2]], yb, 1.1, rail, 2);

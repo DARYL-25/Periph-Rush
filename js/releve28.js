@@ -9,8 +9,8 @@
 // 19850-20350 (Asnières nord).
 // ============================================================
 
-export const SECTORS = [[3100, 4250], [4600, 27800]];
-export const SECTOR = [3100, 27800];
+export const SECTORS = [[3100, 4250], [4600, 30900]];
+export const SECTOR = [3100, 30900];
 export const inSector = (s) => SECTORS.some(([a, b]) => s >= a && s < b);
 const F = { wall: 'talus', screen: 'talus', veg: 'fourre' };   // talus couvert d'un fourré dense
 
@@ -70,7 +70,7 @@ export const SIDE_G = [
   [19307, 19465, F], [20534, 20900, { screen: 'muret', veg: 'platanes' }],
 ];
 export const MEDIAN_WIDE = [[5470, 5750], [12554, 12701], [20560, 20700]];
-export const LAMPS = [[7650, 8200, 'edgeY'], [11450, 11950, 'medY'], [18835, 18990, 'edgeY'], [19310, 19462, 'edgeY'], [20046, 20150, 'edgeY'], [22080, 22560, 'edgeY'], [26361, 27165, 'edgeY']];
+export const LAMPS = [[7650, 8200, 'edgeY'], [11450, 11950, 'medY'], [18835, 18990, 'edgeY'], [19310, 19462, 'edgeY'], [20046, 20150, 'edgeY'], [22080, 22560, 'edgeY'], [26361, 27165, 'edgeY'], [27855, 28700, 'edgeY']];
 
 const P = (name) => ({ kind: 'porte', name });
 const A10 = { kind: 'blue', text: 'BORDEAUX-NANTES', ref: 'A 10' };
@@ -239,6 +239,16 @@ export const FEATURES = [
   { type: 'limit', s: 27085, median: true }, { type: 'limit', s: 27122 }, { type: 'sos', s: 27414 },
   { type: 'board', s: 27432, lines: [D('N 3', '600 m'), P('Porte de Pantin')] },
   { type: 'rg', s: 27722, vmsAt: .12, panels: [{ at: 2.3, lines: [P('Porte du Pré-Saint-Gervais')] }, { at: 'R', lines: [D('N 3', '250 m'), P('Porte de Pantin')] }] }, { type: 'noStop', s: 27724 },
+  // ---- v34 : Pantin, Pré-Saint-Gervais, Lilas — relevé Street View (juin/sept. 2026) ----
+  { type: 'noStop', s: 28046 }, { type: 'sos', s: 28914 }, { type: 'limit', s: 28560, median: true },
+  { type: 'rg', s: 28938, panels: [{ at: 2.3, lines: [D(null, '500 m'), P('Porte des Lilas')] }, { at: 'R', lines: [D(null, '200 m'), P('Porte du Pré-Saint-Gervais')] }] },
+  { type: 'rg', s: 29106, vmsAt: .9, panels: [{ at: 'R', lines: [D(null, null, true), P('Porte du Pré-Saint-Gervais')] }] },
+  { type: 'rg', s: 29352, panels: [{ at: .9, lines: [{ kind: 'vers', ref: 'A 4-A 6' }, { kind: 'green', text: 'ORLY', plane: true }] }, { at: 2.1, lines: [{ kind: 'vers', ref: 'A 3' }, P('Porte de Bagnolet')] }, { at: 'R', lines: [D(null, '200 m'), P('Porte des Lilas')] }] },
+  { type: 'rg', s: 29486, cantR: true, panels: [{ at: 'R', lines: [D(null, null, true), P('Porte des Lilas')] }] }, { type: 'noStop', s: 29516 }, { type: 'limit', s: 29566, median: true },
+  { type: 'rg', s: 29690, vmsAt: 1.5, panels: [] }, { type: 'tunnelSign', s: 29778, name: 'Lilas', dist: '360 m' }, { type: 'radarSign', s: 29800 },
+  { type: 'noStop', s: 30188 }, { type: 'rg', s: 30316, light: true, panels: [{ sig: true, at: 0.5 }, { sig: true, at: 1.5 }, { sig: true, at: 2.5 }, { sig: true, at: 3.5 }] },
+  { type: 'limit', s: 30320 }, { type: 'sos', s: 30330 }, { type: 'tunnelSign', s: 30346, name: 'Fougères', dist: '320 m' }, { type: 'radarSign', s: 30360 }, { type: 'sos', s: 30732 },
+  { type: 'rg', s: 30862, panels: [{ at: .9, lines: [{ kind: 'vers', ref: 'A 4-A 6' }, { kind: 'green', text: 'ORLY', plane: true }, P('Porte de Montreuil')] }, { at: 2.1, lines: [D('A 3', '250 m'), { kind: 'blue', text: 'LILLE' }, BCDG, { kind: 'blue', text: 'BOBIGNY' }] }, { at: 'R', lines: [D(null, '250 m'), P('Porte de Bagnolet')] }] },
 ];
 
 
