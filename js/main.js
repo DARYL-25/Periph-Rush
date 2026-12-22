@@ -4,7 +4,8 @@
 // fin), showroom garage, qualité adaptative 60 FPS, PWA.
 // ============================================================
 
-import * as THREE from '../vendor/three.module.min.js';
+import * as THREE0 from '../vendor/three.module.min.js';
+import { cineThree, CineEnv, CinePipeline, CoverMap, CU } from './cine.js';
 import { CFG } from './config.js';
 import { rng } from './utils.js';
 import { Track } from './track.js';
@@ -34,7 +35,16 @@ const BOOT = 'periph-boot', LIGHT = 'periph-light', VER = '?v=' + window.PERIPH_
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } } };
 async function boot() {
   const fails = +(store.get(BOOT) || 0); store.set(BOOT, String(fails + 1));
-  if (fails >= 2) store.set(LIGHT, VER);
+  // v42 : rendu « Cinéma » (réglages) ; deux démarrages avortés de suite → retour automatique au rendu « Classique »
+  const urlR = new URLSearchParams(location.search).get('rendu'), CINE_OFF = 'periph-cine-off';
+  let wantCine = !/^classi/.test(urlR || '');
+  if (wantCine && !urlR) { try { wantCine = (JSON.parse(localStorage.getItem('periph-rush-save-v1') || '{}').settings || {}).render !== 'classic'; } catch (e) { /* réglages illisibles */ } }
+  if (fails >= 2 && wantCine && store.get(CINE_OFF) !== VER) { store.set(CINE_OFF, VER); store.set(BOOT, '1'); } else if (fails >= 2) store.set(LIGHT, VER);
+  if (store.get(CINE_OFF) === VER && !urlR) wantCine = false;
+  if (wantCine) { try { const g = document.createElement('canvas').getContext('webgl2'); wantCine = !!g && CinePipeline.supported(g); g?.getExtension('WEBGL_lose_context')?.loseContext(); } catch (e) { wantCine = false; } }
+  const cineEnv = wantCine ? new CineEnv(THREE0) : null;
+  if (cineEnv) { try { await cineEnv.load(); cineEnv.CU = CU; } catch (e) { console.warn('Rendu cinéma indisponible', e); wantCine = false; } }
+  const cine = wantCine, THREE = cine ? cineThree(THREE0) : THREE0;
   const light = store.get(LIGHT) === VER;
   addEventListener('pagehide', () => store.set(BOOT, null));   // fermeture volontaire : ce n'est pas un échec
   const prog = new Progression();
@@ -44,7 +54,7 @@ async function boot() {
   const step = (pct, txt) => new Promise((r) => { ui.loading(pct, txt); setTimeout(r, 16); });
 
   await step(5, 'Allumage des moteurs…');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !cine, powerPreference: 'high-performance' });
   // dimensions de secours si la fenêtre démarre repliée/cachée
   const W0 = innerWidth || 390, H0 = innerHeight || 844;
   renderer.setSize(W0, H0);
@@ -140,7 +150,7 @@ async function boot() {
   const world = new World(THREE, scene, track, realTex);
   const ambience = new Ambience(THREE, scene, camera);
   ambience.register(world.ambienceHooks());
-  ambience.register({ renderer, realTex, realMat: world.real && world.real.mat });
+  ambience.register({ renderer, realTex, realMat: world.real && world.real.mat, ...(cine ? { cineEnv } : {}) });
   if (realTex) {   // v41 : le téléphone peut reprendre la mémoire graphique (veille, autre application) → tout renvoyer
     let losses = 0;
     const after = (p) => p.then((ok) => { texNote(ok ? '' : 'Textures absentes : ' + realTex.st.err); });
@@ -155,6 +165,38 @@ async function boot() {
   player.input = ui.input;
   const score = new Score();
   const game = new Game({ THREE, scene, track, world, traffic, events, player, ambience, score, ui, audio });
+
+  // v42 : chaîne « cinéma »
+  const pipe = cine ? new CinePipeline(THREE0, renderer) : null;
+  let studioEnv = null, bakeStudio0 = null;
+  if (cine) {
+    world.mats.road.cineKind = 'road';
+    if (world.real) { world.real.mat.cineKind = 'surf'; world.real.mat.cineWin = true; world.real.leafMat.cineLite = true; world.real.barkMat.cineLite = true; }
+    for (const k of ['canopy', 'trunk']) if (world.mats[k]) world.mats[k].cineLite = true;
+    // sources lumineuses : au-delà du blanc, pour que l'exposition et le halo réagissent comme une caméra
+    const L = fleet.L, hot = (m, k) => { if (m?.color && !m._hot) { m._hot = 1; m.color.multiplyScalar(k); } };
+    for (const [k, v] of [['brake', 5], ['blink', 6], ['blue', 7], ['orange', 6], ['flashF', 6], ['taxiG', 3], ['taxiR', 3], ['streakR', 1.6], ['streakF', 1.6]]) hot(L[k]?.mesh.material, v);
+    hot(events.arrowOn, 4); hot(events.blueMat, 6);
+    const bakeStudio = () => { const pm = new THREE0.PMREMGenerator(renderer), back = cineEnv.studio(); studioEnv = pm.fromScene(cineEnv.scene, 0, .5, 120).texture; back(); pm.dispose(); };
+    bakeStudio0 = bakeStudio;
+  }
+  const cover = cine ? new CoverMap(THREE0, renderer) : null, coverMats = new Set(cine ? [world.mats.struct, world.mats.concrete, world.mats.road, world.real?.mat].filter(Boolean) : []), dirV = new THREE0.Vector3();
+  const boxes = [], pbox = { m: null, key: {} };
+  function present(sc, cam, extra = {}) {
+    if (!pipe) { renderer.render(sc, cam); return; }
+    boxes.length = 0;
+    const c = ambience.cur;
+    if (sc === scene) {
+      cam.getWorldDirection(dirV); { const l = Math.hypot(dirV.x, dirV.z) || 1; cover.update(scene, world.chunks, coverMats, cam.position.x, cam.position.z, dirV.x / l, dirV.z / l); }
+      const g = player.bundle.group, u = player.bundle.ud; g.updateWorldMatrix(true, false); if (g.visible && u) { pbox.m = g.matrixWorld; pbox.L = u.L; pbox.W = u.W; pbox.H = u.H; boxes.push(pbox); }
+      for (const h of fleet.handles) if (h.visible && h.group.position.distanceToSquared(cam.position) < 19600) { const b = h._bx || (h._bx = { m: h.group.matrix, key: {}, L: h.ud.L, W: h.ud.W, H: h.ud.H }); b.d = h.group.position.distanceToSquared(cam.position); boxes.push(b); }
+      if (boxes.length > 40) { boxes.sort((a, b) => (a.d || 0) - (b.d || 0)); }
+    }
+    const night = c.windows || 0, el = ambience.elevation ?? 1, dusk = (1 - Math.max(0, Math.min(1, (el - .08) / .42))) * (1 - night);
+    if (sc !== scene) CU.uCovP.value.x = 1e9, cover.at = null;
+    pipe.render(sc, cam, sc === scene ? { key: 'route', amb: ambience, fog: sc.fog, boxes, near: game.cockpit?.active ? 1.9 : 0, dt: extra.dt, exposure: c.expo * .92, night, key2: .24 - night * .10 - dusk * .11, eMin: .62, eMax: 2.1 - dusk * .7, bloom: .045 + night * .045 + (c.rain || 0) * .02 }
+      : { key: 'garage', dt: extra.dt, exposure: 1.05, eMin: .9, eMax: 1.3, bloom: .06 });
+  }
 
   await step(78, 'Ouverture de la Porte Maillot…');
   ui.setTrack(track);
@@ -180,6 +222,7 @@ async function boot() {
     key.position.set(4, 7, 6);
     const rim = new THREE.DirectionalLight(0x88b4ff, 1.4);
     rim.position.set(-6, 4, -7);
+    if (cine) { hemi.intensity = .3; key.intensity = 3.2; rim.intensity = 2; }
     garageScene.add(hemi, key, rim);
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(9, 40).rotateX(-Math.PI / 2),
@@ -193,6 +236,10 @@ async function boot() {
     ring.position.y = 0.01;
     garageScene.add(ring);
   }
+  if (cine) {
+    bakeStudio0(); garageScene.environment = studioEnv;
+    canvas.addEventListener('webglcontextrestored', () => setTimeout(() => { bakeStudio0(); garageScene.environment = studioEnv; cover.at = null; pipe.reset = true; }, 60));
+  }
   const garageCam = new THREE.PerspectiveCamera(38, W0 / H0, 0.2, 100);
   let garageBundle = null;
   let garageEnv = null;
@@ -205,7 +252,7 @@ async function boot() {
     garageBundle = factory.build(id, { color, forPlayer: true });
     garageBundle.group.position.set(0, 0, 0);
     garageScene.add(garageBundle.group);
-    garageScene.environment = scene.environment;
+    garageScene.environment = studioEnv || scene.environment;
   }
 
   // ---------- machine à états ----------
@@ -249,8 +296,9 @@ async function boot() {
     photo.yaw = 0.6; photo.pitch = 0.25; photo.dist = 8 + (player.len || 4) * 0.4;
   });
   ui.on('photoExit', () => { state = 'paused'; game.applyCamera(); ui.show('pause'); });
+  ui.on('render', () => { store.set(CINE_OFF, null); store.set(BOOT, null); setTimeout(() => location.reload(), 150); });
   ui.on('photoShot', () => {
-    renderer.render(scene, camera);
+    present(scene, camera);
     renderer.domElement.toBlob(async (blob) => {
       if (!blob) return;
       const file = new File([blob], `periph-rush-${Date.now()}.jpg`, { type: 'image/jpeg' });
@@ -326,13 +374,16 @@ async function boot() {
   // rester fluide (≈ 60 i/s) avec la meilleure netteté possible ; on ne change de
   // palier (ombres, LOD, densité de trafic) que si la résolution minimale ne suffit pas.
   let dynDpr = null;
-  function tierCap(tier) { return Math.min(devicePixelRatio, tier === 'high' ? 2 : tier === 'med' ? 1.6 : 1.2); }
+  // v42 (cinéma) : l'affichage reste net (densité 2) ; c'est l'image de travail du TAA qui s'adapte
+  const setRes = (v) => { if (!pipe) { renderer.setPixelRatio(v); return; } const full = Math.min(devicePixelRatio, 2); if (Math.abs(renderer.getPixelRatio() - full) > .001) renderer.setPixelRatio(full); pipe.scale = Math.min(1, v / full); };
+  function tierCap(tier) { if (pipe) return Math.min(devicePixelRatio, tier === 'high' ? 1.6 : tier === 'med' ? 1.3 : 1.05); return Math.min(devicePixelRatio, tier === 'high' ? 2 : tier === 'med' ? 1.6 : 1.2); }
   function applyQuality(q) {
     autoQuality = q === 'auto';
     const tier = autoQuality ? qualityTier : q;
     qualityTier = tier;
     dynDpr = tierCap(tier);
-    renderer.setPixelRatio(dynDpr);
+    setRes(dynDpr);
+    if (pipe) pipe.setTier(tier);
     traffic.quality = tier === 'high' ? 1 : tier === 'med' ? 0.8 : 0.6;
     ambience.setShadowQuality(tier);
     fleet.lodScale = tier === 'high' ? 1 : tier === 'med' ? 0.8 : 0.6;
@@ -346,15 +397,15 @@ async function boot() {
     qualityTimer += dt;
     if (qualityTimer < 1.2) return;
     qualityTimer = 0;
-    const cap = tierCap(qualityTier), floor = Math.min(cap, 0.9);
+    const cap = tierCap(qualityTier), floor = Math.min(cap, pipe ? 0.75 : 0.9);
     if (fpsEMA < 52) {
       lowT++; highT = 0;
-      if (dynDpr > floor + 0.01) { dynDpr = Math.max(floor, dynDpr - 0.12); renderer.setPixelRatio(dynDpr); }
-      else if (lowT > 2 && qualityTier !== 'low') { qualityTier = qualityTier === 'high' ? 'med' : 'low'; applyQuality('auto'); dynDpr = Math.max(floor, tierCap(qualityTier) * 0.85); renderer.setPixelRatio(dynDpr); lowT = 0; }
+      if (dynDpr > floor + 0.01) { dynDpr = Math.max(floor, dynDpr - 0.12); setRes(dynDpr); }
+      else if (lowT > 2 && qualityTier !== 'low') { qualityTier = qualityTier === 'high' ? 'med' : 'low'; applyQuality('auto'); dynDpr = Math.max(floor, tierCap(qualityTier) * 0.85); setRes(dynDpr); lowT = 0; }
     } else if (fpsEMA > 58.5) {
       highT++; lowT = 0;
-      if (dynDpr < cap - 0.01) { dynDpr = Math.min(cap, dynDpr + 0.08); renderer.setPixelRatio(dynDpr); }
-      else if (highT > 6 && qualityTier !== 'high') { qualityTier = qualityTier === 'low' ? 'med' : 'high'; applyQuality('auto'); dynDpr = tierCap(qualityTier) * 0.8; renderer.setPixelRatio(dynDpr); highT = 0; }
+      if (dynDpr < cap - 0.01) { dynDpr = Math.min(cap, dynDpr + 0.08); setRes(dynDpr); }
+      else if (highT > 6 && qualityTier !== 'high') { qualityTier = qualityTier === 'low' ? 'med' : 'high'; applyQuality('auto'); dynDpr = tierCap(qualityTier) * 0.8; setRes(dynDpr); highT = 0; }
     } else { lowT = 0; highT = 0; }
   }
 
@@ -398,7 +449,7 @@ async function boot() {
       fleet.night = ambience.headlightsOn;
       fleet.update(rawDt, camera);
       game.beforeRender(rawDt, camera, renderer);
-      renderer.render(scene, camera);
+      present(scene, camera, { dt: rawDt });
       if (state === 'running') mirror.render(!!prog.data.settings.mirror && game.state === 'running' && !game.cockpit?.active, scene, player, track);
       else mirror.el.classList.add('hidden');
     };
@@ -413,7 +464,7 @@ async function boot() {
       const r = 9.2 + Math.max(0, (garageBundle?.ud.L ?? 4) - 4) * 1.1;
       garageCam.position.set(Math.sin(attractT * 0.35) * r, 2.9, Math.cos(attractT * 0.35) * r);
       garageCam.lookAt(0, 0.55, 0);
-      renderer.render(garageScene, garageCam);
+      present(garageScene, garageCam, { dt: rawDt });
     } else if (state === 'photo') {
       const c = player.bundle.group.position, yawCar = player.bundle.group.rotation.y;
       const a = yawCar + photo.yaw, cp = Math.cos(photo.pitch);
@@ -434,7 +485,7 @@ async function boot() {
 
   // hook de debug/tests (console)
   window.__periph = {
-    realTex,
+    realTex, pipe, cine, present,
     THREE_: THREE, renderer, scene, camera, track, world, traffic, events, player, game, ambience, prog, fleet,
     fps: () => fpsEMA, state: () => state, tier: () => qualityTier,
     // mini-capture : rend une frame et renvoie un JPEG data-URL (test hors écran)
@@ -444,8 +495,8 @@ async function boot() {
         camera.aspect = 390 / 844;
         camera.updateProjectionMatrix();
       }
-      if (state === 'garage') renderer.render(garageScene, garageCam);
-      else renderer.render(scene, camera);
+      if (state === 'garage') present(garageScene, garageCam);
+      else present(scene, camera);
       const src = renderer.domElement;
       const h = Math.round((w * src.height) / src.width);
       const cv = document.createElement('canvas');

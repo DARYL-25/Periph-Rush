@@ -170,7 +170,10 @@ export class Ambience {
   register(hooks) {
     Object.assign(this.hooks, hooks);
     if (hooks.realTex) this.skyMat.uniforms.cloudMap.value = hooks.realTex.noise;
-    if (hooks.renderer) { // v30 : les vitrages, l'enrobé et les carrosseries reflètent le VRAI ciel du moment
+    if (hooks.cineEnv) {   // v42 : rendu cinéma — ciel en haute dynamique, éclairage par HDRI
+      this.cine = hooks.cineEnv; this.pmrem = new this.T.PMREMGenerator(hooks.renderer); this.sun.shadow.normalBias = 0.45;
+      this.skyMat.fragmentShader = this.skyMat.fragmentShader.replace('pow(sd, 1400.0) * 5.0', '(pow(sd, 1400.0) * 5.0 + smoothstep(.99988, .99996, sd) * 45.0 * sunAmt * sunAmt)').replace('col = mix(col, cc, c * .94);', 'col = mix(col, cc * (1.0 + .35 * max(0.0, lit - .7)), c * .94);');
+    } else if (hooks.renderer) { // v30 : les vitrages, l'enrobé et les carrosseries reflètent le VRAI ciel du moment
       const T = this.T; this.pmrem = new T.PMREMGenerator(hooks.renderer); this.envScene = new T.Scene();
       const dome = new T.Mesh(new T.SphereGeometry(50, 24, 14), this.skyMat); this.envScene.add(dome);
       const city = new T.Mesh(new T.CylinderGeometry(40, 40, 9, 24, 1, true).translate(0, .5, 0), this.cityMat = new T.MeshBasicMaterial({ color: 0x6f6a62, side: T.BackSide })); this.envScene.add(city);
@@ -180,6 +183,7 @@ export class Ambience {
     if (!this.pmrem) return;
     const c = this.cur, key = [Math.round((this.hour || 0) * 3), Math.round((c.rain || 0) * 5), Math.round((this.fogAmt || 0) * 4), Math.round((c.windows || 0) * 4), this.presetName].join('|');
     if (!force && key === this._envKey) return; this._envKey = key;
+    if (this.cine) { const rt = this.pmrem.fromScene(this.cine.update(this), 0, .5, 120), old = this._envRT; this._envRT = rt; this.scene.environment = rt.texture; if (old) old.dispose(); return; }
     this.cityMat.color.copy(this.skyMat.uniforms.hor.value).multiplyScalar(.36);
     const rt = this.pmrem.fromScene(this.envScene, 0, .5, 120), old = this._envRT; this._envRT = rt;
     this.scene.environment = rt.texture; if (old) old.dispose();
@@ -368,18 +372,29 @@ export class Ambience {
     const sd = 520 / sl;
     this.sun.position.set(px2 + c.sunX * 600 * sd, (200 + c.sunY * 500) * sd, pz2 + 200 * sd);
     this.sunTarget.position.set(px2, 0, pz2);
+    if (this.cine) {   // carte d'ombres décalée vers l'avant du champ de vision et calée sur ses texels (ombres stables)
+      const K = this._cs || (this._cs = { f: new T.Vector3(), d: new T.Vector3(), r: new T.Vector3(), u: new T.Vector3() }); this.camera.getWorldDirection(K.f); const fl = Math.hypot(K.f.x, K.f.z) || 1, a = (this._span || 52) * .55;
+      K.d.copy(this.sun.position).sub(this.sunTarget.position); const D = K.d.length(); K.d.divideScalar(D); K.r.set(0, 1, 0).cross(K.d).normalize(); K.u.crossVectors(K.d, K.r);
+      const t = this.sunTarget.position; t.x += K.f.x / fl * a; t.z += K.f.z / fl * a; const px = 2 * (this._span || 52) / this.sun.shadow.mapSize.x, x = t.dot(K.r), y = t.dot(K.u);
+      t.addScaledVector(K.r, Math.round(x / px) * px - x).addScaledVector(K.u, Math.round(y / px) * px - y); this.sun.position.copy(t).addScaledVector(K.d, D);
+    }
 
     // matériaux du monde
     const H = this.hooks;
     if (H.renderer) H.renderer.toneMappingExposure = c.expo;
     // reflets d'environnement des carrosseries atténués la nuit / sous la pluie
     if ('environmentIntensity' in this.scene) this.scene.environmentIntensity = lerp(0.5, 0.62, this.continuous ? this.daylight : 1) * (1 - 0.3 * (c.rain || 0));
+    if (this.cine) {
+      const dl = this.continuous ? this.daylight : 1, nt = 1 - dl; this.skyMat.uniforms.sunAmt.value *= 1 - .72 * nt * (c.windows || 0); this.skyMat.uniforms.cloudTint.value.multiplyScalar(1 - .86 * (c.windows || 0)); this.sun.intensity *= 1 - .85 * (c.windows || 0) * (c.rain || 0);
+      this.sun.intensity *= 1 + .28 * dl; this.sun.color.lerp(this._warm || (this._warm = new T.Color(1, .86, .66)), .30 * dl); this.scene.environmentIntensity = 1; this.hemi.intensity = c.hemiInt * lerp(.55, .10, dl);
+      const CU = this.cine.CU; CU.uWet.value = c.wet; CU.uSod.value = tb; CU.uRefl.value = smoothstep(.2, .7, c.wet); CU.uEmi.value = 1 + (c.windows || 0) * 1.5;
+    }
     if (H.lampMat) {
       H.lampMat.color.setHex(0x40454c).lerp(new T.Color(0xffc46a), c.lamps);
-      H.lampMat.color.multiplyScalar(1 + c.lamps * 1.2);
+      H.lampMat.color.multiplyScalar((1 + c.lamps * 1.2) * (this.cine ? 1 + c.lamps * 13 : 1));
     }
     if (H.buildingMats) for (const bm of H.buildingMats) bm.emissiveIntensity = c.windows;
-    if (H.lampGlowMat) H.lampGlowMat.opacity = c.lamps * 0.85;
+    if (H.lampGlowMat) H.lampGlowMat.opacity = c.lamps * (this.cine ? 0.025 : 0.85);
     if (H.roadMat && H.roadMat.isMeshStandardMaterial) { // v30 : enrobé PBR — sec et mat, ou mouillé et miroitant
       const sc = c.snowCover || 0; H.roadMat.roughness = lerp(.94, .20, c.wet); H.roadMat.color.setScalar(1 - c.wet * .48); H.roadMat.envMapIntensity = .9 + c.wet * .5; H.roadMat.normalScale.setScalar(.45 - c.wet * .25);
       if (sc > .01) H.roadMat.color.lerp(this._snowC || (this._snowC = new T.Color(2.2, 2.25, 2.35)), sc * .75);
@@ -392,7 +407,7 @@ export class Ambience {
       if (sc > 0.01) H.roadMat.color.lerp(this._snowC || (this._snowC = new T.Color(2.2, 2.25, 2.35)), sc * 0.75);
     }
     if (H.paintMat) H.paintMat.opacity = 1 - (c.snowCover || 0) * 0.7;
-    if (H.tunnelLightMat) H.tunnelLightMat.color.setHex(0xffb860); // sodium (relevé v12)
+    if (H.tunnelLightMat) { H.tunnelLightMat.color.setHex(0xffb860); if (this.cine) H.tunnelLightMat.color.multiplyScalar(4.5); } // sodium (relevé v12)
 
     this.refreshEnv();
     // ciel suit la caméra

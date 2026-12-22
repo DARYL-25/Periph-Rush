@@ -1026,3 +1026,16 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `loadReal` : relecture de 2 pixels par couche + niveaux réduits après l'envoi ; en cas d'échec, 4 méthodes successives (couche par couche, décodage `<img>`, tableau entier comme en v30-v35, taille réduite) ; `ensure()` au `webglcontextrestored`, `verify()` au retour dans l'appli ; taille réduite après 2 pertes dans la même session.
 - Plus de repli silencieux : bandeau rouge `#tex-note` avec la cause et la version. `__periph.realTex.st` donne l'état.
 - **Avant de publier : regarder une capture du fichier groupé, pas seulement l'absence d'erreurs.**
+
+## Sauvegarde v41 (rendu classique, boucle complète) — comment revenir en arrière
+- **Jouable en ligne, figée** : `/Periph-Rush/v41/` (`v41/index.html` + `v41/app-41.js` + `css/style-v41.css`). Elle partage `assets/` : **ne jamais modifier ni supprimer un fichier existant d'`assets/`**, en ajouter de nouveaux.
+- **Dans le jeu** : Réglages → Rendu → « Classique » (même code de rendu que la v41).
+- **Code source** : commit `2405074` (`git checkout 2405074 -- .` puis nouvelle version et build pour revenir complètement). Les branches et étiquettes sont refusées par l'accès GitHub de la session.
+
+## v42 — rendu « Cinéma » (déc. 2026) — `js/cine.js`
+- Réglage `settings.render` : `cine` (défaut) | `classic`, relu au démarrage (rechargement de la page). `?rendu=classique` / `?rendu=cinema` pour les tests. Deux démarrages avortés → classique d'office pour cette version (`periph-cine-off`). WebGL sans rendu 16 bits → classique.
+- `cineThree()` : tous les modules reçoivent un `THREE` dont les matériaux sont physiques (Lambert/Phong → Standard) avec micro-relief, rugosité, mouillage. Les `onBeforeCompile` du jeu s'appliquent avant les nôtres. `cineKind` : `surf` | `road` ; `cineLite` : sans reflet (feuillages).
+- `CineEnv` : HDRI Poly Haven (CC0, via @pmndrs/assets) dans `assets/hdri/` (racine cubique, ×8) ; « day » = ciel nuageux + immeubles réels du HDRI « city ».
+- `CoverMap` : vue de dessus (512², 330 m, refaite tous les 24 m) → visibilité du ciel par pixel (tunnels, ponts), pas de pluie sous les ouvrages.
+- `CinePipeline` : AO + ombres de contact (demi-déf.), ombre sous les véhicules, SSR (chaussée mouillée), perspective atmosphérique, vélocité (caméra + boîtes des véhicules), TAA, flou de mouvement, halo, rayons, exposition automatique, ACES. Brouillard des matériaux retiré (fait en post) ; alpha 2 = matériau `haze`, déjà brumeux.
+- Paliers high/med/low (`TIERS`) + échelle interne `pipe.scale` pilotés par la qualité adaptative.

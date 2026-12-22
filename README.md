@@ -111,3 +111,7 @@ constructeurs automobiles : silhouettes stylisées sans logos ni badges.
 ## Boucle réaliste (v30-v40)
 
 Tour complet du périphérique (≈ 35 km). Emprises et hauteurs des bâtiments, profil en long et ponts : © IGN — BD TOPO®, RGE ALTI® (Licence Ouverte Etalab 2.0). Arbres : Ville de Paris, « Les arbres » (ODbL). Feuillage, écorce, herbe et terre dérivés de `@dgreenheck/ez-tree` (MIT, © 2024 Daniel Greenheck) — licence : `assets/real/LICENSE-ez-tree.txt`. Toutes les autres textures sont synthétisées par `tools/real/`.
+
+## Rendu « Cinéma » (v42) et sauvegarde v41
+Réglages → Rendu : « Cinéma (HDR) » ou « Classique ». La v41 complète reste jouable, figée, à l'adresse `/v41/`.
+HDRI : [Poly Haven](https://polyhaven.com/hdris) (CC0), via `@pmndrs/assets`.

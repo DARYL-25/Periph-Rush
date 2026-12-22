@@ -5,7 +5,7 @@
 // d'abord, cache interrogé avec délai maximal, gros fichiers mis en cache après le démarrage du jeu.
 // ============================================================
 
-const V = '41', CACHE = 'periph-v' + V;
+const V = '42', CACHE = 'periph-v' + V;
 const CORE = ['./', 'index.html', 'css/style.css', 'dist/app-' + V + '.js'];
 const ASSETS = [
   '.',
@@ -21,6 +21,7 @@ const ASSETS = [
   'assets/fleet/m_maxi.glb', 'assets/fleet/m_maxi_far.glb', 'assets/fleet/m_maxi_ufar.glb', 'assets/fleet/m_scoot.glb', 'assets/fleet/m_scoot_far.glb', 'assets/fleet/m_scoot_ufar.glb', 'assets/fleet/m_road.glb', 'assets/fleet/m_road_far.glb', 'assets/fleet/m_road_ufar.glb', 'assets/fleet/m_trail.glb', 'assets/fleet/m_trail_far.glb', 'assets/fleet/m_trail_ufar.glb', 'assets/fleet/m_livreur.glb', 'assets/fleet/m_livreur_far.glb', 'assets/fleet/m_livreur_ufar.glb',
   'assets/fleet/police_pn.glb', 'assets/fleet/police_pn_far.glb', 'assets/fleet/police_pn_ufar.glb', 'assets/fleet/crs_van.glb', 'assets/fleet/crs_van_far.glb', 'assets/fleet/crs_van_ufar.glb', 'assets/fleet/w_heavy.glb', 'assets/fleet/m_police.glb', 'assets/fleet/m_police_far.glb', 'assets/fleet/m_police_ufar.glb', 'assets/fleet/patrol_van.glb',
   'assets/fleet/smur_vl.glb', 'assets/fleet/smur_vl_far.glb', 'assets/fleet/smur_vl_ufar.glb', 'assets/fleet/samu_umh.glb', 'assets/fleet/samu_umh_far.glb', 'assets/fleet/samu_umh_ufar.glb', 'assets/fleet/livr_bleu.glb', 'assets/fleet/livr_bleu_far.glb', 'assets/fleet/livr_bleu_ufar.glb', 'assets/fleet/livr_expr.glb', 'assets/fleet/livr_expr_far.glb', 'assets/fleet/livr_expr_ufar.glb', 'assets/fleet/pro_plomb.glb', 'assets/fleet/pro_plomb_far.glb', 'assets/fleet/pro_plomb_ufar.glb', 'assets/fleet/pro_elec.glb', 'assets/fleet/pro_elec_far.glb', 'assets/fleet/pro_elec_ufar.glb', 'assets/fleet/pro_btp.glb', 'assets/fleet/pro_btp_far.glb', 'assets/fleet/pro_btp_ufar.glb', 'assets/fleet/pro_loc.glb', 'assets/fleet/pro_loc_far.glb', 'assets/fleet/pro_loc_ufar.glb', 'assets/fleet/pro_demen.glb', 'assets/fleet/pro_demen_far.glb', 'assets/fleet/pro_demen_ufar.glb', 'assets/fleet/auto_ecole.glb', 'assets/fleet/auto_ecole_far.glb', 'assets/fleet/auto_ecole_ufar.glb', 'assets/fleet/master_b.glb', 'assets/fleet/master_b_far.glb', 'assets/fleet/master_b_ufar.glb', 'assets/fleet/pro_charge.glb', 'assets/fleet/pro_charge_far.glb', 'assets/fleet/pro_charge_ufar.glb', 'assets/fleet/patrol_van_far.glb', 'assets/fleet/patrol_van_ufar.glb',
+  'assets/hdri/day.webp', 'assets/hdri/overcast.webp', 'assets/hdri/evening.webp', 'assets/hdri/night.webp', 'assets/hdri/studio.webp',
   'assets/real/a0.webp', 'assets/real/a1.webp', 'assets/real/a2.webp', 'assets/real/a3.webp', 'assets/real/a4.webp', 'assets/real/a5.webp', 'assets/real/bark.webp', 'assets/real/g0.webp', 'assets/real/leaves.webp', 'assets/real/n0.webp', 'assets/real/noise.webp', 'assets/real/road.webp', 'assets/real/roadn.webp',
   'assets/fonts/barlow-condensed-latin-600-normal.woff2', 'assets/fonts/barlow-condensed-latin-700-normal.woff2', 'assets/fonts/barlow-condensed-latin-800-italic.woff2', 'assets/fonts/barlow-condensed-latin-900-italic.woff2',
 ];

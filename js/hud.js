@@ -92,6 +92,7 @@ export class UI {
     $('set-haptics').onchange = (e) => { this.prog.data.settings.haptics = e.target.checked; this.prog.save(); };
     $('set-auto').onchange = (e) => { this.prog.data.settings.autoThrottle = e.target.checked; this.prog.save(); this.emit('settings'); };
     $('set-sens').oninput = (e) => { this.prog.data.settings.sensitivity = parseFloat(e.target.value); this.prog.save(); this.emit('settings'); };
+    $('set-render').onchange = (e) => { this.prog.data.settings.render = e.target.value; this.prog.save(); this.emit('render'); };
     $('set-quality').onchange = (e) => { this.prog.data.settings.quality = e.target.value; this.prog.save(); this.emit('settings'); };
     $('set-traffic').onchange = (e) => this.setTraffic(parseInt(e.target.value, 10));
     $('set-weather').onchange = (e) => { this.prog.data.settings.weather = e.target.value; this.prog.save(); this.queuePreview(); };
@@ -443,6 +444,7 @@ export class UI {
     $('set-auto').checked = s.autoThrottle;
     $('set-sens').value = s.sensitivity;
     $('set-quality').value = s.quality;
+    $('set-render').value = s.render || 'cine';
     $('set-traffic').value = String(s.traffic ?? 1);
     $('set-weather').value = s.weather || 'auto';
     $('set-hour').value = s.startHour || 'auto';

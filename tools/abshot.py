@@ -11,10 +11,10 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
     pg = b.new_page(viewport={"width": W, "height": H})
     logs = []
-    pg.on("console", lambda m: logs.append(f"[{m.type}] {m.text}") if m.type in ("error", "warning") else None)
+    pg.on("console", lambda m: logs.append(f"[{m.type}] {m.text[:1500]}") if m.type in ("error", "warning") else None)
     pg.on("pageerror", lambda e: logs.append(f"[pageerror] {e}"))
     t0 = time.time()
-    pg.goto("http://127.0.0.1:8814/?test", wait_until="load")
+    pg.goto("http://127.0.0.1:8814/?test" + E("Q", ""), wait_until="load")
     for _ in range(600):
         pg.wait_for_timeout(500)
         if pg.evaluate("!!(window.__periph && window.__periph.step)"): break
@@ -36,8 +36,8 @@ with sync_playwright() as pw:
           const q = {}; t.pointAt(s + 30, q);
           const h = Math.atan2(q.x - p.x, q.z - p.z) - yaw * Math.PI / 180, e = pit * Math.PI / 180;
           cam.lookAt(cam.position.x + Math.sin(h) * Math.cos(e), cam.position.y + Math.sin(e), cam.position.z + Math.cos(h) * Math.cos(e));
-          if (ev) (0, eval)(ev); P.renderer.render(P.scene, cam);
-          const i = P.renderer.info.render, m = P.renderer.info.memory, o = { calls: i.calls, tris: i.triangles, tex: m.textures, geo: m.geometries, img: P.snap(W0, 0.85) };
+          if (ev) (0, eval)(ev); if (P.pipe) { P.pipe.reset = true; for (let i = 0; i < 10; i++) P.present(P.scene, cam, { dt: i ? .016 : 9 }); } else P.renderer.render(P.scene, cam);
+          const i = P.renderer.info.render, m = P.renderer.info.memory, o = { calls: P.pipe ? P.pipe.info.calls : i.calls, tris: P.pipe ? P.pipe.info.tris : i.triangles, tex: m.textures, geo: m.geometries, img: P.snap(W0, 0.85) };
           return o;
         }""", [s, yaw, pit, fov, float(E("LATC", "4")), float(E("HC", "2.5")), float(E("HOUR", "11")), E("WX", "soleil"), float(E("TL", "0.3")), f[4] if len(f) > 4 and f[4] else E("EV", ""), W])
         data = r.pop("img")
