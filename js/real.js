@@ -17,39 +17,87 @@ import { rng, clamp, smoothstep } from './utils.js';
 import { enseigneTexture, deviationTexture, interFilesTexture } from './signs.js';
 
 const img = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error(src)); i.src = src; });
-const bitmap = async (src) => { if (typeof createImageBitmap === 'function') { try { const r = await fetch(src); if (r.ok) return await createImageBitmap(await r.blob()); } catch (e) { /* repli sur <img> */ } } return img(src); };
-const pause = () => new Promise((r) => setTimeout(r, 0));
-
-// v36 : les couches sont envoyées une à une au GPU. Avant, tout le tableau (≈ 125 Mo) plus toutes les planches décodées
-// tenaient en mémoire en même temps : le pic au chargement faisait fermer la page sur iPhone.
-export async function loadReal(T, renderer, light = false, base = 'assets/real/') {
-  const n = Object.keys(LID).length, S = light ? 256 : 512, Q = light ? 128 : 256, gl = renderer.getContext();
-  const make = (s, srgb) => { const t = new T.DataArrayTexture(null, s, s, n); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; if (srgb) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.source.dataReady = false; t.needsUpdate = true; renderer.initTexture(t); return t; };
-  const bind = (t) => { renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(t).__webglTexture); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); };
-  const cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
-  const size = (s) => { cv.width = cv.height = s; g.setTransform(1, 0, 0, -1, 0, s); };   // couches stockées bas → haut (v = 0 en pied de façade)
-  const cell = (im, cx, cy, c, s) => { g.drawImage(im, cx, cy, c, c, 0, 0, s, s); return g.getImageData(0, 0, s, s).data; };
-  const put = (t, s, i, d) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, s, s, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(d.buffer, d.byteOffset, d.byteLength));
-  const H = S >> 1, glass = new Uint8Array(n * H * H);                                     // masque de vitrage → alpha de l'albédo
-  { const im = await bitmap(base + 'g0.webp'); size(H); for (let i = 0; i < n; i++) { const d = cell(im, (i % 8) * 256, (i >> 3) * 256, 256, H); for (let k = 0; k < H * H; k++) glass[i * H * H + k] = d[k * 4]; } im.close?.(); }
-  await pause();
-  const A = make(S, true);
-  for (let k = 0; k < Math.ceil(n / 16); k++) {
-    const im = await bitmap(base + 'a' + k + '.webp'); size(S); bind(A);
-    for (let i = k * 16; i < Math.min(n, k * 16 + 16); i++) {
-      const d = cell(im, (i % 4) * 512, ((i % 16) >> 2) * 512, 512, S);
-      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) d[(y * S + x) * 4 + 3] = glass[i * H * H + (y >> 1) * H + (x >> 1)];
-      put(A, S, i, d);
-    }
-    im.close?.(); await pause();
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// image décodée : `bitmap` (plus léger) ou balise <img> ; trois essais avant d'abandonner
+const decode = async (src, viaImg) => {
+  for (let k = 0; ; k++) {
+    try {
+      if (!viaImg && typeof createImageBitmap === 'function' && k < 2) { const r = await fetch(src); if (!r.ok) throw new Error(src + ' ' + r.status); return await createImageBitmap(await r.blob()); }
+      return await img(src);
+    } catch (e) { if (k >= 3) throw e; await wait(300 * (k + 1)); }
   }
-  bind(A); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-  const N = make(Q, false);
-  { const im = await bitmap(base + 'n0.webp'); size(Q); bind(N); for (let i = 0; i < n; i++) put(N, Q, i, cell(im, (i % 8) * 256, (i >> 3) * 256, 256, Q)); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); im.close?.(); }
-  renderer.state.unbindTexture(); cv.width = cv.height = 1;
-  const [leaves, bark, noise, road, roadN] = await Promise.all(['leaves', 'bark', 'noise', 'road', 'roadn'].map((f) => img(base + f + '.webp')));
+};
+
+// v41 : matières réalistes (façades, murs, murets) dans deux tableaux de textures.
+// Le contenu n'existe QUE sur la puce graphique : il est donc contrôlé après l'envoi, renvoyé autrement s'il manque,
+// et entièrement renvoyé quand le téléphone a repris la mémoire graphique (webglcontextrestored).
+export async function loadReal(T, renderer, light = false, base = 'assets/real/') {
+  const n = Object.keys(LID).length, gl = renderer.getContext(), st = { light, method: 0, ok: false, fills: 0, bad: 0, err: '' };
+  const make = (srgb) => { const t = new T.DataArrayTexture(null, 4, 4, n); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; if (srgb) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; return t; };
+  const A = make(true), N = make(false);
+  const id = (t) => renderer.properties.get(t).__webglTexture;
+  const bind = (t) => { renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, id(t)); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); };
+  const alloc = (t, s, data) => { t.dispose(); t.image.data = data; t.image.width = t.image.height = s; t.source.dataReady = !!data; t.needsUpdate = true; renderer.initTexture(t); };
+  // points témoins : deux pixels par couche (valeur attendue côté processeur) relus sur la puce graphique
+  const spots = (s) => [[(s * .37) | 0, (s * .61) | 0], [(s * .83) | 0, (s * .22) | 0]];
+  const probe = (d, s) => spots(s).map(([x, y]) => { const o = (y * s + x) * 4; return [d[o], d[o + 1], d[o + 2], d[o + 3]]; });
+  const check = (t, s, exp, step = 1) => {
+    const fb = gl.createFramebuffer(), old = gl.getParameter(gl.FRAMEBUFFER_BINDING), px = new Uint8Array(4); let bad = 0;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    for (let i = 0; i < n; i += step) {
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, id(t), 0, i);
+      if (i === 0 && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { bad = -1; break; }   // relecture impossible sur cet appareil
+      if (spots(s).some(([x, y], k) => { gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [0, 1, 2, 3].some((c) => Math.abs(px[c] - exp[i][k][c]) > 6); })) bad++;
+    }
+    if (bad >= 0) { const m = Math.log2(s); let dark = 0; for (let i = 0; i < n; i += 5) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, id(t), m, i); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (px[0] + px[1] + px[2] < 12) dark++; } if (dark > 3) bad += dark; }   // niveaux réduits
+    gl.bindFramebuffer(gl.FRAMEBUFFER, old); gl.deleteFramebuffer(fb); return bad;
+  };
+  let expA = [], expN = [], S = 512, Q = 256;
+  const LOST = 'contexte graphique perdu', alive = () => { if (gl.isContextLost()) throw new Error(LOST); };
+  // méthode 0 : couche par couche ; 1 : idem, décodage par <img> ; 2 : tableau entier en un envoi (v30-v35) ; 3 : taille réduite
+  async function fill(method) {
+    const viaImg = method > 0, whole = method === 2; S = st.light || method === 3 ? 256 : 512; Q = S >> 1; expA = []; expN = [];
+    const cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: !viaImg });
+    const size = (s) => { cv.width = cv.height = s; g.setTransform(1, 0, 0, -1, 0, s); };   // couches stockées bas → haut (v = 0 en pied de façade)
+    const cell = (im, cx, cy, c, s) => { g.clearRect(0, 0, s, s); g.drawImage(im, cx, cy, c, c, 0, 0, s, s); const d = g.getImageData(0, 0, s, s).data; let sum = 0; for (let k = 0; k < d.length; k += 388) sum += d[k] + d[k + 1] + d[k + 2]; return [d, sum]; };
+    const put = (s, i, d) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, s, s, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(d.buffer, d.byteOffset, d.byteLength));
+    const H = S >> 1, glass = new Uint8Array(n * H * H);                                     // masque de vitrage → alpha de l'albédo
+    { const im = await decode(base + 'g0.webp', viaImg); size(H); for (let i = 0; i < n; i++) { const [d] = cell(im, (i % 8) * 256, (i >> 3) * 256, 256, H); for (let k = 0; k < H * H; k++) glass[i * H * H + k] = d[k * 4]; } im.close?.(); }
+    await wait(0); alive();
+    const all = whole ? new Uint8Array(n * S * S * 4) : null; if (!whole) alloc(A, S, null);
+    for (let k = 0; k < Math.ceil(n / 16); k++) {
+      const im = await decode(base + 'a' + k + '.webp', viaImg); alive(); size(S); if (!whole) bind(A); let empty = 0;
+      for (let i = k * 16; i < Math.min(n, k * 16 + 16); i++) {
+        const [d, sum] = cell(im, (i % 4) * 512, ((i % 16) >> 2) * 512, 512, S); if (!sum) empty++;
+        for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) d[(y * S + x) * 4 + 3] = glass[i * H * H + (y >> 1) * H + (x >> 1)];
+        expA[i] = probe(d, S); if (whole) all.set(d, i * S * S * 4); else put(S, i, d);
+      }
+      im.close?.(); if (empty) throw new Error('planche a' + k + ' vide (' + empty + ')'); await wait(0); alive();
+    }
+    if (whole) { alloc(A, S, all); A.image.data = null; A.source.dataReady = false; } else { bind(A); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); }
+    { const im = await decode(base + 'n0.webp', viaImg), an = whole ? new Uint8Array(n * Q * Q * 4) : null; alive(); size(Q); if (!whole) { alloc(N, Q, null); bind(N); }
+      for (let i = 0; i < n; i++) { const [d] = cell(im, (i % 8) * 256, (i >> 3) * 256, 256, Q); expN[i] = probe(d, Q); if (whole) an.set(d, i * Q * Q * 4); else put(Q, i, d); }
+      if (whole) { alloc(N, Q, an); N.image.data = null; N.source.dataReady = false; } else gl.generateMipmap(gl.TEXTURE_2D_ARRAY); im.close?.(); }
+    renderer.state.unbindTexture(); cv.width = cv.height = 1;
+    alive(); const a = check(A, S, expA), b = check(N, Q, expN); st.bad = a > 0 || b > 0 ? Math.max(a, b) : 0;
+    alive(); if (st.bad) throw new Error('textures absentes : ' + a + '/' + b + ' sur ' + n);
+  }
+  let run = null;
+  const ensure = () => run || (run = (async () => {
+    st.ok = false; let m = st.method;
+    for (let k = 0; k < 8 && !st.ok; k++) {
+      for (let w = 0; gl.isContextLost() && w < 100; w++) await wait(100);
+      try { st.fills++; await fill(m); st.ok = true; st.method = m; }
+      catch (e) { st.err = 'M' + m + ' ' + (e && e.message || e); console.warn('Textures réalistes :', st.err); if (!gl.isContextLost() && !st.err.includes(LOST)) { if (m === 3) break; m++; } }
+    }
+    return st.ok;
+  })().finally(() => { run = null; }));
+  // contrôle rapide (retour dans l'appli, début de partie) : une couche sur huit
+  const verify = async () => { if (run) return run; if (gl.isContextLost()) return false; let bad = 1; try { bad = st.ok ? check(A, S, expA, 8) + check(N, Q, expN, 16) : 1; } catch (e) { st.err = String(e); } return bad > 0 ? ensure() : true; };
+  if (!await ensure()) throw new Error(st.err);
+  const [leaves, bark, noise, road, roadN] = await Promise.all(['leaves', 'bark', 'noise', 'road', 'roadn'].map(async (f) => { for (let k = 0; ; k++) try { return await img(base + f + '.webp'); } catch (e) { if (k >= 3) throw e; await wait(300 * (k + 1)); } }));
   const tex = (im, srgb, rep) => { const t = new T.Texture(im); if (srgb) t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; };
-  return { A, N, leaves: tex(leaves, true), bark: tex(bark, true, true), noise: tex(noise, false, true), road: tex(road, true, true), roadN: tex(roadN, false, true) };
+  return { A, N, st, ensure, verify, leaves: tex(leaves, true), bark: tex(bark, true, true), noise: tex(noise, false, true), road: tex(road, true, true), roadN: tex(roadN, false, true) };
 }
 
 // ---------- accumulateur de sommets : position / uv / couleur / couche ----------

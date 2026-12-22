@@ -134,11 +134,19 @@ async function boot() {
   await step(62, 'Béton, bitume et panneaux…');
   await loadSignFont();
   let realTex = null;
-  try { realTex = await loadReal(THREE, renderer, light); } catch (e) { console.warn('Textures réalistes indisponibles', e); }
+  // v41 : jamais de décor appauvri en silence — l'état des textures s'affiche (utile sur une capture d'écran)
+  const texNote = (m) => { let e = document.getElementById('tex-note'); if (!m) { if (e) e.remove(); return; } if (!e) { e = document.createElement('div'); e.id = 'tex-note'; e.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:99;font:11px sans-serif;color:#fff;background:rgba(150,30,20,.85);padding:4px 8px;border-radius:6px;pointer-events:none;max-width:90vw'; document.body.appendChild(e); } e.textContent = m + ' · v' + window.PERIPH_V; };
+  try { realTex = await loadReal(THREE, renderer, light); } catch (e) { console.warn('Textures réalistes indisponibles', e); texNote('Textures non chargées : ' + (e && e.message || e)); }
   const world = new World(THREE, scene, track, realTex);
   const ambience = new Ambience(THREE, scene, camera);
   ambience.register(world.ambienceHooks());
   ambience.register({ renderer, realTex, realMat: world.real && world.real.mat });
+  if (realTex) {   // v41 : le téléphone peut reprendre la mémoire graphique (veille, autre application) → tout renvoyer
+    let losses = 0;
+    const after = (p) => p.then((ok) => { texNote(ok ? '' : 'Textures absentes : ' + realTex.st.err); });
+    canvas.addEventListener('webglcontextrestored', () => { if (++losses > 1) realTex.st.light = true; setTimeout(() => { ambience.refreshEnv(true); after(realTex.ensure()); }, 0); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => after(realTex.verify()), 400); });
+  }
 
   const fleet = new Fleet(THREE, scene, factory, plates);
   const traffic = new Traffic(THREE, scene, track, factory, fleet);
@@ -426,6 +434,7 @@ async function boot() {
 
   // hook de debug/tests (console)
   window.__periph = {
+    realTex,
     THREE_: THREE, renderer, scene, camera, track, world, traffic, events, player, game, ambience, prog, fleet,
     fps: () => fpsEMA, state: () => state, tier: () => qualityTier,
     // mini-capture : rend une frame et renvoie un JPEG data-URL (test hors écran)

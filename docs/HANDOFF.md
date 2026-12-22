@@ -1019,3 +1019,10 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - Bouclage vérifié en conduite (34 939 → 45) sous WebKit avec une pile de 1 Mo, sans erreur.
 - **Aucune couche ajoutée** (96/96). Tirage automatique : environ 16 façades de second rang ont changé entre s 33500 et 35000.
 - **Limites** : 82 emprises de bâtiments approchées ou retirées (coordonnées masquées à la lecture : 73 reconstruites avec les sommets restants, 9 abandonnées) ; terrain plat ; échangeur A4 simplifié ; enseignes et tags réels non copiés ; fluidité non mesurée sur un vrai iPhone.
+
+## v41 — matières réalistes contrôlées et réparées (déc. 2026)
+- **Symptôme (iPhone, v40)** : immeubles bleus, murets noirs, plus aucun détail = tableaux de textures `A`/`N` vides sur la puce graphique (il ne reste que le reflet du ciel).
+- **Défaut trouvé** (depuis la v36) : le contenu, envoyé à la main, n'était jamais renvoyé après une perte du contexte WebGL (veille, autre application, mémoire). Reproduit avec `WEBGL_lose_context`. **Cause exacte sur l'iPhone de Daryl non confirmée.**
+- `loadReal` : relecture de 2 pixels par couche + niveaux réduits après l'envoi ; en cas d'échec, 4 méthodes successives (couche par couche, décodage `<img>`, tableau entier comme en v30-v35, taille réduite) ; `ensure()` au `webglcontextrestored`, `verify()` au retour dans l'appli ; taille réduite après 2 pertes dans la même session.
+- Plus de repli silencieux : bandeau rouge `#tex-note` avec la cause et la version. `__periph.realTex.st` donne l'état.
+- **Avant de publier : regarder une capture du fichier groupé, pas seulement l'absence d'erreurs.**
