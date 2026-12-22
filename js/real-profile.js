@@ -79,7 +79,14 @@ const R = [
   [31395, 31492, { dba: .92, sol: 'herbe' }], [31492, 31600, { wall: 'lisse', crown: 'dalle', gap: 2.4, bed: 'terre', su: 8, sv: 8 }], [31600, 31722, { wall: 'lisse', crown: 'bars', gap: 4.2, bed: 'herbe', su: 8, sv: 8 }], [31722, 31880, { wall: 'dallesGris', crown: 'dalle', gap: 1.3, bed: 'terre', topF: 1, su: 9, sv: 9 }],
   [31880, 31962, { slope: { s: 'herbe', k: 2.2 }, foot: 1.45, fence: 1 }], [31962, 32424, { slope: { s: 'sousbois', k: 2.4 }, dba: .92 }], [32424, 32608, { slope: { s: 'sousbois', k: 1.7 }, foot: 1.6, footW: 'pierre', back: ['dallesTag', 2.7], tun: 'lisse' }], [32608, 32780, { wall: 'pierre', crown: 'dalle', gap: 1.2, bed: 'trottoir', tun: 'lisse', su: 7, sv: 7 }],
   [32780, 32852, { wall: 'pierre', crown: 'dalle', gap: 1.6, bed: 'terre', topF: 1, su: 6, sv: 6 }], [32852, 32988, { wall: 'lierre', crown: 'dalle', gap: 1.0, bed: 'terre', su: 3, sv: 3 }], [32988, 33078, { slope: { s: 'herbe', k: 2.3 }, dba: .92 }], [33078, 33226, { slope: { s: 'herbe', k: 2.2 }, dba: .92, back: ['dallesTag', 2.4] }],
-  [33226, 33260, { wall: 'tague', crown: 'dalle', gap: 1.0, bed: 'terre', su: 9, sv: 5.6 }], [33260, 33500, { slope: { s: 'sousbois', k: 2.0 }, dba: .92, tun: 'pierre' }],
+  [33226, 33260, { wall: 'tague', crown: 'dalle', gap: 1.0, bed: 'terre', su: 9, sv: 5.6 }], [33260, 33300, { slope: { s: 'sousbois', k: 2.0 }, dba: .92, tun: 'pierre' }],
+  // v39 — Porte de Vincennes → Porte Dorée (Street View août/oct. 2026)
+  [33300, 33345, { slope: { s: 'herbe', k: 2.1 }, dba: .92, fence: 1 }], [33345, 33424, { slope: { s: 'sousbois', k: 2.6 }, dba: .5 }], [33424, 33472, { wall: 'pierre', crown: 'balus', gap: 2.6, bed: 'terre', tun: 'dallesGris', su: 7, sv: 7 }], [33472, 33590, { tun: 'dallesGris', wall: 'pierre' }],
+  [33590, 33628, { wall: 'pierre', crown: 'balus', gap: .8, bed: 'terre', su: 7, sv: 7 }], [33628, 33698, { wall: 'pierre', crown: 'balus', gap: 5.2, bed: 'sousbois', su: 7, sv: 7 }], [33698, 33746, { slope: { s: 'herbe', k: 1.8 }, dba: .92, fb: 0 }],
+  [33746, 33815, { slope: { s: 'terre', k: 2.4 }, dba: .92 }], [33815, 33862, { tun: 'pierre', wall: 'pierre' }], [33862, 33934, { slope: { s: 'terre', k: 2.2 }, foot: 1.35, fence: 1 }], [33934, 34040, { slope: { s: 'sousbois', k: 3.0 }, dba: .92, sol: 'sousbois' }],
+  [34040, 34170, { dba: .92, sol: 'sousbois', fence: 1 }], [34170, 34258, { dba: .92, sol: 'herbe', fence: 1 }], [34258, 34310, { rail: 'lisses', col: 0xe6e7e2 }], [34310, 34420, { dba: .92, sol: 'sousbois' }], [34420, 34468, { dba: .92, sol: 'herbe', fence: 1 }], [34468, 34500, { dba: .92, sol: 'terre' }],
+  [34500, 34556, { dba: .92, sol: 'terre', muret: ['tague', 1.9, 3.2, 10, 3.4] }], [34556, 34684, { dba: .92, sol: 'terre', muret: ['tague', 1.8, 8.5, 10, 3.4] }], [34684, 34738, { slope: { s: 'terre', k: 3 }, dba: .92 }],
+  [34738, 34790, { wall: 'pierre', crown: 'dalle', gap: 1.1, bed: 'terre', topF: 1, su: 6, sv: 6 }], [34790, 34860, { wall: 'pierre', crown: 'dalle', gap: 1.0, bed: 'terre', topF: 1, su: 6, sv: 6 }], [34860, 35000, { wall: 'pierre', crown: 'balus', gap: .6, bed: 'trottoir', tun: 'pierre', su: 7, sv: 7 }],
 ];
 const L = [
   [6200, 6420, { dba: .7, muret: ['pierre', .95, 2.6], sol: 'herbe' }], [6420, 6620, { dba: .7, muret: ['pierre', .7, 2.2], sol: 'herbe' }], [6620, 6860, { dba: .6, balus: 1.7, sol: 'trottoir' }],
@@ -116,14 +123,19 @@ const L = [
   // v35
   [30905, 31138, { slope: { s: 'herbe', k: 2.7 }, dba: .88 }], [31138, 31240, { wall: 'tague', crown: 'bars', gap: 1.8, bed: 'trottoir', su: 9, sv: 5 }], [31240, 31300, { wall: 'lisse', crown: 'dalle', gap: 1.2, bed: 'trottoir' }], [31300, 31395, { slope: { s: 'terre', k: 2.4 }, dba: .85 }], [31395, 31500, { dba: .85, sol: 'terre' }],
   [31500, 31640, { slope: { s: 'terre', k: 2.0 }, dba: .85 }], [31640, 31800, { slope: { s: 'sousbois', k: 2.6 }, dba: .85 }], [31800, 32150, { slope: { s: 'herbe', k: 2.8 }, dba: .85 }], [32150, 32292, { wall: 'tague', crown: 'bars', gap: 3.4, bed: 'terre', su: 9, sv: 3.6 }], [32292, 32560, { slope: { s: 'herbe', k: 3.0 }, dba: .85 }],
-  [32560, 32780, { wall: 'lisse', crown: 'dalle', gap: 1.4, bed: 'terre', tun: 'lisse' }], [32780, 32960, { slope: { s: 'herbe', k: 2.4 }, dba: .88 }], [32960, 33226, { slope: { s: 'herbe', k: 2.2 }, dba: .88, back: ['tague', 1.7] }], [33226, 33260, { wall: 'tague', crown: 'dalle', gap: 1.0, bed: 'terre', su: 9, sv: 5.6 }], [33260, 33500, { slope: { s: 'herbe', k: 2.2 }, dba: .88, tun: 'pierre' }],
+  [32560, 32780, { wall: 'lisse', crown: 'dalle', gap: 1.4, bed: 'terre', tun: 'lisse' }], [32780, 32960, { slope: { s: 'herbe', k: 2.4 }, dba: .88 }], [32960, 33226, { slope: { s: 'herbe', k: 2.2 }, dba: .88, back: ['tague', 1.7] }], [33226, 33260, { wall: 'tague', crown: 'dalle', gap: 1.0, bed: 'terre', su: 9, sv: 5.6 }], [33260, 33300, { slope: { s: 'herbe', k: 2.2 }, dba: .88, tun: 'pierre' }],
+  // v39
+  [33300, 33440, { slope: { s: 'herbe', k: 2.2 }, dba: .88 }], [33440, 33472, { wall: 'pierre', crown: 'balus', gap: 1.2, bed: 'terre', su: 7, sv: 7 }], [33472, 33590, { tun: 'carrelage', wall: 'pierre' }], [33590, 33692, { wall: 'pierre', crown: 'balus', gap: 8.5, bed: 'rue', su: 8, sv: 8 }],
+  [33692, 33742, { wall: 'pierre', crown: 'balus', gap: 8.5, bed: 'rue', su: 8, sv: 8, fb: [1.8, 1.0, 'lisse'] }], [33742, 33815, { wall: 'pierre', crown: 'balus', gap: 4.6, bed: 'herbe', su: 8, sv: 8 }], [33815, 33862, { tun: 'pierre', wall: 'pierre' }], [33862, 34045, { slope: { s: 'herbe', k: 2.8 }, dba: .88 }],
+  [34045, 34150, { dba: .88, sol: 'sousbois' }], [34150, 34258, { dba: .88, sol: 'terre' }], [34258, 34310, { rail: 'aucun' }], [34310, 34700, { dba: .88, sol: 'terre' }], [34700, 34790, { wall: 'pierre', crown: 'dalle', wh: 2.2, gap: 2.6, bed: 'terre', su: 6, sv: 6 }],
+  [34790, 34888, { slope: { s: 'herbe', k: 1.7 }, dba: .88, fb: [1.5, 1.1, 'lisse'], back: ['tague', 2.4] }], [34888, 35000, { wall: 'pierre', crown: 'balus', gap: .6, bed: 'trottoir', tun: 'pierre', su: 7, sv: 7 }],
 ];
 const DEF = { wall: 'lisse', tun: 'lisse' };
 const find = (L2) => (s) => { let lo = 0, hi = L2.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (s < L2[m][0]) hi = m - 1; else if (s >= L2[m][1]) lo = m + 1; else return L2[m][2]; } return DEF; };
 export const profileR = find(R), profileL = find(L);
 export const REAL_MEDIAN = [[6300, 8620], [9020, 9720], [11060, 11360], [12190, 12372], [12555, 12700], [13554, 13724], [14600, 14736], [15312, 15578], [15645, 15815], [16105, 16522], [16743, 16947],
   [17185, 17565], [17618, 17780], [17841, 17919], [18009, 18107], [18151, 18559], [18774, 18998], [19309, 19424], [20046, 20436], [20536, 20800],
-  [23060, 23345], [24440, 24752], [25020, 25494], [25622, 25960], [26330, 26470], [28340, 28745], [29485, 29735], [30995, 31240], [32660, 32860]];
+  [23060, 23345], [24440, 24752], [25020, 25494], [25622, 25960], [26330, 26470], [28340, 28745], [29485, 29735], [30995, 31240], [32660, 32860], [33300, 33468], [33592, 33812], [33864, 34255], [34314, 34940]];
 // v31 — objets isolés relevés : mâts de grande hauteur, grues, voiles dans le TPC, caténaires, mâts de stade, rampes de l'échangeur Maillot, structures métalliques
 export const REAL_PROPS = [
   { k: 'hmast', s: 17738, la: 16 }, { k: 'hmast', s: 17890, la: -34, h: 26 }, { k: 'hmast', s: 18236, la: -31, h: 26 }, { k: 'hmast', s: 17560, la: 40 },
@@ -157,5 +169,14 @@ export const REAL_PROPS = [
   { k: 'enseigne', s: 31157, p: [5484.6, -985.1, 5465.6, -983.1], sg: -1, y: 116.5, wd: 15, l: ['LES MERCURIALES'], dark: 1 }, { k: 'plaque', s: 31400, p: [5419.5, -770, 5418.6, -731], y0: 9, y1: 17.5, v: 'blanc', su: 60, sv: 60, e: .5, t: [.16, .5, .27] },
   { k: 'affiche', s: 31204 }, { k: 'affiche', s: 31214 }, { k: 'lapi', s: 32302, sd: -1 }, { k: 'lapi', s: 32342, sd: 1 }, { k: 'devi', s: 32384, v: 'if' }, { k: 'devi', s: 32590 }, { k: 'devi', s: 32590, m: 1 }, { k: 'devi', s: 33062 }, { k: 'devi', s: 33062, m: 1 },
   { k: 'grue', s: 31700, la: 108, h: 58, a: 2.2 }, { k: 'grue', s: 31770, la: 92, h: 52, a: 5.2 }, { k: 'grue', s: 31842, la: 128, h: 50, a: .6 }, { k: 'grue', s: 32090, la: -76, h: 50, a: 2.9 }, { k: 'grue', s: 32520, la: -150, h: 48, a: 1.1 }, { k: 'grue', s: 32545, la: -128, h: 44, a: 4.2 }, { k: 'hmast', s: 31470, la: 34, h: 24 }, { k: 'hmast', s: 31402, la: -33, h: 24 },
+  // v39 — Vincennes, Saint-Mandé, Porte Dorée : écrans de la chaussée extérieure, potences béton, portiques vus de dos, dépôt de la DIR
+  { k: 'potence', s: 33352, sd: 1, d: 2.6 }, { k: 'potence', s: 33722, sd: -1, d: 3.4 }, { k: 'blocs', s: 33372, n: 7 }, { k: 'stock', s0: 33606, s1: 33664 }, { k: 'helice', s: 33594, d: 8.2 },
+  { k: 'dos', s: 33968, p: [[-13, 5.4, 1.5]] }, { k: 'dos', s: 34196, p: [[-11.5, 6.4, 1.7]] }, { k: 'dos', s: 34655, p: [[-6, 4.6, 1.5], [-12, 4.6, 1.5]] },
+  { k: 'tete', s: 34950 },
+  { k: 'panneaux', s0: 34258, s1: 34310, sd: -1, d: .85, y0: .74, h: 2.5, v: 'blanc', t: [.56, .64, .7], su: 30 },
+  { k: 'plaque', s: 33724, p: [5395.7, 1525.4, 5391.4, 1575.7], y0: 1.1, y1: 4.0, v: 'bandes', su: 14, sv: 11.6, e: -.25, t: [1, 1, 1] },
+  { k: 'panneaux', s0: 34140, s1: 34255, sd: -1, d: 1.9, h: 2.6, v: 'pignon', t: [.92, .84, .74], su: 14 }, { k: 'panneaux', s0: 34310, s1: 34350, sd: -1, d: 1.6, h: 2.7, v: 'pignon', t: [.8, .8, .76], su: 14, iv: .5 },
+  { k: 'panneaux', s0: 34350, s1: 34455, sd: -1, d: 1.5, h: 3.0, v: 'coffre', t: [1.15, 1.2, 1.2], su: 5, iv: 2.6 }, { k: 'panneaux', s0: 34455, s1: 34560, sd: -1, d: 1.2, h: 3.2, v: 'blanc', t: [.6, .6, .57], su: 30 }, { k: 'panneaux', s0: 34560, s1: 34700, sd: -1, d: 1.5, h: 3.5, v: 'coffre', t: [1.35, 1.5, 1.6], su: 5, iv: .9, np: 1 },
+  { k: 'panneaux', s0: 34700, s1: 34795, sd: -1, d: 4.4, h: 3.0, y0: 2.2, v: 'coffre', t: [1.3, 1.4, 1.45], su: 5, iv: 1.6, np: 1 }, { k: 'panneaux', s0: 34470, s1: 34500, sd: 1, d: 1.6, h: 2.7, v: 'tole', su: 13, np: 1 },
   { k: 'grue', s: 22500, la: 108, h: 52, a: 2.6 }, { k: 'grue', s: 22668, la: -62, h: 46, a: .4 }, { k: 'grue', s: 22590, la: 66, h: 44, a: 3.6 },
 ];

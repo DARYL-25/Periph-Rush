@@ -116,6 +116,7 @@ export class Ramps {
     if (o.parallel || o.g < 1.3 || o.room < 1.3) return false;
     const sv = this.track.survey ? this.track.survey.side(s, 1) : null;
     const inner = (list || this.at(s, hMain)).some((q) => q !== o && !q.parallel && q.gap < o.gap);
+    if (s > 33580 && s < 33815) return false;   // v39 : mur maçonné à balustrade d'un bout à l'autre (Vincennes)
     if ((s > 25725 && s < 25871) || (s > 31080 && s < 31246) || (s > 31396 && s < 31645) || (s > 32465 && s < 32612)) return !inner;   // v33 : écran acoustique en bord de chaussée (Aubervilliers) · v35 : muret continu à Bagnolet et Montreuil
     return !inner && o.hr - hMain > 1.5 && !!sv && sv.wall === 'talus';
   }

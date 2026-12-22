@@ -252,7 +252,7 @@ function lineSegs(ln) {
 }
 function lineWidthPx(ctx, ln) {
   const c = BP_CAP;
-  if (ln.kind === 'porte') return richWidth(lineSegs(ln), c, L1);
+  if (ln.kind === 'porte') return richWidth(lineSegs(ln), c, L1) + (ln.ban ? c * 2.4 : 0);
   if (ln.kind === 'green' || ln.kind === 'blue') return richWidth(lineSegs(ln), c, L2) + (ln.plane ? c * 1.6 : 0) + (ln.ref ? signTextWidth(ln.ref, c * 0.82, L2) + c * 1.1 : 0);
   if (ln.kind === 'down') return c * 1.6 * (ln.n || 1);
   if (ln.kind === 'vers') return signTextWidth('vers', c, L2, { raw: true }) + c * 1.75 + signTextWidth(ln.ref, c, L2) + c * 0.5;
@@ -276,7 +276,11 @@ export function bpStack(THREE, lines, minW = 0) {
     ctx.fillStyle = bg; rrect(ctx, 1, y0, W - 2, BP_H - 2, 5); ctx.fill();
     ctx.strokeStyle = fg; ctx.lineWidth = col === 'white' ? 3 : 2.5;
     rrect(ctx, col === 'white' ? 2.5 : 6, y0 + (col === 'white' ? 1.5 : 5), W - (col === 'white' ? 5 : 12), BP_H - (col === 'white' ? 5 : 12), 4); ctx.stroke();
-    if (ln.kind === 'porte') drawRich(ctx, lineSegs(ln), W / 2, ym, c, fg, 'center', L1, W - padX * 1.2);
+    if (ln.kind === 'porte' && ln.ban) { // v39 : interdiction aux poids lourds devant le nom de la porte
+      const r = c * .92, x = c * .7 + r; ctx.fillStyle = '#f6f7f4'; ctx.beginPath(); ctx.arc(x, ym, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#c0262d'; ctx.lineWidth = c * .24; ctx.beginPath(); ctx.arc(x, ym, r - c * .12, 0, 7); ctx.stroke();
+      ctx.fillStyle = '#1b1c1d'; ctx.fillRect(x - r * .56, ym - r * .36, r * .72, r * .54); ctx.fillRect(x + r * .2, ym - r * .16, r * .34, r * .34); for (const k of [-.36, .02, .38]) { ctx.beginPath(); ctx.arc(x + r * k, ym + r * .26, r * .13, 0, 7); ctx.fill(); }
+      drawRich(ctx, lineSegs(ln), W / 2 + c * 1.1, ym, c, fg, 'center', L1, W - padX * 1.2 - c * 2.2);
+    } else if (ln.kind === 'porte') drawRich(ctx, lineSegs(ln), W / 2, ym, c, fg, 'center', L1, W - padX * 1.2);
     else if (ln.kind === 'green' || ln.kind === 'blue') {
       const rw0 = ln.ref ? signTextWidth(ln.ref, c * 0.82, L2) + c * 0.7 : 0;
       const tw = richWidth(lineSegs(ln), c, L2), tot = tw + (ln.plane ? c * 1.6 : 0) + (ln.ref ? rw0 + c * 0.4 : 0);

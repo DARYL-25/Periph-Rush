@@ -225,6 +225,7 @@ export class Track {
         const f = (s - e0) / E.step, k = Math.min(E.h.length - 2, Math.floor(f)), v = lerp(E.h[k], E.h[k + 1], f - k);
         h[i] = lerp(h[i], v, smoothstep(e0, e0 + 220, s) * smoothstep(e1, e1 - 150, s));
       }
+      for (let i = 0; i * eg < 60; i++) h[i] = lerp(-6.6, h[i], i * eg / 60);   // v39 : raccord sans bosse au passage du bouclage (Porte Dorée)
     }
     this.elev = h;
     this.egrid = eg;

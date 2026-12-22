@@ -161,11 +161,12 @@ const G = [
 // terre-plein central : DBA double avec bande plantée
 const MED_WIDE = [[4700, 9000], [9600, 10000], [12800, 14700], [18300, 18700], [33000, 33500], [34100, 34650]];
 // éclairage : candélabres en rive (crosse simple) par défaut ; doubles en Y en rive ; en Y sur le TPC (secteur sud)
-const LAMPS = [[8300, 10000, 'edgeY'], [15600, 15800, 'edgeY'], [17700, 20100, 'medY']];
+const LAMPS = [[8300, 10000, 'edgeY'], [15600, 15800, 'edgeY'], [17700, 20100, 'medY'], [16790, 17000, 'edgeY']];
 // couvertures : appuis centraux (voiles percés, colonnes rondes, piles carrées) et puits de lumière
 const COVERS = [
   [0, 450, { piers: 'square' }], [450, 1400, { piers: 'voile' }], [1400, 2100, { piers: 'voile' }],
-  [2400, 2620, { rail: true }], [17000, 17700, { piers: 'square', ads: true }],
+  [2400, 2620, { rail: true }], [15450, 15650, { piers: 'voile' }], [15830, 15920, { piers: 'col' }],   // v39 : Vincennes, Courteline
+  [17000, 17700, { piers: 'square', ads: true }],
   [29300, 29850, { piers: 'arcade' }], [31700, 32400, { piers: 'col' }], [32700, 33150, { piers: 'col' }],
   [33450, 33800, { piers: 'col', sky: true }], [33850, 34200, { piers: 'square' }],
 ];
@@ -179,7 +180,6 @@ export const SPOTS = [
   /* v35 : ponts relevés dans releve28.js */ { off: 13380, kind: 'flyover', h: 13.5, skew: -0.25 },
 
   { off: 14380, kind: 'radarMed' },
-  { off: 16850, kind: 'billboard', side: 1, ad: 0 },
   { off: 23570, kind: 'billboard', side: 1, ad: 4 },
 ];
 

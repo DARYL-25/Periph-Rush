@@ -9,8 +9,8 @@
 // 19850-20350 (Asnières nord).
 // ============================================================
 
-export const SECTORS = [[3100, 4250], [4600, 33300]];
-export const SECTOR = [3100, 33300];
+export const SECTORS = [[3100, 4250], [4600, 35000]];
+export const SECTOR = [3100, 35000];
 export const inSector = (s) => SECTORS.some(([a, b]) => s >= a && s < b);
 const F = { wall: 'talus', screen: 'talus', veg: 'fourre' };   // talus couvert d'un fourré dense
 
@@ -261,6 +261,11 @@ export const FEATURES = [
   { type: 'rg', s: 32590, panels: [{ at: 'R', lines: [D('D 120', '600 m'), P('Porte de Vincennes')] }] },
   { type: 'rg', s: 33062, panels: [{ at: 1.3, lines: [P('Porte Dorée')] }, { at: 'R', lines: [D('D 120', '200 m'), P('Porte de Vincennes')] }] }, { type: 'hov', s: 33110 },
   { type: 'obridge', s: 33242, len: 15, parapet: 'balustrade' }, { type: 'bridgeSign', s: 33234, top: true, cols: [{ lines: [D('D 120', null, true), P('Porte de Vincennes')], right: true }] }, { type: 'sos', s: 33200 }, { type: 'noStop', s: 33290 },
+  // ---- v39 : Vincennes, Saint-Mandé, Porte Dorée — relevé Street View (août/oct. 2026) ----
+  { type: 'limit', s: 33306 }, { type: 'danger', s: 33884 }, { type: 'limit', s: 33992 },
+  { type: 'rg', s: 34122, vmsAt: 1.4, panels: [{ at: 'R', lines: [D(null, '600 m'), { ...P('Porte Dorée'), ban: 1 }] }] }, { type: 'noStop', s: 34126 },
+  { type: 'rg', s: 34648, panels: [{ at: .9, lines: [{ kind: 'vers', ref: 'A 6 (A 10)' }, { kind: 'green', text: 'ORLY', plane: true }] }, { at: 2.2, lines: [{ kind: 'vers', ref: 'A 4' }, P('Porte de Bercy')] }, { at: 'R', lines: [D(null, '100 m'), { ...P('Porte Dorée'), ban: 1 }] }] },
+  { type: 'rg', s: 34738, cantR: true, panels: [{ at: 'R', lines: [D(null, null, true), { ...P('Porte Dorée'), ban: 1 }] }] }, { type: 'noStop', s: 34726 }, { type: 'cctv', s: 34752, left: true }, { type: 'sos', s: 34880 },
 ];
 
 

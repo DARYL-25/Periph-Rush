@@ -1001,3 +1001,13 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **Garde-fou** : `build.py` lit le fichier final avec le moteur de Safari (`jsc`, paquet `webkit2gtk-driver`) et une pile de 256 Ko ; il échoue si la limite est dépassée. **Toujours l'avoir installé avant de publier un nouveau tronçon.**
 - 84 arbres sans coordonnées (NaN, s 13130-13199, jamais affichés) retirés de `REAL_TREES`.
 - En local sans `?bundle`, les modules bruts gardent le défaut sur un vrai iPhone : tester avec `?bundle`.
+
+## v39 — tronçon réaliste prolongé jusqu'à la Porte Dorée (déc. 2026)
+- `REAL_ZONE` = 6200 → 35000 (soit la fin de la boucle, 34 951 m) : ancienne station de Vincennes, couverture de Vincennes, mur de pierre à balustrade, école à lames de bois, gymnase, pont Courteline, hôtel, bâtiment gris de la piscine, pont de la rue Lartet, écrans de Saint-Mandé, sortie et pont de la Porte Dorée. Identifiants BD TOPO ≥ 4801 ; tirage `rndG` ; styles dans `ST39`. Tronçons v30-v35 strictement inchangés jusqu'à s 33250.
+- **Aucune couche ajoutée** (96/96) : réemploi avec teinte.
+- **REAL_PROPS** : `panneaux` (écran entre poteaux, `iv` lierre, `np` sans poteaux, `y0`), `potence`, `dos` (portique vu de dos), `blocs`, `stock`, `helice`, `tete` (tête du pont Daumesnil, posée à s 34950 car la couverture commence à s 0). Profils : `fb` (balustrade basse), `rail: 'aucun'`. `world.clau` : balustrade à claustra sur le mur entre chaussée et bretelle. Panneaux : `{ ...P('…'), ban: 1 }` (interdit aux poids lourds).
+- `build_data` : les rues riveraines ne passent plus au-dessus des contre-allées et talus (`retrait`, s > 33300) ; arbres sans coordonnées filtrés à l'écriture.
+- Bouclage : profil en long raccordé à -6,6 m de part et d'autre de s 0.
+- **Suite** : Porte de Charenton → Bercy → Ivry → Italie → Gentilly, s 0 → 6200. `REAL_ZONE` est un intervalle unique : il faudra gérer un second intervalle (ou un `s` déroulé au-delà de 34 951) dans `real.js`, `world.js` (`inReal`), `survey.js` et `track.js`.
+- **Limites** : terrain plat ; bretelle de l'ancienne station simplifiée ; enseignes et tags réels non copiés ; façades de second rang automatiques.
+

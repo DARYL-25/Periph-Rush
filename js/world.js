@@ -1022,7 +1022,9 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
       const talus = (r) => { const q = sep(r); return q && this.ramps.talusSep(q, r.s, r.h, r.ramps) ? q : null; };
       // v17 : séparation épaisse (DBA de 0,5 m, ou mur couronné) — plus de paroi « papier » dans laquelle on entre
       const SW = this.ramps.SEPW;
-      const sepTop = (r) => { const q = sep(r); return Math.max(r.h, q.hr) + 0.85; };
+      const clau = (r) => { const q = sep(r); return !!(this.real && q && !talus(r) && q.hr - r.h > 1.2 && ((r.s > 33420 && r.s < 33475) || (r.s > 33585 && r.s < 33800) || (r.s > 34800 && r.s < 34945))); };   // v39 : balustrade à claustra au lieu du parapet plein
+      if (this.real) for (const r of rows) if (clau(r) && r !== rows[rows.length - 1]) this.real.balus(r, this.rowAt(r.s + 2.5), (q) => q.Em + sep(r).mid, sep(r).hr + 0.08);
+      const sepTop = (r) => { const q = sep(r); return Math.max(r.h, q.hr) + (clau(r) ? 0.1 : 0.85); };
       band(B.gba, rows,
         (r) => { const q = sep(r); return q && !talus(r) ? [r.Em + q.mid - SW, r.h] : null; },
         (r) => { const q = sep(r); return q && !talus(r) ? [r.Em + q.mid - SW, sepTop(r)] : null; },
@@ -1182,7 +1184,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
           }
         } else {
           // garde-corps à barreaudage du pont de la porte (relevé : gris ou vert)
-          if (inReal(end) && end > 29800) { boxAt(B.gba, this.rowAt(end + (end === c.s0 ? -.6 : .6)), 0, p.y + CEIL - .2, W2, 1.5, .3, rgb(0x5f5a53), 3); for (let x = -W2 / 2 + 1; x < W2 / 2; x += 2.9) boxAt(B.gba, this.rowAt(end + (end === c.s0 ? -.8 : .8)), x, p.y + CEIL - .2, .16, 1.5, .2, rgb(0xb5b0a4)); for (const y of [.25, .6, .95]) boxAt(B.metal, r, 0, yb + y, W2, .09, .09, rgb(0xdedfda)); for (let x = -W2 / 2 + .5; x < W2 / 2; x += 2) boxAt(B.metal, r, x, yb, .09, 1, .09, rgb(0xdedfda)); } else if (inReal(end) && end > 25400) { boxAt(B.gba, r, 0, yb, W2, 0.22, 0.42, rgb(0xb5ab98), 3); for (let x = -W2 / 2 + 0.4; x < W2 / 2; x += 0.62) boxAt(B.gba, r, x, yb + 0.22, Math.round((x + W2 / 2 - 0.4) / 0.62) % 9 ? 0.26 : 0.6, 0.66, 0.26, rgb(0xa89e8b)); boxAt(B.gba, r, 0, yb + 0.88, W2, 0.2, 0.46, rgb(0xb9af9c), 3); continue; }   // v32 : balustrade de la Porte d'Aubervilliers
+          if (inReal(end) && end > 29800 && end < 33400) { boxAt(B.gba, this.rowAt(end + (end === c.s0 ? -.6 : .6)), 0, p.y + CEIL - .2, W2, 1.5, .3, rgb(0x5f5a53), 3); for (let x = -W2 / 2 + 1; x < W2 / 2; x += 2.9) boxAt(B.gba, this.rowAt(end + (end === c.s0 ? -.8 : .8)), x, p.y + CEIL - .2, .16, 1.5, .2, rgb(0xb5b0a4)); for (const y of [.25, .6, .95]) boxAt(B.metal, r, 0, yb + y, W2, .09, .09, rgb(0xdedfda)); for (let x = -W2 / 2 + .5; x < W2 / 2; x += 2) boxAt(B.metal, r, x, yb, .09, 1, .09, rgb(0xdedfda)); } else if ((inReal(end) && end > 25400) || end < 1) { boxAt(B.gba, r, 0, yb, W2, 0.22, 0.42, rgb(0xb5ab98), 3); for (let x = -W2 / 2 + 0.4; x < W2 / 2; x += 0.62) boxAt(B.gba, r, x, yb + 0.22, Math.round((x + W2 / 2 - 0.4) / 0.62) % 9 ? 0.26 : 0.6, 0.66, 0.26, rgb(0xa89e8b)); boxAt(B.gba, r, 0, yb + 0.88, W2, 0.2, 0.46, rgb(0xb9af9c), 3); continue; }   // v32 : balustrade de la Porte d'Aubervilliers
           const rail = this.offOf(end) > 2800 && this.offOf(end) < 11000 ? rgb(0x5d8a72) : rgb(0x8d959b);
           const a0 = P(r, -W2 / 2, 0), a1 = P(r, W2 / 2, 0);
           this.railQuad(B.bars, [a0[0], a0[2]], [a1[0], a1[2]], yb, 1.1, rail, 2);
