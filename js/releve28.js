@@ -9,8 +9,8 @@
 // 19850-20350 (Asnières nord).
 // ============================================================
 
-export const SECTORS = [[3100, 4250], [4600, 17567], [18300, 19850], [20350, 20900]];
-export const SECTOR = [3100, 20900];
+export const SECTORS = [[3100, 4250], [4600, 23000]];
+export const SECTOR = [3100, 23000];
 export const inSector = (s) => SECTORS.some(([a, b]) => s >= a && s < b);
 const F = { wall: 'talus', screen: 'talus', veg: 'fourre' };   // talus couvert d'un fourré dense
 
@@ -70,7 +70,7 @@ export const SIDE_G = [
   [19307, 19465, F], [20534, 20900, { screen: 'muret', veg: 'platanes' }],
 ];
 export const MEDIAN_WIDE = [[5470, 5750], [12554, 12701], [20560, 20700]];
-export const LAMPS = [[7650, 8200, 'edgeY'], [11450, 11950, 'medY']];
+export const LAMPS = [[7650, 8200, 'edgeY'], [11450, 11950, 'medY'], [18835, 18990, 'edgeY'], [19310, 19462, 'edgeY'], [20046, 20150, 'edgeY'], [22080, 22560, 'edgeY']];
 
 const P = (name) => ({ kind: 'porte', name });
 const A10 = { kind: 'blue', text: 'BORDEAUX-NANTES', ref: 'A 10' };
@@ -184,23 +184,37 @@ export const FEATURES = [
   { type: 'limit', s: 16304, median: true },
   { type: 'rg', s: 16792, panels: [{ at: 'R', lines: [D(null, null, true), P('Porte Dauphine')] }] },
   { type: 'limit', s: 16830 }, { type: 'noStop', s: 16860 },
-  { type: 'limit', s: 17260 }, { type: 'limit', s: 17262, median: true },
-  { type: 'rg', s: 17335, panels: [
-    { at: 0.8, lines: [{ kind: 'vers', ref: 'A 14' }] },
-    { at: 'R', lines: [D('N 13', null), { kind: 'green', text: 'LA DÉFENSE' }, P('Porte Maillot')] }] },
-  { type: 'noStop', s: 17460 },
-  // ---- Champerret, Asnières ----
-  { type: 'rg', s: 18322, light: true, panels: [{ at: 'R', lines: [D('D 908', '500 m'), P('Porte de Champerret')] }] },
-  { type: 'obridge', s: 18345, len: 34, parapet: 'rail' },
-  { type: 'noStop', s: 18400 }, { type: 'limit', s: 18430, median: true },
+  // ---- v31 : Maillot, Champerret, Asnières, Clichy, Saint-Ouen — relevé Street View (juin/sept. 2026) ----
+  { type: 'limit', s: 17330 }, { type: 'limit', s: 17318, median: true },
+  { type: 'rg', s: 17425, panels: [
+    { at: 0.7, lines: [{ kind: 'vers', ref: 'A 1' }, CDG] }, { at: 2.0, lines: [P('Porte de Champerret')] },
+    { at: 'R', lines: [D('N 13', null), { kind: 'green', text: 'ROUEN (péage)', ref: 'A 14' }, { kind: 'green', text: 'CERGY-PONTOISE', ref: 'A 15' }, { kind: 'green', text: 'LA DÉFENSE' }, P('Porte Maillot'), { kind: 'down', n: 1 }] }] },
+  { type: 'noStop', s: 17490 }, { type: 'limit', s: 17552, median: true },
+  { type: 'rg', s: 17556, cant: true, panels: [{ at: 'R', lines: [D('N 13', null), { kind: 'green', text: 'ROUEN (péage)', ref: 'A 14' }, { kind: 'green', text: 'CERGY-PONTOISE', ref: 'A 15' }, { kind: 'green', text: 'LA DÉFENSE' }, { kind: 'down', n: 2 }] }] },
+  { type: 'danger', s: 17728 }, { type: 'noStop', s: 17868 }, { type: 'sos', s: 18062 },
+  { type: 'obridge', s: 18345, len: 34, parapet: 'rail' },                            // avenue de la Porte des Ternes
+  { type: 'bridgeSign', s: 18327.3, top: true, cols: [{ lines: [D('D 908', '500 m'), P('Porte de Champerret')], right: true }] },
+  { type: 'limit', s: 18402, median: true }, { type: 'obridge', s: 18425, len: 24, parapet: 'rail' },   // boulevard d'Aurelle-de-Paladines
   { type: 'bridgeSign', s: 18560.4, cols: [{ lines: [P("Porte d'Asnières")], left: true }, { lines: [D('D 908', '250 m'), P('Porte de Champerret')], right: true }] },
-  { type: 'rg', s: 18872, vmsAt: 1.0, panels: [] },
-  { type: 'limit', s: 18876 }, { type: 'limit', s: 18878, median: true },
-  { type: 'rg', s: 19330, vmsAt: 1.3, panels: [{ at: 'R', lines: [D('D 909', '500 m'), P("Porte d'Asnières")] }] },
-  { type: 'danger', s: 19400 }, { type: 'noStop', s: 19404 },
-  // ---- Clichy ----
-  { type: 'rg', s: 20680, style: 'beige', panels: [{ at: 1.8, lines: [P('Porte de Saint-Ouen')] }, { at: 'R', lines: [D('D 911', '100 m'), P('Porte de Clichy')] }] },
-  { type: 'noStop', s: 20600 },
+  { type: 'noStop', s: 18786 }, { type: 'limit', s: 18792 },
+  { type: 'rg', s: 18908, vmsAt: 1.0, panels: [] }, { type: 'radarSign', s: 18902 }, { type: 'limit', s: 18912 }, { type: 'limit', s: 18913, median: true },
+  { type: 'board', s: 18938, lines: [{ kind: 'blue', text: 'P  PORTE DE CHAMPERRET' }, { kind: 'blue', text: '24h/24' }] },
+  { type: 'rg', s: 19362, vmsAt: 1.3, panels: [{ at: 'R', lines: [D('D 909', '500 m'), P("Porte d'Asnières")] }] },
+  { type: 'noStop', s: 19396 }, { type: 'limit', s: 19424 },
+  { type: 'tourist', s: 19458, title: 'Parc Astérix', sub: 'Direction LILLE', picto: 'coaster' },
+  { type: 'rg', s: 20026, cant: true, panels: [{ at: 'R', lines: [D('D 909', null, true), P("Porte d'Asnières")] }] },
+  { type: 'obridge', s: 20182, len: 46, parapet: 'rail' },                            // avenue de la Porte d'Asnières
+  { type: 'bridgeSign', s: 20158.4, top: true, cols: [{ lines: [D('D 911', '600 m'), P('Porte de Clichy')], right: true }] },
+  { type: 'danger', s: 20285 }, { type: 'noStop', s: 20325 }, { type: 'limit', s: 20425 },
+  { type: 'obridge', s: 20486, len: 96, parapet: 'rail' },                            // faisceau ferré de Saint-Lazare
+  { type: 'rg', s: 20688, style: 'beige', panels: [{ at: 1.8, lines: [P('Porte de Saint-Ouen')] }, { at: 'R', lines: [D('D 911', '100 m'), P('Porte de Clichy')] }] },
+  { type: 'noStop', s: 20728 },
+  { type: 'rg', s: 20768, cant: true, panels: [{ at: 'R', lines: [D(null, null, true), P('Porte de Clichy')] }] },
+  { type: 'sos', s: 21002 }, { type: 'limit', s: 21192 }, { type: 'limit', s: 21302, median: true },
+  { type: 'sosDist', s: 21236, dist: '200 m' }, { type: 'sos', s: 21432 },
+  { type: 'rg', s: 21468, vmsAt: 1.0, panels: [{ at: 'R', lines: [D('D 111', '600 m'), P('Porte de Saint-Ouen')] }] }, { type: 'fuelSign', s: 21470, dist: '600 m' },
+  { type: 'rg', s: 22008, cant: true, panels: [{ at: 'R', lines: [D('D 111', null, true), P('Porte de Saint-Ouen')] }] }, { type: 'fuelSign', s: 22010, dist: '' },
+  { type: 'noStop', s: 22130 }, { type: 'sos', s: 22652 }, { type: 'limit', s: 22872 }, { type: 'limit', s: 22874, median: true },
 ];
 
 

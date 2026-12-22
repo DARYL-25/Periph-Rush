@@ -935,3 +935,13 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **Vérification** : `python3 tools/abshot.py nom s1,s2,…` (abscisses absolues ; env `HOUR`, `WX`, `OUT`).
 - **Limites connues** : Balard (s 10350-11150, rive droite) flouté sur Street View ; bâtiments de second rang en façade automatique ; Parc des Princes, Tour Triangle, tour TF1 = modèles antérieurs. Performances jamais mesurées sur un iPhone réel.
 - Cache SW `periph-v30`, `?v=30`.
+
+## v31 — tronçon réaliste prolongé jusqu'à la Porte de Saint-Ouen (déc. 2026)
+- `REAL_ZONE` = 6200 → 23000 (Maillot, Champerret, Asnières, Clichy, Saint-Ouen, Montmartre). Données ajoutées à la suite dans `data/real/*` (les identifiants de bâtiments < 1066 restent ceux de la v30 ; tirages aléatoires séparés `rndB`).
+- **Pont-rail de Clichy** (s 20438-20534) : n'est plus une « couverture » mais un `obridge` de 96 m au-dessus d'une chaussée au niveau du sol.
+- **9 couches** ajoutées (71) : tribunal, alterne, vitreMiroir, tourRouge, fentesBlanches, cadresBlancs, briqueBureau, barreTerracotta, acoustique → feuille `a4.webp`.
+- **Profils** : `scr` (écran antibruit sur viaduc), `casq` (trottoir en encorbellement, Champerret), `rbar` (barreaudage sur muret), `rail` hors viaduc. **`REAL_PROPS`** : mâts à couronne, rampes de Maillot, voiles de TPC, caténaires, grues, mâts de stade, pavillon Corten. Options de façade `t` (teinte), `k` (couronnement).
+- Signalisation : `bridgeSign.top` (plaques sur le tablier), type `board`. Raccords mur ↔ talus comblés (`buildRampStructures`, tympans de `side`).
+- Tribunal et Palais des Congrès viennent désormais de la BD TOPO (retirés de `skyline.js`) ; Hyatt recalé.
+- **Limites** : enseignes et publicités réelles non reproduites ; second rang en façade automatique ; bâtiments absents ou sans hauteur dans la BD TOPO estimés à vue ; tunnels de Champerret/Courcelles peu lisibles sur Street View.
+- Cache SW `periph-v31`, `?v=31`.

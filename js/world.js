@@ -31,6 +31,7 @@ import { buildParcDesPrinces } from './stadium.js';
 import { Ramps } from './ramps.js';
 import { RealWorld } from './real.js';
 import { REAL_ZONE } from './real-data.js';
+import { profileR } from './real-profile.js';
 const inReal = (s) => s >= REAL_ZONE[0] && s < REAL_ZONE[1];
 
 const ROW = 5;            // pas des rangées de construction (m)
@@ -420,7 +421,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
       r.Em = t.mainEdgeAt(s);
       r.cover = !!t.coverAt(s);
       r.viaduct = !!t.onViaduct(s) && r.h > 2;
-      r.seine = !!t.onBridge(s);
+      r.seine = !!t.onBridge(s); r.ob = inReal(s) && s > 17000 && this._ob(s, -3);
       r.ramps = this.ramps.at(s, r.h);
       let outer = r.Em, outerH = r.h;
       for (const o of r.ramps) { if (r.Em + o.gap + o.w >= outer) { outer = r.Em + o.gap + o.w; outerH = o.hr; } }
@@ -470,7 +471,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
 
     this.buildRoad(ctx);
     this.buildPaint(ctx);
-    if (RL) { RL.median(ctx); RL.side(ctx, 1); RL.side(ctx, -1); RL.between(ctx); }
+    if (RL) { RL.props(ctx); RL.median(ctx); RL.side(ctx, 1); RL.side(ctx, -1); RL.between(ctx); }
     else { this.buildMedian(ctx); for (const side of [1, -1]) this.buildSide(ctx, side); }
     this.buildShoulder(ctx);
     this.buildRampStructures(ctx);
@@ -554,7 +555,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
         for (const [x, k] of pts) {
           const lat = side * x;
           const p = P(r, lat, r.h);
-          ids.push(B.road.v(p[0], p[1], p[2], lat / 8, r.s / 8, r.cover ? [k * .62, k * .53, k * .42] : shade(base, k)));   // v30 : sous couverture, lumière sodium et non ciel ouvert
+          ids.push(B.road.v(p[0], p[1], p[2], lat / 8, r.s / 8, r.cover ? [k * .62, k * .53, k * .42] : r.ob ? [k * .9, k * .74, k * .58] : shade(base, k)));   // v30 : sous couverture, lumière sodium et non ciel ouvert
         }
         if (prev) for (let k = 0; k < ids.length - 1; k++) {
           if (side > 0) B.road.quad(prev[k], prev[k + 1], ids[k + 1], ids[k]);
@@ -1011,7 +1012,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
   // ---------- bretelles : séparations et murs entre chaussée et bretelle ----------
   buildRampStructures(ctx) {
     const { rows, B } = ctx;
-    const gbaC = rgb(0xd2d0c8);
+    const gbaC = rgb(0xd2d0c8), herbeV = (r) => (inReal(r.s) && r.viaduct ? B.gba : B.grass);
     for (let slot = 0; slot < 2; slot++) {
       const o = (r) => r.ramps[slot];
       const sep = (r) => { const q = o(r); return q && !q.parallel && q.g > 1.3 && q.room >= 1.3 ? q : null; };
@@ -1036,7 +1037,8 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
         shade(gbaC, 1.05), 4, 1);
       band(B.gba, rows, (r) => (talus(r) ? [r.Em + talus(r).ref + 0.55, r.h] : null), (r) => (talus(r) ? [r.Em + talus(r).ref + 0.6, r.h + 0.85] : null), gbaC, 4, 1);
       band(B.gba, rows, (r) => (talus(r) ? [r.Em + talus(r).ref + 0.6, r.h + 0.85] : null), (r) => (talus(r) ? [r.Em + talus(r).ref + 0.95, r.h + 0.85] : null), gbaC, 4, 1);
-      band(B.grass, rows, (r) => { const q = talus(r); return q ? [r.Em + q.ref + 0.95, r.h + 0.85] : null; },
+      const herbe = (r) => (inReal(r.s) && r.viaduct ? B.gba : B.grass);   // v31 : sur le viaduc, séparations en béton
+      this.segBand(rows, herbe, (r) => { const q = talus(r); return q ? [r.Em + q.ref + 0.95, r.h + 0.85] : null; },
         (r) => { const q = talus(r); return q ? [r.Em + q.gap - 0.4, q.hr] : null; }, rgb(0xffffff), 6, 6);
       // fond de l'interstice côté bas (accotement jusqu'au mur)
       band(B.road, rows,
@@ -1044,7 +1046,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
         (r) => { const q = sep(r); if (!q) return null; return q.hr >= r.h ? [r.Em + q.mid, r.h] : [r.Em + q.gap - 0.5, q.hr]; },
         rgb(0xb8b8b8), 8, 8);
       // remblai/dalle couvrant l'interstice du côté le plus haut
-      band(B.grass, rows,
+      this.segBand(rows, herbe,
         (r) => { const q = sep(r); return q && !talus(r) && Math.abs(q.hr - r.h) > 0.6 ? [q.hr > r.h ? r.Em + q.mid : r.Em + q.ref + 0.9, Math.max(q.hr, r.h)] : null; },
         (r) => { const q = sep(r); return q && Math.abs(q.hr - r.h) > 0.6 ? [q.hr > r.h ? r.Em + q.gap - 0.4 : r.Em + q.mid, Math.max(q.hr, r.h)] : null; },
         rgb(0xffffff), 6, 6);
@@ -1053,6 +1055,16 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
         (r) => { const q = sep(r); return q ? [r.Em + q.mid - SW - 0.02, r.h] : null; },
         (r) => { const q = sep(r); return q ? [r.Em + q.mid - SW - 0.02, Math.max(q.hr, r.h + 0.6)] : null; },
         rgb(0xffffff), 6, 6);
+    }
+    // v31 : là où la même bretelle change de rang ou de type de séparation (mur ↔ talus) d'une rangée à l'autre,
+    // raccord plein — sinon 5 m de jour sous le terrain
+    if (inReal(rows[0].s)) for (let i = 0; i < rows.length - 1; i++) {
+      const a = rows[i], b = rows[i + 1], ok = (q) => q && !q.parallel && q.g > 1.3 && q.room >= 1.3, tal = (r, q) => !!this.ramps.talusSep(q, r.s, r.h, r.ramps);
+      a.ramps.forEach((qa, ia) => {
+        const ib = b.ramps.findIndex((x) => x.r === qa.r), qb = b.ramps[ib]; if (!ok(qa) || !ok(qb) || (ia === ib && tal(a, qa) === tal(b, qb))) return;
+        const x0 = (r, q) => r.Em + (tal(r, q) ? q.ref + 0.55 : q.mid), f = (r, q, k) => (k ? P(r, r.Em + q.gap - 0.4, q.hr) : P(r, x0(r, q), r.h + 0.02)), m = (r, q) => P(r, x0(r, q) + 0.35, r.h + 0.85), V = herbeV(a), c = rgb(0xffffff), d = Math.max(1, qa.gap - qa.ref) / 6;
+        for (const [G2, p0, p1, p2, p3, w, col] of [[B.gba, f(a, qa, 0), f(b, qb, 0), m(b, qb), m(a, qa), 0.4, gbaC], [V, m(a, qa), m(b, qb), f(b, qb, 1), f(a, qa, 1), d, c]]) G2.quad(G2.v(...p0, 0, 0, col), G2.v(...p1, 0.8, 0, col), G2.v(...p2, 0.8, w, col), G2.v(...p3, 0, w, col));
+      });
     }
     // musoir : atténuateur de choc jaune/noir au point de divergence
     for (let i = 0; i < rows.length; i++) {
@@ -1242,6 +1254,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
     }
   }
 
+  _ob(s, m = 0) { return F28.some((f) => f.type === 'obridge' && Math.abs(f.s - s) < (f.len || 20) / 2 + m); }
   // ---------- éclairage relevé : candélabres en rive (crosse simple ou en Y), en Y sur le TPC au sud ----------
   buildLighting(ctx) {
     const { s0, len } = ctx;
@@ -1252,7 +1265,9 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
         if (d < s0 || t.coverAt(d) || t.coverAt(d + 6) || t.coverAt(d - 6)) continue;
         t.pointAt(d, p);
         const r = { x: p.x, z: p.z, rx: p.rx, rz: p.rz, tx: p.tx, tz: p.tz, h: p.y, s: d };
+        if (inReal(d) && this._ob(d, 4)) continue;   // v31 : pas de candélabre à travers un pont
         const style = this.survey.lampStyle(d);
+        if (side > 0 && inReal(d) && profileR(d).casq) continue;   // trottoir en encorbellement
         if (style === 'medY') {
           if (side < 0) continue;
           this.lampPost(ctx, r, 0, p.y + 0.82, [1, -1], 11.5);
@@ -1849,6 +1864,11 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
           boxAt(B.metal, this.rowAt(f.s + 0.1), pl.lat, rv.H + pl.bottom + pl.h + 0.08, pl.w, 0.85, 0.3, rgb(0x1c1e20));
           break;
         }
+        case 'board': {   // v31 : panneau de rive sur mâts, sans caisson
+          const st = bpStack(T, f.lines, 0), k = Math.min(0.8, 3 / st.w);
+          this.riveSign(ctx, f.s, rv, st.tex, st.w * k, st.h * k, 1.9);
+          break;
+        }
         case 'danger': {
           this.riveSign(ctx, f.s, rv, dangerTexture(T, 'x'), 1.0, 1.0, 2.0);
           break;
@@ -1883,7 +1903,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
         }
         case 'obridge': {
           // v28 : pont de porte franchissant les deux sens (tablier béton, garde-corps, culées, pile sur le TPC)
-          const Lw = t.mainEdgeAt(f.s), Rw = Eo;
+          const Lw = t.mainEdgeAt(f.s), Rw = inReal(f.s) ? Math.max(Eo, ...[-0.5, -0.25, 0.25, 0.5].map((k) => { const q = f.s + k * (f.len || 20); return this.ramps.outerEdge(q, t.elevationAt(q)); })) : Eo;   // v31 : culée hors gabarit sur toute la longueur
           const yd = Math.max(r.h + 5.7, 0.35), len = f.len || 20;
           const span = Rw + Lw + 26, cx = (Rw - Lw) / 2;
           const TH = f.slim ? 0.6 : 1.15;
@@ -1910,12 +1930,13 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
           for (const lat of [-(Lw + 2.4), Rw + 2.4]) if (yd - r.h > 1) boxAt(B.gba, r, lat, r.h, 2.2, yd - r.h, len, stone, 3);
           const mh = this.medianHalf(r), y0 = r.h + (mh > 0.42 ? 0.1 : 0.82);
           if (f.piers === 'round') { for (let e = -len / 2 + 2; e <= len / 2 - 2; e += 4) boxAt(B.gba, this.rowAt(f.s + e), 0, y0, 0.5, yd - y0, 0.5, conc); }
+          else if (len > 22 && inReal(f.s)) { for (let e = -len / 2 + 3; e <= len / 2 - 3; e += 7.5) boxAt(B.mat.beton, this.rowAt(f.s + e), 0, y0, Math.max(0.5, 2 * mh - 0.35), yd - y0, 4.2, conc, 6); }   // v31 : voiles percés (relevé)
           else boxAt(B.gba, r, 0, y0, Math.max(0.45, 2 * mh - 0.15), yd - y0, len - 4, conc, 3);
           break;
         }
         case 'bridgeSign': {
           // panneaux fixés sur la tête du pont de la porte (cf. « A13 ROUEN | Pte d'AUTEUIL | D910 100 m BOULOGNE »)
-          const yb = r.h + CEIL - 0.55;
+          const yb = f.top ? Math.max(r.h + 5.7, 0.35) + 0.1 : r.h + CEIL - 0.55;   // top : plaques posées sur le tablier d'un pont de porte
           const panels = this.layoutCols(f.cols, t.lanesAt(f.s), rampW);
           const maxH = panels.reduce((m, q) => Math.max(m, q.h), 0);
           for (const q of panels) {

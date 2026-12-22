@@ -1,7 +1,7 @@
 """v30 — textures « réalistes » du tronçon Porte d'Orléans → Porte Dauphine.
 Tout est synthétisé ici (aucune image Street View ni photo tierce) d'après les parements observés sur place :
 albédo 512² par couche, masque de vitrage 512², normales + rugosité 256². Façades : TOUJOURS 4 travées × 4 niveaux.
-Usage : python3 tools/real/textures.py [planche.jpg]   → assets/real/{a0..a3,g0,n0}.webp + js/real-layers.js
+Usage : python3 tools/real/textures.py [planche.jpg]   → assets/real/{a0..a4,g0,n0}.webp + js/real-layers.js
 """
 import cv2, numpy as np, os, sys, json
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -392,6 +392,62 @@ def tag(t, seed, n=6, big=1.0, cols=(0xe8e6e2, 0x1b1b1d, 0x2b4fa0, 0xb8352c, 0x2
         t.tint(int(cols[r.randint(len(cols))]), ov.astype(np.float32) / 255 * r.uniform(.6, .92))
     return t
 @layer
+def f_tribunal():       # tour de verre très claire, nez de dalle blancs, lames verticales fines (Porte de Clichy)
+    t = curtainwall(0xa9c0cc, 0xf1f4f5, 801, 3, 0xe3eaee, .2, 3, 9, .16, mid=False, hrough=.35)
+    for j in range(4):
+        for k in range(3): t.rect(0, j * C + 4 + k * 15, N, j * C + 9 + k * 15, 0xf4f6f7, h=2, rough=.4, glass=0)
+    return t
+@layer
+def f_alterne():        # panneaux blancs verticaux décalés d'un étage à l'autre sur verre
+    t = curtainwall(0x4b6573, 0xcfd6d9, 811, 2, None, mw=4, trans=8, var=.35); r = np.random.RandomState(812)
+    for j in range(4):
+        t.rect(0, j * C, N, j * C + 20, 0xe4e7e8, h=1.5, rough=.5, glass=0)
+        for i in range(12):
+            if r.rand() < .52: x = i * N / 12 + r.randint(0, 24); t.rect(x, j * C + 20, x + r.choice([26, 38, 50]), j * C + C, 0xe9ebea, h=1.6, rough=.5, glass=0, k=r.uniform(.9, 1.04))
+    return wear(t, 813, .08)
+@layer
+def f_vitreMiroir():    # façade miroir bleu vif (Porte de Champerret)
+    t = curtainwall(0x3f78b4, 0x1c3350, 821, 3, None, mw=5, trans=6, var=.55, mid=True); return t
+@layer
+def f_tourRouge():      # tours de la rue de Courcelles : panneaux de gravillon brun, pignons blancs, balcons rouges
+    t = concrete(0x8c7365, 831, .1, .15)
+    for i, j, x, y, s in cells():
+        if i == 0:
+            t.rect(x, y, x + C, y + C, 0xd9d2c6, h=.4)
+            t.rect(x + 14, y + 26, x + C - 14, y + C, 0x4a3a36, h=-4); window(t, x + 48, y + 46, x + 208, y + 190, s, 0xe6e2da, 6, 3, reveal=0); t.shade(x + 14, y + 26, x + C - 14, y + 84, .45, 1); t.rect(x + 6, y + C - 92, x + C - 6, y + C - 6, 0xb8392b, h=2.4, rough=.6)
+        else: window(t, x + 58, y + 64, x + 198, y + 190, s, 0xeae6dd, 7, 2, sill=0xc9beb0)
+    for j in range(4): t.rect(0, j * C, N, j * C + 9, 0xcabfb2, h=1, glass=0)
+    return wear(t, 832, .18)
+@layer
+def f_fentesBlanches(): # béton blanc, fentes verticales étroites et profondes sur toute la hauteur d'étage
+    t = concrete(0xe9e8e4, 841, .05, .14, .0, .7); r = np.random.RandomState(842)
+    for i, j, x, y, s in cells():
+        for k, o in enumerate((26, 150)):
+            w = r.choice([44, 58, 72]); t.rect(x + o - 6, y + 30, x + o + w + 6, y + C - 22, 0xa9a7a1, h=-2); glassfill(t, x + o, y + 34, x + o + w, y + C - 24, s + k * 40, 0x27323b, .25); t.shade(x + o - 6, y + 30, x + o + w + 6, y + 62, .55, 1)
+    for j in range(4): t.rect(0, j * C, N, j * C + 5, 0xb5b3ad, h=-1, glass=0)
+    return wear(t, 843, .14)
+@layer
+def f_cadresBlancs():   # grands cadres blancs saillants, vitrages sombres légèrement inclinés
+    t = Tex(0xe6e8e8, .5)
+    for i, j, x, y, s in cells():
+        for o in (0, C // 2):
+            x0 = x + o; glassfill(t, x0 + 20, y + 28, x0 + C // 2 - 8, y + C - 16, s + o, 0x344653, .3); t.shade(x0 + 20, y + 28, x0 + C // 2 - 8, y + C - 16, .8, 1.15); t.rect(x0 + 20, y + 168, x0 + C // 2 - 8, y + 173, 0x8f979b, h=-1, glass=0); t.rect(x0 + 9, y + 20, x0 + 20, y + C - 8, 0x9ea4a6, h=-.6, glass=0)
+    return wear(t, 852, .08)
+@layer
+def f_briqueBureau():   # bureaux en brique brun-rouge, petites fenêtres carrées régulières
+    t = brick(0x8f5746, 861, 48, 128, .28, 0x9a7d70, 0x7d4a3c)
+    for i, j, x, y, s in cells(): window(t, x + 70, y + 72, x + 186, y + 182, s, 0xd9dbda, 7, 2, base=0x2d3f4c, sill=0xa77666)
+    for j in range(4): t.rect(0, j * C + 6, N, j * C + 12, 0x6d3f33, h=.6, glass=0)
+    return wear(t, 862, .1)
+@layer
+def f_barreTerracotta():# barre de logements gris clair, trumeaux terre cuite, loggias
+    t = concrete(0xc7c4bc, 871, .1, .2)
+    for i, j, x, y, s in cells():
+        if i % 2 == 0: t.rect(x, y, x + 96, y + C, 0xb4583c, h=1.5, rough=.8); t.rect(x + 104, y + 24, x + C, y + C - 6, 0x514b46, h=-4); window(t, x + 118, y + 44, x + C - 12, y + 186, s, 0xe4e1da, 6, 2, reveal=0); t.shade(x + 104, y + 24, x + C, y + 80, .45, 1); t.rect(x + 100, y + C - 78, x + C, y + C - 6, 0xd4d1c9, h=1.5)
+        else: window(t, x + 40, y + 66, x + 216, y + 178, s, 0xe4e1da, 6, 3, sill=0xb9b5ad)
+    for j in range(4): t.rect(0, j * C, N, j * C + 8, 0xa9a59c, h=1, glass=0)
+    return wear(t, 872, .22)
+@layer
 def w_pierre():         # murs de pierre à bossage (Versailles, Plaine) : assises irrégulières gris-beige
     return stonewall(0xc6b89c, [3, 2, 3, 2.4, 3, 2, 3.2, 2.4, 3, 2], 401, 110, 260, 4, .26, .8, 0x7d7362, 0xd4c7aa, .25, .2)
 @layer
@@ -455,6 +511,17 @@ def w_carres():         # parapet à petites ouvertures carrées
 @layer
 def w_tague():          # mur blanchi couvert de tags (Vanves)
     return tag(stonewall(0xbdb6a8, 14, 521, 70, 150, 4, .22, .7, 0x7a7265, dirt=.25), 5, 9, 1.5)
+@layer
+def w_acoustique():     # écrans antibruit de Saint-Ouen : panneaux absorbants ocre dans des cadres béton beige, poteaux métalliques (4 panneaux)
+    t = concrete(0xcdb992, 881, .12, .2); y, x = np.mgrid[0:N, 0:N]; r = np.random.RandomState(882)
+    for i in range(4):
+        x0, x1 = i * C + 26, i * C + C - 26; c = [0x97795a, 0x8f7152, 0xa2835f, 0x876a4e][i]
+        t.rect(x0 - 5, 78, x1 + 5, N - 66, 0x9d8a66, h=-1.4); t.rect(x0, 84, x1, N - 72, c, h=-2.2, rough=.97)
+        m = np.zeros((N, N), np.float32); m[84:N - 72, x0:x1] = 1; t.mul(1 - m * (((x % 9 < 4) & (y % 9 < 4)).astype(np.float32) * .3))
+        d = np.clip(fbm(5, 884 + i, 5) * 2.2 - 1.0, 0, 1) * m * np.clip(np.linspace(.1, 1.5, N)[:, None], 0, 1); t.tint(0x3f3226, d * .75)
+        if i == 2: rr = np.hypot((x - (x0 + x1) / 2) * 5.0, y - N * .48); t.tint(0x4d8c86, ((rr < 330) * m) * .34)
+        t.rect(i * C, 0, i * C + 9, N, 0x6f7d86, h=3, rough=.5); t.rect(i * C + 13, 0, i * C + 18, N, 0x55616a, h=2, rough=.5)
+    t.rect(0, 0, N, 26, 0xd9c8a4, h=2); t.ns = 1.2; return t
 @layer
 def w_dba():            # séparateurs et murets : béton brun-gris rugueux, tête claire, pied noirci
     t = concrete(0xb3a996, 531, .1, .34, .2); t.ns = .7; t.h += fbm(70, 3, 3) * .9; t.tint(0x4d463c, np.linspace(0, 1, N)[:, None] ** 3 * .45 * np.ones((N, N))); t.tint(0x6e6c4e, np.clip(fbm(9, 66, 5) * 2 - 1.15, 0, 1) * .22)
@@ -521,17 +588,17 @@ def normal(t):
     n = np.stack([-gx, gy, np.ones_like(gx)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); return n
 
 if __name__ == '__main__':
-    out = os.path.join(ROOT, 'assets', 'real'); os.makedirs(out, exist_ok=True); names = list(L); assert len(names) <= 64, len(names)
-    A = [np.zeros((2048, 2048, 3), np.uint8) for _ in range(4)]; G = np.zeros((2048, 4096), np.uint8); G = np.zeros((4096, 4096), np.uint8); NR = np.zeros((2048, 2048, 3), np.uint8); avg = {}
+    out = os.path.join(ROOT, 'assets', 'real'); os.makedirs(out, exist_ok=True); names = list(L); assert len(names) <= 80, len(names)
+    A = [np.zeros((2048, 2048, 3), np.uint8) for _ in range(5)]; NL = (len(names) + 7) // 8; G = np.zeros((NL * 512, 4096), np.uint8); NR = np.zeros((NL * 256, 2048, 3), np.uint8); avg = {}
     for i, n in enumerate(names):
         t = L[n](); a = np.clip(cv2.resize(np.clip(t.a, 0, 1), (512, 512), interpolation=cv2.INTER_AREA), 0, 1); g = cv2.resize(t.g, (512, 512), interpolation=cv2.INTER_AREA); r = cv2.resize(t.r, (256, 256), interpolation=cv2.INTER_AREA)
         nn = normal(t); s, k = divmod(i, 16); y, x = divmod(k, 4); A[s][y * 512:y * 512 + 512, x * 512:x * 512 + 512] = (a * 255 + .5).astype(np.uint8)
         y, x = divmod(i, 8); G[y * 512:y * 512 + 512, x * 512:x * 512 + 512] = (np.clip(g, 0, 1) * 255).astype(np.uint8); NR[y * 256:y * 256 + 256, x * 256:x * 256 + 256] = np.dstack([(nn[..., 0] * .5 + .5) * 255, (nn[..., 1] * .5 + .5) * 255, np.clip(r, 0, 1) * 255]).astype(np.uint8)
         avg[n] = [round(float(v), 3) for v in a.mean((0, 1))]
     used = (len(names) + 15) // 16
-    for s in range(used): cv2.imwrite(f'{out}/a{s}.webp', cv2.cvtColor(A[s], cv2.COLOR_RGB2BGR), [cv2.IMWRITE_WEBP_QUALITY, 84])
+    for s in range(used): cv2.imwrite(f'{out}/a{s}.webp', cv2.cvtColor(A[s][:((min(16, len(names) - s * 16) + 3) // 4) * 512], cv2.COLOR_RGB2BGR), [cv2.IMWRITE_WEBP_QUALITY, 84])
     # masque de vitrage : seules les façades en ont — moitié de résolution suffisante
-    cv2.imwrite(f'{out}/g0.webp', cv2.resize(G, (2048, 2048), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 80]); cv2.imwrite(f'{out}/n0.webp', cv2.cvtColor(NR, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_WEBP_QUALITY, 88])
+    cv2.imwrite(f'{out}/g0.webp', cv2.resize(G, (2048, NL * 256), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 80]); cv2.imwrite(f'{out}/n0.webp', cv2.cvtColor(NR, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_WEBP_QUALITY, 88])
     open(os.path.join(ROOT, 'js', 'real-layers.js'), 'w').write('// généré par tools/real/textures.py\nexport const LAYERS = ' + json.dumps(names) + ';\nexport const LID = Object.fromEntries(LAYERS.map((n, i) => [n, i]));\n')
     print(len(names), 'couches'); [print(f, os.path.getsize(f'{out}/{f}') // 1024, 'Ko') for f in sorted(os.listdir(out))]
     if len(sys.argv) > 1:

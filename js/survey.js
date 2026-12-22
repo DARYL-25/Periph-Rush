@@ -172,9 +172,8 @@ const COVERS = [
 
 // repères ponctuels relevés
 export const SPOTS = [
-  { off: 2470, kind: 'train' },                                   // rame sur le pont-rail de Clichy
-  { off: 2390, kind: 'led', side: 1 }, { off: 2420, kind: 'led', side: 1 },
-  { off: 2950, kind: 'billboard', side: -1, ad: 1 },
+  { off: 2518, kind: 'train' },                                   // rame sur le pont-rail de Clichy
+  { off: 2442, kind: 'led', side: 1 }, { off: 2456, kind: 'led', side: 1 },
   { off: 3470, kind: 'concreteGantry' },
   { off: 6060, kind: 'footbridge' },
   { off: 7700, kind: 'fuel', side: 1 },
@@ -183,8 +182,6 @@ export const SPOTS = [
   { off: 14380, kind: 'radarMed' },
   { off: 16850, kind: 'billboard', side: 1, ad: 0 },
   { off: 23570, kind: 'billboard', side: 1, ad: 4 },
-  { off: 34650, kind: 'mast', side: 1 }, { off: 34700, kind: 'mast', side: -1 },
-  { off: 34700, kind: 'flyover', h: 8, skew: 0.5 }, { off: 34780, kind: 'flyover', h: 8, skew: -0.4 },
 ];
 
 export class Survey {

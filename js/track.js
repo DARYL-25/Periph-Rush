@@ -117,6 +117,8 @@ export class Track {
       return { s0: s * k, s1: (i + 1 < RING_RUNS.length ? nx[0] : rawLen) * k, lanes, tunnel: !!tunnel, bridge: !!bridge, layer };
     });
     // tunnels / couvertures (fusion des morceaux contigus)
+    // v31 : le pont-rail de Clichy enjambe le périphérique au niveau du sol — ce n'est pas une couverture
+    for (const r of this.runs) if (r.tunnel && r.s0 > 20400 && r.s0 < 20480) { r.tunnel = false; r.layer = 0; }
     this.covers = [];
     for (const r of this.runs) {
       if (!r.tunnel) continue;
@@ -215,7 +217,7 @@ export class Track {
       for (let i = 1; i < m * 2; i++) { const a = (i - 1) % m, b = i % m; h[b] = clamp(h[b], h[a] - g, h[a] + g); }
       for (let i = m * 2; i > 0; i--) { const a = i % m, b = (i - 1) % m; h[b] = clamp(h[b], h[a] - g, h[a] + g); }
     }
-    // v30 : profil en long RÉEL (RGE ALTI / BD TOPO, IGN) entre la Porte de Gentilly et la Porte Dauphine
+    // v30 : profil en long RÉEL (RGE ALTI / BD TOPO, IGN) entre la Porte de Gentilly et la Porte de Saint-Ouen
     if (!globalThis.__NO_REAL_ELEV) {
       const E = REAL_ELEV, e0 = E.s0, e1 = E.s0 + (E.h.length - 1) * E.step;
       for (let i = 0; i < m; i++) {

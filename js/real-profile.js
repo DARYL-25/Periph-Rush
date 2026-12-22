@@ -46,7 +46,21 @@ const R = [
   [16350, 16525, { wall: 'dalles', gap: .4, bed: 'terre', ivy: 1.4, su: 7, sv: 7, tun: 'lisse' }],
   [16525, 16740, { tun: 'lisse' }],
   [16740, 16880, { wall: 'dallesGris', gap: .4, bed: 'trottoir', su: 7, sv: 7 }],
-  [16880, 17300, { slope: { s: 'herbe', k: 1.6 }, foot: 2.1, fence: 1, tun: 'lisse' }],
+  [16880, 17183, { slope: { s: 'herbe', k: 1.6 }, foot: 2.1, fence: 1, tun: 'lisse' }],
+  // v31 — Porte Dauphine → Porte de Saint-Ouen (Street View juin/sept. 2026)
+  [17183, 17262, { wall: 'dalles', crown: 'bars', gap: .5, bed: 'terre', su: 7, sv: 7, bois: 1 }], [17262, 17440, { slope: { s: 'herbe', k: 1.6 }, dba: .82, bois: 1 }],
+  [17440, 17510, { wall: 'dalles', gap: .4, bed: 'trottoir', su: 7, sv: 7, bois: 1 }], [17510, 17616, { wall: 'dallesTag', gap: .4, bed: 'trottoir', su: 7, sv: 7, tun: 'lisse' }],
+  [17616, 17782, { slope: { s: 'sousbois', k: 2.3 }, dba: .8, rbar: 1, topRail: 1 }], [17782, 17839, { tun: 'lisse' }],
+  [17839, 17921, { wall: 'dalles', crown: 'bars', gap: .4, bed: 'trottoir', su: 6, sv: 6, tun: 'dallesGris' }], [17921, 18109, { wall: 'dallesGris', crown: 'bars', gap: .3, bed: 'trottoir', su: 8, sv: 8, tun: 'dallesGris' }],
+  [18109, 18328, { wall: 'dallesGris', crown: 'bars', gap: .3, bed: 'trottoir', su: 8, sv: 8, tun: 'dallesGris' }], [18328, 18438, { wall: 'dalles', crown: 'bars', gap: .5, bed: 'terre', su: 7, sv: 7 }],
+  [18438, 18561, { wall: 'dallesGris', crown: 'bars', casq: 4.2, gap: .3, bed: 'trottoir', su: 7, sv: 7, tun: 'dallesGris' }], [18561, 18772, { tun: 'dallesGris' }],
+  [18772, 18832, { wall: 'dallesGris', crown: 'bars', casq: 4, gap: .4, bed: 'trottoir', su: 7, sv: 7 }], [18832, 18945, { wall: 'dalles', crown: 'bars', gap: .5, bed: 'terre', su: 7, sv: 7 }],
+  [18945, 19000, { wall: 'tague', crown: 'bars', gap: 1.0, bed: 'terre', su: 14, sv: 5.6, tun: 'lisse' }], [19000, 19307, { tun: 'lisse' }],
+  [19307, 19465, { slope: { s: 'herbe', k: 2.0 }, dba: .9, bois: 1, tun: 'lisse' }], [19465, 19985, { tun: 'lisse' }],
+  [19985, 20060, { wall: 'dallesGris', crown: 'bars', gap: .4, bed: 'trottoir', su: 6, sv: 6, tun: 'lisse' }], [20060, 20262, { wall: 'dallesGris', crown: 'bars', gap: .3, bed: 'trottoir', su: 7, sv: 7 }],
+  [20262, 20362, { wall: 'lisse', crown: 'bars', gap: .3, bed: 'trottoir', su: 7, sv: 7 }], [20362, 20398, { dba: .85, rbar: 1, sol: 'trottoir' }],
+  [20398, 20438, { dba: .85, rbar: 1, muret: ['meuliere', 5.6, 5.2], sol: 'trottoir' }], [20438, 20534, { dba: .8, sol: 'trottoir' }], [20534, 20785, { dba: .8, rail: 'lisses', sol: 'trottoir' }],
+  [20785, 21250, { rail: 'lisses' }], [21250, 21836, { rail: 'lisses', fence: 1 }], [21836, 22792, { scr: ['acoustique', 2.7] }], [22792, 22950, { rail: 'lisses' }], [22950, 23300, { scr: ['tague', 2.7] }],
 ];
 const L = [
   [6200, 6420, { dba: .7, muret: ['pierre', .95, 2.6], sol: 'herbe' }], [6420, 6620, { dba: .7, muret: ['pierre', .7, 2.2], sol: 'herbe' }], [6620, 6860, { dba: .6, balus: 1.7, sol: 'trottoir' }],
@@ -63,9 +77,29 @@ const L = [
   [13554, 13640, { wall: 'coffre', over: .8, gap: .3 }], [13640, 13730, { slope: { s: 'herbe', k: 1.6 } }], [13730, 13880, { tun: 'lisse', wall: 'lisse' }],
   [13880, 14234, { slope: { s: 'herbe', k: 1.6 }, bois: 1 }], [14234, 14750, { wall: 'lisse', over: .9, gap: .3, tun: 'dallesGris', bois: 1 }], [14750, 15345, { wall: 'lisse', tun: 'dallesGris', bois: 1 }],
   [15345, 15580, { slope: { s: 'sousbois', k: 1.7 }, bois: 1 }], [15580, 15650, { tun: 'dallesGris', bois: 1 }], [15650, 15818, { slope: { s: 'sousbois', k: 1.7 }, bois: 1 }], [15818, 16106, { tun: 'dallesGris', bois: 1 }],
-  [16106, 16524, { slope: { s: 'sousbois', k: 1.7 }, bois: 1 }], [16524, 16742, { tun: 'lisse', bois: 1 }], [16742, 17300, { slope: { s: 'sousbois', k: 1.7 }, bois: 1, tun: 'lisse' }],
+  [16106, 16524, { slope: { s: 'sousbois', k: 1.7 }, bois: 1 }], [16524, 16742, { tun: 'lisse', bois: 1 }], [16742, 17183, { slope: { s: 'sousbois', k: 1.7 }, bois: 1, tun: 'lisse' }],
+  [17183, 17567, { slope: { s: 'sousbois', k: 2.5 }, bois: 1, tun: 'lisse' }], [17567, 17616, { tun: 'lisse' }], [17616, 17782, { slope: { s: 'herbe', k: 2.4 }, dba: .8, topRail: 1 }], [17782, 17839, { tun: 'lisse' }],
+  [17839, 17921, { wall: 'dalles', crown: 'bars', gap: .4, bed: 'trottoir', tier: ['dalles', 2.4, 4.5, 6], su: 6, sv: 6, tun: 'dallesGris' }], [17921, 18007, { tun: 'dallesGris' }],
+  [18007, 18109, { wall: 'dalles', crown: 'bars', gap: .4, bed: 'trottoir', tier: ['lisse', 1.8, 5, 7], su: 6, sv: 6, tun: 'dallesGris' }], [18109, 18328, { wall: 'dalles', crown: 'bars', gap: 1.6, bed: 'terre', su: 6, sv: 6, tun: 'dallesGris' }],
+  [18328, 18438, { wall: 'dalles', crown: 'bars', gap: .8, bed: 'terre', su: 7, sv: 7 }], [18438, 18561, { slope: { s: 'sousbois', k: 1.9 }, bois: 1, tun: 'dallesGris' }], [18561, 18772, { tun: 'dallesGris' }],
+  [18772, 18905, { slope: { s: 'sousbois', k: 1.9 }, foot: 1.5, topRail: 1, bois: 1 }], [18905, 19000, { wall: 'lisse', crown: 'bars', gap: .4, tun: 'lisse' }], [19000, 19307, { tun: 'lisse' }],
+  [19307, 19465, { slope: { s: 'terre', k: 2.1 }, bois: 1, tun: 'lisse' }], [19465, 19985, { tun: 'lisse' }], [19985, 20042, { wall: 'lisse', gap: .3, tun: 'lisse' }], [20042, 20152, { slope: { s: 'terre', k: 2.0 }, topRail: 1 }],
+  [20152, 20214, { wall: 'dalles', crown: 'bars', gap: .4 }], [20214, 20345, { slope: { s: 'herbe', k: 2.2 } }], [20345, 20438, { dba: .8, sol: 'herbe' }], [20438, 20534, { dba: .8, sol: 'trottoir' }], [20534, 20785, { dba: .8, rail: 'lisses', sol: 'trottoir' }],
+  [20785, 21160, { rail: 'lisses' }], [21160, 22005, { scr: ['acoustique', 2.6] }], [22005, 22330, { rail: 'lisses' }], [22330, 22700, { scr: ['acoustique', 2.6] }], [22700, 23300, { scr: ['crenel', 2.5] }],
 ];
 const DEF = { wall: 'lisse', tun: 'lisse' };
 const find = (L2) => (s) => { let lo = 0, hi = L2.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (s < L2[m][0]) hi = m - 1; else if (s >= L2[m][1]) lo = m + 1; else return L2[m][2]; } return DEF; };
 export const profileR = find(R), profileL = find(L);
-export const REAL_MEDIAN = [[6300, 8620], [9020, 9720], [11060, 11360], [12190, 12372], [12555, 12700], [13554, 13724], [14600, 14736], [15312, 15578], [15645, 15815], [16105, 16522], [16743, 16947]];
+export const REAL_MEDIAN = [[6300, 8620], [9020, 9720], [11060, 11360], [12190, 12372], [12555, 12700], [13554, 13724], [14600, 14736], [15312, 15578], [15645, 15815], [16105, 16522], [16743, 16947],
+  [17185, 17565], [17618, 17780], [17841, 17919], [18009, 18107], [18151, 18559], [18774, 18998], [19309, 19424], [20046, 20436], [20536, 20800]];
+// v31 — objets isolés relevés : mâts de grande hauteur, grues, voiles dans le TPC, caténaires, mâts de stade, rampes de l'échangeur Maillot, structures métalliques
+export const REAL_PROPS = [
+  { k: 'hmast', s: 17738, la: 16 }, { k: 'hmast', s: 17890, la: -34, h: 26 }, { k: 'hmast', s: 18236, la: -31, h: 26 }, { k: 'hmast', s: 17560, la: 40 },
+  { k: 'rampe', s0: 17640, s1: 17784, sd: 1, d0: 17, d1: 3.5 }, { k: 'rampe', s0: 17640, s1: 17784, sd: -1, d0: 17, d1: 3.5 },
+  { k: 'voile', s0: 19424, s1: 19466, h: 4.4 }, { k: 'voile', s0: 19985, s1: 20046, h: 5.2 },
+  { k: 'cat', s: 20446, la: 6 }, { k: 'cat', s: 20468, la: -9 }, { k: 'cat', s: 20490, la: 17 }, { k: 'cat', s: 20512, la: -20 }, { k: 'cat', s: 20450, la: 27 }, { k: 'cat', s: 20476, la: 31 },
+  { k: 'corten', s: 18938, la: -25 },
+  { k: 'cage', s0: 21016, s1: 21024, la0: 53, la1: 70, h: 29 },
+  { k: 'stade', s: 22372, la: 44 }, { k: 'stade', s: 22478, la: 27 }, { k: 'stade', s: 22372, la: 120 },
+  { k: 'grue', s: 22500, la: 108, h: 52, a: 2.6 }, { k: 'grue', s: 22668, la: -62, h: 46, a: .4 }, { k: 'grue', s: 22590, la: 66, h: 44, a: 3.6 },
+];

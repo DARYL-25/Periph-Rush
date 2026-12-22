@@ -405,7 +405,7 @@ function tribunal(T, M) {
 
 // Hôtel Hyatt Regency Paris Étoile (137 m, antenne 190 m) et Palais des Congrès
 function hyattPalais(T, M) {
-  const [hx, hz] = G(48.88056, 2.28444);
+  const [hx, hz] = G(48.88009, 2.28430);   // v31 : recalé sur la BD TOPO
   const W = frame(hx, hz, 0.45);
   // plan trilobé (trois ailes arrondies)
   const plan = [];
@@ -414,11 +414,12 @@ function hyattPalais(T, M) {
     const r = 15 + 6.5 * Math.cos(3 * a);
     plan.push(W(Math.cos(a) * r, Math.sin(a) * r));
   }
-  loft(M.hyatt, [{ y: 0, pts: plan }, { y: 131, pts: plan }], rgb(0xffffff), 16, 32, true);
+  loft(M.hyatt, [{ y: 0, pts: plan }, { y: 131, pts: plan }], [1.75, 1.66, 1.5], 16, 32, true);
   const crown = plan.map(([x, z]) => [hx + (x - hx) * 0.96, hz + (z - hz) * 0.96]);
   loft(M.dDark, [{ y: 131, pts: crown }, { y: 137, pts: crown }], rgb(0xffffff), 16, 16, true);
   capPoly(T, M.solid, crown, 137, rgb(0x6c7176));
   mast(M.solid, hx, 137, hz, 53, 1.2, 0xc8ccd0);
+  return;   // v31 : le Palais des Congrès vient de la BD TOPO (tronçon réaliste)
   // Palais des Congrès : grand volume bas, façade principale inclinée vers la place (est)
   const [px, pz] = G(48.8787, 2.2832);
   const P = frame(px, pz, 0.2);
@@ -631,7 +632,7 @@ export function buildSkyline(T, scene) {
   for (const k of keys) M[k] = new Batch();
   toursDuo(T, M);
   tourTriangle(T, M);
-  tribunal(T, M);
+  // v31 : le Tribunal de Paris vient de la BD TOPO (emprises et hauteurs réelles), cf. js/real.js
   hyattPalais(T, M);
   mercuriales(T, M);
   philharmonie(T, M);
