@@ -1906,9 +1906,10 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
           // v28 : pont de porte franchissant les deux sens (tablier béton, garde-corps, culées, pile sur le TPC)
           const Lw = t.mainEdgeAt(f.s), Rw = inReal(f.s) ? Math.max(Eo, ...[-0.5, -0.25, 0.25, 0.5].map((k) => { const q = f.s + k * (f.len || 20); return this.ramps.outerEdge(q, t.elevationAt(q)); })) : Eo;   // v31 : culée hors gabarit sur toute la longueur
           const yd = Math.max(r.h + 5.7, 0.35), len = f.len || 20;
-          const span = Rw + Lw + 26, cx = (Rw - Lw) / 2;
+          const xL = f.extL || 13, xR = f.extR || 13, span = Rw + Lw + xL + xR, cx = (Rw + xR - Lw - xL) / 2;   // v35 : rampes en estacade prolongées
+          for (let x = 24; x < xL - 4; x += 24) boxAt(B.gba, r, -(Lw + x), 0, 2.6, yd, .9, rgb(0x9a968d), 3);
           const TH = f.slim ? 0.6 : 1.15;
-          const conc = rgb(0xbdb8ad), concD = rgb(0x8f8b83), stone = rgb(0xa58f6f);
+          const conc = rgb(f.dark ? 0x6a6761 : 0xbdb8ad), concD = rgb(f.dark ? 0x45433f : 0x8f8b83), stone = rgb(0xa58f6f);
           boxAt(B.gba, r, cx, yd, span, TH, len, conc, 4);                        // tablier
           boxAt(B.gba, r, cx, yd - 0.22, span, 0.22, len - 1.2, concD, 4);          // sous-face
           for (const e of [-len / 2 + 0.18, len / 2 - 0.18]) {                      // garde-corps des deux rives du pont

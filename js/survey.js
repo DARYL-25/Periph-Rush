@@ -176,8 +176,8 @@ export const SPOTS = [
   { off: 2442, kind: 'led', side: 1 }, { off: 2456, kind: 'led', side: 1 },
   { off: 3470, kind: 'concreteGantry' },
   { off: 7800, kind: 'fuel', side: 1 },
-  { off: 13300, kind: 'flyover', h: 7.5, skew: 0.35 }, { off: 13380, kind: 'flyover', h: 13.5, skew: -0.25 }, { off: 13470, kind: 'flyover', h: 7.5, skew: 0.15 },
-  { off: 14350, kind: 'eqGantry' },
+  /* v35 : ponts relevés dans releve28.js */ { off: 13380, kind: 'flyover', h: 13.5, skew: -0.25 },
+
   { off: 14380, kind: 'radarMed' },
   { off: 16850, kind: 'billboard', side: 1, ad: 0 },
   { off: 23570, kind: 'billboard', side: 1, ad: 4 },

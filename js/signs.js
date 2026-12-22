@@ -773,7 +773,18 @@ export function deviationTexture(THREE) {
   text(c, 'E', 64, 226, 54, '#16181a', 'center', 700); return finish(THREE, cv, key);
 }
 // --- v34 : enseigne peinte sur une façade carrelée blanche (hôpital Robert-Debré) ----
-export function enseigneTexture(THREE, lines) {
+export function interFilesTexture(THREE) {   // v35 : « inter-files interdit » (panneau gris) et panonceau d'étendue orange
+  const key = 'interf'; if (texCache.has(key)) return texCache.get(key);
+  const W = 192, H = 256, cv = makeCanvas(W, H), c = cv.getContext('2d');
+  c.fillStyle = '#c9ccc9'; rrect(c, 0, 0, W, 208, 8); c.fill(); c.strokeStyle = '#2b2e31'; c.lineWidth = 4; rrect(c, 5, 5, W - 10, 198, 6); c.stroke();
+  c.fillStyle = '#24272a'; for (const x of [40, 152]) for (let k = 0; k < 4; k++) { const s = .7 + k * .14, y = 24 + k * 30; rrect(c, x - 17 * s, y, 34 * s, 20 * s, 5); c.fill(); }
+  c.strokeStyle = '#eef0ee'; c.lineWidth = 4; for (const x of [72, 120]) { c.setLineDash([12, 9]); c.beginPath(); c.moveTo(x, 16); c.lineTo(x + (x < 96 ? -10 : 10), 146); c.stroke(); } c.setLineDash([]);
+  c.fillStyle = '#c0392b'; for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(96, 40 + k * 42, 9 + k * 2, 0, 7); c.fill(); }
+  text(c, 'INTER-FILES', 96, 168, 25, '#24272a', 'center', 700); text(c, 'INTERDIT', 96, 192, 25, '#24272a', 'center', 700);
+  c.fillStyle = '#e79a2c'; rrect(c, 8, 214, W - 16, 40, 4); c.fill(); text(c, '↑ 500 m ↑', 96, 235, 30, '#1c1d1f', 'center', 700); return finish(THREE, cv, key);
+}
+export function enseigneTexture(THREE, lines, dark) {
+  if (dark) { const key = 'ensd:' + lines[0]; if (texCache.has(key)) return texCache.get(key); const cv = makeCanvas(512, 64), c = cv.getContext('2d'); c.fillStyle = '#2f3336'; c.fillRect(0, 0, 512, 64); text(c, lines[0], 256, 34, 50, '#e6e8e8', 'center', 700); return finish(THREE, cv, key); }
   const key = 'ens:' + lines.join('|'); if (texCache.has(key)) return texCache.get(key);
   const W = 512, H = 256, cv = makeCanvas(W, H), ctx = cv.getContext('2d');
   ctx.fillStyle = '#e3e5e3'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#c3c6c4'; for (let y = 0; y < H; y += 16) ctx.fillRect(0, y, W, 2);

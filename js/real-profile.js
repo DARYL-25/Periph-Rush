@@ -1,4 +1,4 @@
-// v30 — profils en travers relevés sur Street View (sept. 2026), Porte d'Orléans → Porte des Lilas.
+// v30 — profils en travers relevés sur Street View (sept. 2026), Porte d'Orléans → Porte de Montreuil.
 // dba : hauteur du muret de rive · blocs : séparateurs modulaires · gap/bed : largeur et sol entre muret et mur ·
 // wall/su/sv : parement · over : dépassement au-dessus de la ville · crown : dalle | balus | carres | lisses | bars | solide
 // tier : [couche, hauteur, recul] écran posé sur le mur · slope {s: sol, k: pente} · foot : mur de pied · fence : grillage
@@ -73,7 +73,13 @@ const R = [
   [28858, 28905, { dba: .92, sol: 'sousbois', muret: ['tole', 5.4, 1.75, 14, 5.4] }], [28905, 28922, { dba: .92, sol: 'sousbois', muret: ['ecranVerre', 5.2, 1.75, 12, 5.2] }], [28922, 29066, { dba: .92, sol: 'sousbois', muret: ['tole', 5.2, 1.75, 14, 5.2] }], [29066, 29176, { dba: .92, sol: 'sousbois', muret: ['lierre', 3.9, 1.7, 3, 3] }],
   [29176, 29300, { dba: .92, sol: 'herbe', plat: 9 }], [29300, 29340, { rail: 'lisses', col: 0x9cc4ab }], [29340, 29440, { dba: .92, sol: 'sousbois', plat: 12 }], [29440, 29600, { dba: .92, sol: 'herbe' }], [29600, 29632, { dba: .85, sol: 'herbe', muret: ['pierre', 1.25, 1.5] }],
   [29632, 29820, { slope: { s: 'herbe', k: 2.4 }, foot: 1.5, footW: 'pierre', fence: 1, tun: 'biais' }], [29820, 30173, { tun: 'biais' }], [30173, 30292, { wall: 'pierre', crown: 'dalle', gap: 1.8, bed: 'trottoir', ivy: 2.1, su: 7, sv: 7, tun: 'biais' }],
-  [30292, 30404, { slope: { s: 'herbe', k: 2.4 }, dba: .92, tun: 'biais' }], [30404, 30722, { tun: 'biais' }], [30722, 31100, { wall: 'dalles', crown: 'dalle', gap: 1.3, bed: 'terre', topF: 1, su: 9, sv: 9 }],
+  [30292, 30404, { slope: { s: 'herbe', k: 2.4 }, dba: .92, tun: 'biais' }], [30404, 30722, { tun: 'biais' }], [30722, 30905, { wall: 'dalles', crown: 'dalle', gap: 1.3, bed: 'terre', topF: 1, su: 9, sv: 9 }],
+  // v35 — Porte de Bagnolet → Porte de Montreuil (échangeur de l'A 3, talus de Charonne, couvertures de Montreuil, rue de Lagny)
+  [30905, 31090, { slope: { s: 'herbe', k: 2.5 }, dba: .92 }], [31090, 31236, { slope: { s: 'herbe', k: 2.6 }, foot: 1.4, footW: 'pierre', fence: 1 }], [31236, 31290, { wall: 'dallesGris', crown: 'dalle', gap: .8, bed: 'terre', su: 8, sv: 8 }], [31290, 31395, { slope: { s: 'herbe', k: 2.3 }, dba: .92 }],
+  [31395, 31492, { dba: .92, sol: 'herbe' }], [31492, 31600, { wall: 'lisse', crown: 'dalle', gap: 2.4, bed: 'terre', su: 8, sv: 8 }], [31600, 31722, { wall: 'lisse', crown: 'bars', gap: 4.2, bed: 'herbe', su: 8, sv: 8 }], [31722, 31880, { wall: 'dallesGris', crown: 'dalle', gap: 1.3, bed: 'terre', topF: 1, su: 9, sv: 9 }],
+  [31880, 31962, { slope: { s: 'herbe', k: 2.2 }, foot: 1.45, fence: 1 }], [31962, 32424, { slope: { s: 'sousbois', k: 2.4 }, dba: .92 }], [32424, 32608, { slope: { s: 'sousbois', k: 1.7 }, foot: 1.6, footW: 'pierre', back: ['dallesTag', 2.7], tun: 'lisse' }], [32608, 32780, { wall: 'pierre', crown: 'dalle', gap: 1.2, bed: 'trottoir', tun: 'lisse', su: 7, sv: 7 }],
+  [32780, 32852, { wall: 'pierre', crown: 'dalle', gap: 1.6, bed: 'terre', topF: 1, su: 6, sv: 6 }], [32852, 32988, { wall: 'lierre', crown: 'dalle', gap: 1.0, bed: 'terre', su: 3, sv: 3 }], [32988, 33078, { slope: { s: 'herbe', k: 2.3 }, dba: .92 }], [33078, 33226, { slope: { s: 'herbe', k: 2.2 }, dba: .92, back: ['dallesTag', 2.4] }],
+  [33226, 33260, { wall: 'tague', crown: 'dalle', gap: 1.0, bed: 'terre', su: 9, sv: 5.6 }], [33260, 33500, { slope: { s: 'sousbois', k: 2.0 }, dba: .92, tun: 'pierre' }],
 ];
 const L = [
   [6200, 6420, { dba: .7, muret: ['pierre', .95, 2.6], sol: 'herbe' }], [6420, 6620, { dba: .7, muret: ['pierre', .7, 2.2], sol: 'herbe' }], [6620, 6860, { dba: .6, balus: 1.7, sol: 'trottoir' }],
@@ -106,14 +112,18 @@ const L = [
   [27850, 28085, { rail: 'lisses', col: 0xb9c08d, sol2: 'rue' }], [28085, 28332, { rail: 'lisses', col: 0x6c9276 }], [28332, 28476, { scr: ['ecranVerre', 2.9] }], [28476, 28858, { scr: ['pannTag', 2.7] }], [28858, 29300, { dba: .9, sol: 'terre', muret: ['pannTag', 3.0, 1.9, 12, 3.0] }], [29300, 29340, { scr: ['pannTag', 2.6] }], [29340, 29484, { dba: .9, sol: 'terre', muret: ['pannTag', 3.0, 1.9, 12, 3.0] }],
   [29484, 29560, { dba: .85, sol: 'terre', muret: ['lamesBrunes', 3.6, 1.8, 10, 3.6] }], [29560, 29632, { dba: .85, sol: 'sousbois', muret: ['pierre', 1.3, 1.5], muret2: ['lamesBrunes', 4.6, 7.5, 11, 4.6] }],
   [29632, 29752, { wall: 'pierre', wh: 1.7, gap: 1.0, bed: 'terre', tier: ['lamesBrunes', 4.4, 5.5, 11], sol: 'sousbois', tun: 'biais' }], [29752, 29820, { wall: 'biais', crown: 'dalle', gap: 2.6, bed: 'sousbois', tun: 'biais' }], [29820, 30173, { tun: 'biais' }],
-  [30173, 30290, { slope: { s: 'sousbois', k: 1.7 }, dba: .85, tun: 'biais' }], [30290, 30404, { wall: 'pannTag', crown: 'bars', gap: 3.6, bed: 'terre', su: 12, sv: 4.4, tun: 'biais' }], [30404, 30722, { tun: 'biais' }], [30722, 31100, { slope: { s: 'herbe', k: 2.6 }, foot: 1.7, topRail: 1, tun: 'biais' }],
+  [30173, 30290, { slope: { s: 'sousbois', k: 1.7 }, dba: .85, tun: 'biais' }], [30290, 30404, { wall: 'pannTag', crown: 'bars', gap: 3.6, bed: 'terre', su: 12, sv: 4.4, tun: 'biais' }], [30404, 30722, { tun: 'biais' }], [30722, 30905, { slope: { s: 'herbe', k: 2.6 }, foot: 1.7, topRail: 1, tun: 'biais' }],
+  // v35
+  [30905, 31138, { slope: { s: 'herbe', k: 2.7 }, dba: .88 }], [31138, 31240, { wall: 'tague', crown: 'bars', gap: 1.8, bed: 'trottoir', su: 9, sv: 5 }], [31240, 31300, { wall: 'lisse', crown: 'dalle', gap: 1.2, bed: 'trottoir' }], [31300, 31395, { slope: { s: 'terre', k: 2.4 }, dba: .85 }], [31395, 31500, { dba: .85, sol: 'terre' }],
+  [31500, 31640, { slope: { s: 'terre', k: 2.0 }, dba: .85 }], [31640, 31800, { slope: { s: 'sousbois', k: 2.6 }, dba: .85 }], [31800, 32150, { slope: { s: 'herbe', k: 2.8 }, dba: .85 }], [32150, 32292, { wall: 'tague', crown: 'bars', gap: 3.4, bed: 'terre', su: 9, sv: 3.6 }], [32292, 32560, { slope: { s: 'herbe', k: 3.0 }, dba: .85 }],
+  [32560, 32780, { wall: 'lisse', crown: 'dalle', gap: 1.4, bed: 'terre', tun: 'lisse' }], [32780, 32960, { slope: { s: 'herbe', k: 2.4 }, dba: .88 }], [32960, 33226, { slope: { s: 'herbe', k: 2.2 }, dba: .88, back: ['tague', 1.7] }], [33226, 33260, { wall: 'tague', crown: 'dalle', gap: 1.0, bed: 'terre', su: 9, sv: 5.6 }], [33260, 33500, { slope: { s: 'herbe', k: 2.2 }, dba: .88, tun: 'pierre' }],
 ];
 const DEF = { wall: 'lisse', tun: 'lisse' };
 const find = (L2) => (s) => { let lo = 0, hi = L2.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (s < L2[m][0]) hi = m - 1; else if (s >= L2[m][1]) lo = m + 1; else return L2[m][2]; } return DEF; };
 export const profileR = find(R), profileL = find(L);
 export const REAL_MEDIAN = [[6300, 8620], [9020, 9720], [11060, 11360], [12190, 12372], [12555, 12700], [13554, 13724], [14600, 14736], [15312, 15578], [15645, 15815], [16105, 16522], [16743, 16947],
   [17185, 17565], [17618, 17780], [17841, 17919], [18009, 18107], [18151, 18559], [18774, 18998], [19309, 19424], [20046, 20436], [20536, 20800],
-  [23060, 23345], [24440, 24752], [25020, 25494], [25622, 25960], [26330, 26470], [28340, 28745], [29485, 29735]];
+  [23060, 23345], [24440, 24752], [25020, 25494], [25622, 25960], [26330, 26470], [28340, 28745], [29485, 29735], [30995, 31240], [32660, 32860]];
 // v31 — objets isolés relevés : mâts de grande hauteur, grues, voiles dans le TPC, caténaires, mâts de stade, rampes de l'échangeur Maillot, structures métalliques
 export const REAL_PROPS = [
   { k: 'hmast', s: 17738, la: 16 }, { k: 'hmast', s: 17890, la: -34, h: 26 }, { k: 'hmast', s: 18236, la: -31, h: 26 }, { k: 'hmast', s: 17560, la: 40 },
@@ -143,5 +153,9 @@ export const REAL_PROPS = [
   { k: 'enseigne', s: 29368, p: [4574.4, -2448.2, 4568.7, -2453.9], sg: 1, y: 19.4, wd: 7.4, l: ['HÔPITAL', 'ROBERT-DEBRÉ'] },
   { k: 'grue', s: 29478, la: 52, h: 58, a: 3.4 }, { k: 'grue', s: 29520, la: 96, h: 46, a: 1.1 },
   { k: 'hmast', s: 27990, la: -30, h: 24 }, { k: 'hmast', s: 28130, la: -34, h: 24 },
+  // v35 — Bagnolet : Mercuriales, panneau du centre commercial, portiques de contrôle, déviations
+  { k: 'enseigne', s: 31157, p: [5484.6, -985.1, 5465.6, -983.1], sg: -1, y: 116.5, wd: 15, l: ['LES MERCURIALES'], dark: 1 }, { k: 'plaque', s: 31400, p: [5419.5, -770, 5418.6, -731], y0: 9, y1: 17.5, v: 'blanc', su: 60, sv: 60, e: .5, t: [.16, .5, .27] },
+  { k: 'affiche', s: 31204 }, { k: 'affiche', s: 31214 }, { k: 'lapi', s: 32302, sd: -1 }, { k: 'lapi', s: 32342, sd: 1 }, { k: 'devi', s: 32384, v: 'if' }, { k: 'devi', s: 32590 }, { k: 'devi', s: 32590, m: 1 }, { k: 'devi', s: 33062 }, { k: 'devi', s: 33062, m: 1 },
+  { k: 'grue', s: 31700, la: 108, h: 58, a: 2.2 }, { k: 'grue', s: 31770, la: 92, h: 52, a: 5.2 }, { k: 'grue', s: 31842, la: 128, h: 50, a: .6 }, { k: 'grue', s: 32090, la: -76, h: 50, a: 2.9 }, { k: 'grue', s: 32520, la: -150, h: 48, a: 1.1 }, { k: 'grue', s: 32545, la: -128, h: 44, a: 4.2 }, { k: 'hmast', s: 31470, la: 34, h: 24 }, { k: 'hmast', s: 31402, la: -33, h: 24 },
   { k: 'grue', s: 22500, la: 108, h: 52, a: 2.6 }, { k: 'grue', s: 22668, la: -62, h: 46, a: .4 }, { k: 'grue', s: 22590, la: 66, h: 44, a: 3.6 },
 ];

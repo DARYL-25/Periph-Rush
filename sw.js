@@ -4,7 +4,7 @@
 // Les requêtes matchent en ignoreSearch (les ?v=N de index.html).
 // ============================================================
 
-const CACHE = 'periph-v34';
+const CACHE = 'periph-v35';
 const ASSETS = [
   '.',
   'index.html',

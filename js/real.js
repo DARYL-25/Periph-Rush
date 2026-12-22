@@ -1,6 +1,6 @@
 // ============================================================
-// Périph' Rush — v30 : moteur de décor RÉALISTE du tronçon Porte d'Orléans → Porte des Lilas
-//  • matériau PBR unique à tableau de textures (93 couches : façades, parements, sols) avec normales,
+// Périph' Rush — v30 : moteur de décor RÉALISTE du tronçon Porte d'Orléans → Porte de Montreuil
+//  • matériau PBR unique à tableau de textures (96 couches : façades, parements, sols) avec normales,
 //    rugosité et vitrages qui reflètent le ciel ; fenêtres allumées la nuit
 //  • ~1 000 bâtiments réels (emprises + hauteurs IGN) : façade attribuée une par une au premier rang
 //  • ~11 800 arbres (positions/essences Ville de Paris + alignements relevés), feuillage photographique
@@ -14,7 +14,7 @@ import { profileR, profileL, REAL_PROPS } from './real-profile.js';
 import { rgb, shade, P, band, boxAt, cylinder } from './geo.js';
 import { CFG } from './config.js';
 import { rng, clamp, smoothstep } from './utils.js';
-import { enseigneTexture, deviationTexture } from './signs.js';
+import { enseigneTexture, deviationTexture, interFilesTexture } from './signs.js';
 
 const img = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error(src)); i.src = src; });
 const pixels = (im, w = im.width, h = im.height) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); const d = g.getImageData(0, 0, w, h); c.width = c.height = 1; return d.data; };
@@ -344,14 +344,24 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
         continue;
       }
       if (o.k === 'devi') { // panneau de déviation « E » fixé aux mâts des portiques
-        if (!inn(o)) continue; const r = w.rowAt(o.s), la = o.m ? .1 : w.ramps.outerEdge(o.s, r.h) + 1.15; w.addSign(ctx, o.s - .45, la, r.h + 3.1, deviationTexture(this.T), .95, 1.9); continue;
+        if (!inn(o)) continue; const r = w.rowAt(o.s), la = o.m ? .1 : w.ramps.outerEdge(o.s, r.h) + 1.15; if (o.v === 'if') { boxAt(B.metal, r, la + .5, r.h, .12, 3.6, .12, rgb(0x8f9a90)); w.addSign(ctx, o.s - .2, la + .5, r.h + 3.3, interFilesTexture(this.T), 1.5, 2); } else w.addSign(ctx, o.s - .45, la, r.h + 3.1, deviationTexture(this.T), .95, 1.9); continue;
+      }
+      if (o.k === 'lapi') { // portique de contrôle : poutre treillis claire, caissons et caméras au-dessus de chaque file
+        if (!inn(o)) continue; const r = w.rowAt(o.s), sd = o.sd, E = sd > 0 ? w.ramps.outerEdge(o.s, r.h) : t.mainEdgeAt(o.s), a = -.2, b = E + 1.5, W = b - a, c = rgb(0xcfd3d4), m = (a + b) / 2, y = r.h + 5.6;
+        for (const x of [a, b]) boxAt(B.metal, r, sd * x, r.h, .42, 6.9, .42, c);
+        for (const e of [-.55, .55]) { const q = w.rowAt(o.s + e); for (const yy of [0, 1.2]) boxAt(B.metal, q, sd * m, y + yy, W, .13, .13, c); for (let x = a; x <= b; x += 1.6) boxAt(B.metal, q, sd * x, y, .09, 1.2, .09, c); boxAt(B.metal, q, sd * m, y + 2.0, W, .06, .06, c); }
+        for (let x = a + .9; x < b - .6; x += 1.6) boxAt(V.blanc, r, sd * x, y + .16, 1.3, .95, .5, (Math.round(x * 7) % 3) ? rgb(0xc3cacd) : rgb(0x7d868b));
+        for (let x = a + 1.2; x < b; x += 1.9) { boxAt(B.metal, r, sd * x, y + 1.3, .07, .75, .07, c); boxAt(B.metal, r, sd * x, y + 2.05, .34, .26, .6, rgb(0x2c3033)); } continue;
+      }
+      if (o.k === 'affiche') { // panneaux d'affichage sous le tablier de l'avenue Ibsen (visuel neutre)
+        if (!inn(o)) continue; const r = w.rowAt(o.s), la = -(t.mainEdgeAt(o.s) + 1.5); boxAt(B.metal, r, la - .1, r.h + .9, .2, 3.6, 7.2, rgb(0x3d4144)); boxAt(V.blanc, r, la + .04, r.h + 1.15, .1, 3.1, 6.7, rgb(0xd9b545)); boxAt(V.blanc, r, la + .1, r.h + 1.7, .06, 1.1, 4.2, rgb(0xefe6cf)); continue;
       }
       if (o.k === 'contrefort') { // contrefort béton incliné entre deux pans d'écran
         if (!inn(o)) continue; const r = w.rowAt(o.s), e = w.ramps.outerEdge(o.s, r.h); for (const [y0, y1, d] of [[0, 2.2, 0], [2.2, 4.4, .22], [4.4, 6.3, .44]]) boxAt(V.lave, r, e + 1.9 + d, r.h + y0, 1.0, y1 - y0, 1.1, shade(W1, .8), 5); boxAt(B.metal, w.rowAt(o.s + .75), e + 1.55, r.h + .3, .22, 5.6, .22, rgb(0x5a4334)); continue;
       }
       if (o.k === 'enseigne') { // lettrage sur une façade (coordonnées monde)
         if (!inn(o)) continue; const [x0, z0, x1, z1] = o.p, l = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / l * o.sg, nz = (x1 - x0) / l * o.sg, q = {}; t.pointAt(o.s, q); const mx = (x0 + x1) / 2 + nx * .12 - q.x, mz = (z0 + z1) / 2 + nz * .12 - q.z, fx = -q.tx, fz = -q.tz;
-        const la = mx * q.rx + mz * q.rz, ds = mx * q.tx + mz * q.tz; t.pointAt(o.s + ds, q); w.addSign(ctx, o.s + ds, la, o.y, enseigneTexture(this.T, o.l), o.wd, o.wd / 2, false, Math.atan2(nx * fz - nz * fx, nx * fx + nz * fz)); continue;
+        const la = mx * q.rx + mz * q.rz, ds = mx * q.tx + mz * q.tz; t.pointAt(o.s + ds, q); w.addSign(ctx, o.s + ds, la, o.y, enseigneTexture(this.T, o.l, o.dark), o.wd, o.dark ? o.wd / 8 : o.wd / 2, false, Math.atan2(nx * fz - nz * fx, nx * fx + nz * fz)); continue;
       }
       if (o.k === 'plaque') { // élément de façade rapporté (coordonnées monde), légèrement en saillie
         const [x0, z0, x1, z1] = o.p, l = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / l * o.e, nz = (x1 - x0) / l * o.e, v = V[o.v], c = o.t || W1, q = (x, y, z, u, n) => v.v(x + nx, y, z + nz, u, n, c), f = rgb(0x9f4630);

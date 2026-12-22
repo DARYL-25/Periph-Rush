@@ -1,4 +1,4 @@
-// v30 — génère js/real-data.js : tronçon réel Porte de Gentilly/Orléans → Porte des Lilas
+// v30 — génère js/real-data.js : tronçon réel Porte de Gentilly/Orléans → Porte de Montreuil
 // Sources : IGN BD TOPO® et RGE ALTI® (Licence Ouverte Etalab 2.0), « Les arbres » Ville de Paris (ODbL).
 // L'axe OSM du jeu est l'axe de la CHAUSSÉE INTÉRIEURE ; le jeu le traite comme l'axe du TPC → tout est décalé
 // latéralement de shift(s) (≈ 6 à 9 m) pour que bâtiments, arbres et ponts tombent à leur vraie distance du bord.
@@ -6,12 +6,12 @@ import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { Track } = await import(path.join(ROOT, 'js/track.js'));
 const { Ramps } = await import(path.join(ROOT, 'js/ramps.js'));
-const S0 = 6200, S1 = 30900, M0 = S0 - 300, M1 = S1 + 200;
+const S0 = 6200, S1 = 33300, M0 = S0 - 300, M1 = S1 + 200;
 globalThis.__NO_REAL_ELEV = true;
 const t = new Track(); const ramps = new Ramps(t);
 const T = Object.fromEntries(fs.readFileSync(ROOT + '/data/real/ign_bdtopo_corridor.txt', 'utf8').split(/^##/m).map((s) => [s[0], s.split('\n').slice(1).filter(Boolean)]).filter((x) => x[1].length));
 const mk = ((a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let q = Math.imul(a ^ a >>> 15, 1 | a); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; });
-const rnd = mk(30), rnd0 = rnd, rndB = mk(31), rndC = mk(32), rndD = mk(33), rndE = mk(34);   // rndB : tronçon v31, pour ne rien changer au tirage du tronçon v30
+const rnd = mk(30), rnd0 = rnd, rndB = mk(31), rndC = mk(32), rndD = mk(33), rndE = mk(34), rndF = mk(35);   // rndB : tronçon v31, pour ne rien changer au tirage du tronçon v30
 const ax = [], p = {}; for (let s = M0 - 100; s < M1 + 100; s += 2) { t.pointAt(s, p); ax.push([s, p.x, p.z, p.rx, p.rz]); }
 function proj(x, z) { let b = 1e12, k = 0; for (let i = 0; i < ax.length; i += 5) { const d = (ax[i][1] - x) ** 2 + (ax[i][2] - z) ** 2; if (d < b) { b = d; k = i; } } for (let i = Math.max(0, k - 6); i < Math.min(ax.length, k + 7); i++) { const d = (ax[i][1] - x) ** 2 + (ax[i][2] - z) ** 2; if (d < b) { b = d; k = i; } } const a = ax[k], tx = a[4], tz = -a[3]; return [a[0] + (x - a[1]) * tx + (z - a[2]) * tz, (x - a[1]) * a[3] + (z - a[2]) * a[4]]; }
 const w2 = (s, la) => { t.pointAt(s, p); return [p.x + p.rx * la, p.z + p.rz * la]; };
@@ -44,7 +44,9 @@ let H = G.map((s, i) => { let h = zr[i] - gr[i]; const c = t.covers.find((q) => 
     // v33 : remblai, canal Saint-Denis, viaduc de la Porte de la Villette, voies de l'Est, canal de l'Ourcq (le terrain du jeu est plat : hauteurs relatives aux abords)
     [25950, .4], [26000, 1.6], [26050, 3.2], [26100, 4.5], [26200, 6.0], [26260, 6.9], [26360, 8.4], [26400, 9.5], [26450, 10.5], [26520, 11], [26700, 11], [26800, 10.2], [26900, 9.4], [27000, 8.8], [27060, 9.0], [27120, 10], [27200, 10.2], [27300, 10.4], [27420, 10.2], [27500, 9.8], [27600, 8.9], [27660, 8], [27720, 7.5], [27800, 7.2], [28000, 7.2],
     // v34 : viaduc de Pantin, remblai du boulevard d'Algérie, pont du Pré-Saint-Gervais, puis tranchées et couvertures des Lilas et des Fougères
-    [28120, 7.3], [28330, 7.2], [28520, 6.8], [28640, 6.4], [28740, 5.8], [28800, 4.8], [28870, 2.9], [28930, 1.3], [28990, .4], [29060, 0], [29130, .2], [29200, 1.6], [29260, 3.4], [29295, 4.7], [29345, 4.7], [29390, 2.9], [29440, 1.0], [29490, .1], [29580, 0], [29630, -.6], [29690, -2.4], [29750, -4.4], [29800, -6.3], [29818, -6.8], [30170, -6.8], [30205, -5.2], [30260, -4.3], [30340, -4.3], [30385, -6.0], [30406, -6.8], [30718, -6.8], [30750, -5.2], [30800, -3.7], [30850, -3.0], [30900, -3.1], [30950, -3.7], [31000, -5.2], [31100, -6.4]];
+    [28120, 7.3], [28330, 7.2], [28520, 6.8], [28640, 6.4], [28740, 5.8], [28800, 4.8], [28870, 2.9], [28930, 1.3], [28990, .4], [29060, 0], [29130, .2], [29200, 1.6], [29260, 3.4], [29295, 4.7], [29345, 4.7], [29390, 2.9], [29440, 1.0], [29490, .1], [29580, 0], [29630, -.6], [29690, -2.4], [29750, -4.4], [29800, -6.3], [29818, -6.8], [30170, -6.8], [30205, -5.2], [30260, -4.3], [30340, -4.3], [30385, -6.0], [30406, -6.8], [30718, -6.8], [30750, -5.2], [30800, -3.7], [30850, -3.0], [30900, -3.2],
+    // v35 : échangeur de Bagnolet, remonté au niveau de la ville sous les rampes de l'A 3, talus de Charonne, couvertures de Montreuil, pont de la rue de Lagny
+    [31000, -3.4], [31100, -3.0], [31190, -3.5], [31240, -4.5], [31280, -4.6], [31340, -3.2], [31400, -1.0], [31440, -.5], [31490, -.6], [31540, -1.7], [31580, -3.2], [31620, -4.2], [31700, -4.6], [31900, -4.0], [31960, -2.4], [32060, -1.7], [32160, -2.3], [32260, -3.2], [32360, -2.9], [32460, -2.5], [32540, -3.9], [32605, -6.4], [32660, -6.6], [32780, -6.6], [32850, -4.6], [32950, -2.7], [33040, -2.6], [33140, -3.7], [33225, -5.4], [33262, -5.4], [33320, -5.0], [33420, -5.6], [33500, -6.6]];
   const pl = (F, s) => { if (s < F[0][0] || s > F[F.length - 1][0]) return null; for (let i = 0; i < F.length - 1; i++) if (s <= F[i + 1][0]) return F[i][1] + (F[i + 1][1] - F[i][1]) * (s - F[i][0]) / (F[i + 1][0] - F[i][0]); };
   H = H.map((h, i) => { const s = G[i], a = pl(FIX, s) ?? pl(F2, s); return a != null ? a : s > 12345 && s < 13880 ? Math.max(-7.0, Math.min(h, -6.5)) : h; }); H = smooth(H, 3);
   for (let q = 0; q < 6; q++) { for (let i = 1; i < H.length; i++) H[i] = Math.max(H[i - 1] - .45, Math.min(H[i - 1] + .45, H[i])); for (let i = H.length - 2; i >= 0; i--) H[i] = Math.max(H[i + 1] - .45, Math.min(H[i + 1] + .45, H[i])); H = H.map((h, i) => (t.coverAt(G[i]) ? Math.min(h, -6.65) : h)); }
@@ -92,6 +94,22 @@ const ST34 = {   // v34 — Porte de Pantin → Porte des Lilas
   3780: ['briqueOrange', 2.9, 3.2, { h: 15 }], 3802: ['barreBeige', 2.9, 3.2, { h: 16 }], 3811: ['barreBeige', 2.9, 3.2, { h: 15 }], 3737: null, 3818: null, 3987: ['lamesNoires', 4, 4, { smooth: 1, h: 7.5 }], 3980: ['pignon', 4, 4], 3594: ['hbmBrique', 3, 3.1, { c: 1 }], 3598: ['hbmBrique', 3, 3.1, { c: 1 }], 3595: ['hbmBrique', 3, 3.1, { c: 1 }], 3593: ['hbmBrique', 3, 3.1, { c: 1 }], 3787: ['briqueOrange', 3, 3.1], 3789: ['briqueOrange', 3, 3.1],
 };
 Object.assign(ST, ST34);
+const ST35 = {   // v35 — Porte de Bagnolet → Porte de Montreuil
+  4091: null, 4090: null, 4094: ['losanges', 7.2, 8.4, { smooth: 1 }], 4095: ['bandes', 3.3, 3.4, { t: [.72, .74, 1.15] }], 4096: ['bardageBlanc', 6, 6], 4080: ['pignon', 4, 4], 4065: ['bandes', 3.3, 3.4, { t: [.72, .74, 1.15] }], 4078: ['briqueBureau', 3, 3.2],
+  4298: ['bandeauxBeiges', 4, 6, { smooth: 1 }], 4038: ['bandeauxBeiges', 4, 6, { smooth: 1, t: [1.1, 1.08, 1.06] }], 4289: ['bandeauxBeiges', 4, 6, { smooth: 1, t: [1.1, 1.08, 1.06] }], 4288: ['pignon', 4, 4],
+  4036: ['vitreBleue', 3.3, 3.3, { smooth: 1, t: [1.25, 1.3, 1.35] }], 4193: null, 4220: ['fentesBlanches', 2.8, 3.4, { smooth: 1, t: [1.12, 1.12, 1.12] }], 4224: ['blancPanneau', 3.4, 3.4], 4226: null, 4228: null, 4227: null, 4221: null, 4223: null, 4231: null, 4232: ['blancPanneau', 3, 3.2],
+  4184: ['blancPanneau', 2.9, 3.2], 4186: ['blancPanneau', 2.9, 3.2], 4188: ['blancPanneau', 2.9, 3.2], 4187: ['blancPanneau', 2.9, 3.2], 4195: ['blancPanneau', 2.9, 3.2], 4206: ['blancPanneau', 2.9, 3.2],
+  4030: ['grisLong', 3.6, 3.6], 4143: ['bardageBlanc', 3, 3, { smooth: 1, t: [.8, .8, .82] }], 4145: ['briqueOrange', 3, 3.2], 3997: ['tourBeige', 2.8, 3.2, { t: [1.05, 1.02, .9] }], 3996: ['tourBeige', 2.8, 3.2, { t: [1.05, 1.02, .9] }], 4148: ['tourBeige', 2.8, 3.2, { t: [1.05, 1.02, .9] }],
+  4157: ['bandes', 3.4, 3.4, { smooth: 1, t: [1.05, 1.05, 1.03] }], 4156: ['bandes', 3.4, 3.4, { smooth: 1, t: [1.05, 1.05, 1.03] }], 4155: ['bardageBrun', 3.4, 3.4, { smooth: 1, t: [2.7, 2.35, .4] }], 4115: null, 4114: null, 4118: null, 4117: ['bardageBlanc', 4, 4, { h: 8 }],
+  4124: ['rubansObliques', 4.1, 6.4, { smooth: 1 }], 4126: ['rubansObliques', 4.1, 6.4, { smooth: 1 }], 4113: ['pignon', 4, 4], 4287: ['barreBlanche', 2.9, 3.2],
+  4181: ['fentesBlanches', 3.3, 6.2, { h: 23, smooth: 1 }], 4280: ['fentesBlanches', 3.3, 6.2, { h: 23, smooth: 1 }], 4283: ['fentesBlanches', 3.3, 6.2, { h: 23, smooth: 1 }], 4256: ['blancPanneau', 3, 3.2], 4170: ['tourBeige', 2.8, 3.2],
+  4380: ['vitreClaire', 3.6, 3.4, { h: 24, smooth: 1 }], 4402: ['vitreClaire', 3.6, 3.4, { smooth: 1 }], 4379: ['vitreClaire', 3.6, 3.4, { smooth: 1, t: [.95, .98, 1] }], 4384: ['tourRouge', 2.9, 3.4], 4376: ['blancPanneau', 3.1, 3.2, { t: [1.05, 1.05, 1.03] }], 4433: ['fentesBlanches', 3.2, 6.2, { h: 22, smooth: 1 }],
+  4461: ['vitreBleue', 3.4, 3.3, { smooth: 1, t: [1.2, 1.25, 1.3] }], 4451: ['blancPanneau', 3.2, 3.2], 4459: null, 4469: ['vitreBleue', 3.4, 3.3, { smooth: 1 }], 4456: ['briqueOrange', 3.3, 3.4, { smooth: 1 }], 4427: ['bardageBrun', 5, 5, { smooth: 1, t: [1.5, 1.15, .95] }], 4414: ['bardageBrun', 5, 5, { smooth: 1, t: [1.5, 1.15, .95] }], 4421: ['bandes', 3.4, 3.4],
+  4442: ['vitreClaire', 3.5, 3.4, { smooth: 1 }], 4444: ['vitreClaire', 3.5, 3.4, { smooth: 1 }], 4418: ['bandes', 3.4, 3.4], 4413: ['bandes', 3.4, 3.4], 4407: null, 4716: ['bandes', 3.4, 3.4],
+  4657: ['bardageBrun', 5, 5, { smooth: 1, t: [2.9, 1.5, .95] }], 4684: ['bardageBrun', 5, 5, { smooth: 1, t: [2.9, 1.5, .95] }], 4701: ['vitreBleue', 3.5, 3.3, { smooth: 1, t: [1.35, 1.4, 1.35] }], 4689: ['bardageBrun', 5, 5, { smooth: 1, t: [2.9, 1.5, .95] }], 4688: ['briqueBureau', 3.4, 3.4], 4687: ['briqueBureau', 3.4, 3.4], 4690: ['briqueBureau', 3.4, 3.4],
+  4711: ['briqueBureau', 3.4, 3.4], 4647: ['tourBeige', 2.8, 3.2], 4578: ['barreBeige', 2.8, 3.2], 4713: ['barreBeige', 2.85, 3.3, { t: [1.04, 1, .9] }], 4600: ['barreBlanche', 2.85, 3.2],
+};
+Object.assign(ST, ST35);
 const SKIP = [[13086, -82, 165], [13240, -114, 120], [12260, -143, 40]];          // modélisés à part : Parc des Princes, Jean-Bouin, tour TF1
 const pick = (a, r) => a[Math.floor(r * a.length) % a.length];
 function autoStyle(b, r) {
@@ -124,9 +142,9 @@ T.B.forEach((l, id) => {
   if (s < M0 || s > M1) return; const sh = shift(s, la); t.pointAt(s, p); const dx = p.rx * sh, dz = p.rz * sh, Q = P.map((q) => [q[0] + dx, q[1] + dz]);
   let ar = 0; for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length]; ar += a[0] * b[1] - b[0] * a[1]; } const area = Math.abs(ar / 2);
   const st0 = ST[id]; let h = +h0; if (st0 && st0[3] && st0[3].h) h = st0[3].h; if (h < 2.5) { if (area < 90 || m < 22) return; h = us === 'Rés' ? 18 : 9; }
-  if ([2991, 2993, 2994].includes(id)) rndC(); if (id in ST34 && id < 3318 && s <= 28000 && (st0 === null ? +h0 >= 4 : 1)) rndD();   // tirages de la v32 conservés
+  if ([2991, 2993, 2994].includes(id)) rndC(); if (id in ST35 && id < 4103 && s <= 31100 && (st0 === null ? +h0 >= 4 : 1)) rndE(); if (id in ST34 && id < 3318 && s <= 28000 && (st0 === null ? +h0 >= 4 : 1)) rndD();   // tirages de la v32 conservés
   if (st0 === null || (h < 4 && !st0)) return;
-  addB(Q, h, id, st0 || autoStyle({ h, mm: mm.padEnd(2, '0'), us, na, area }, s > 28000 || id >= 3318 ? rndE() : s > 25900 || id >= 3001 ? rndD() : s > 23200 || id >= 2696 ? rndC() : s > 17200 || id >= 1066 ? rndB() : rnd()));
+  addB(Q, h, id, st0 || autoStyle({ h, mm: mm.padEnd(2, '0'), us, na, area }, s > 31100 || id >= 4103 ? rndF() : s > 28000 || id >= 3318 ? rndE() : s > 25900 || id >= 3001 ? rndD() : s > 23200 || id >= 2696 ? rndC() : s > 17200 || id >= 1066 ? rndB() : rnd()));
 });
 { // second immeuble à panneaux striés, absent de la BD TOPO, relevé sur place
   const q0 = [[22626, 33], [22656, 33], [22656, 60], [22626, 60]].map(([s, la]) => w2(s, la)); addB(q0, 27, -2, ['vitreSombre', 3.6, 3.2]);   // cube vitré noir de la Porte de Saint-Ouen, postérieur à la BD TOPO
@@ -195,7 +213,17 @@ VEG.push(
   [30176, 30290, 1, 24, 5, 16, [1, 0, 1], 9, 13], [30240, 30262, 1, 14, 5, 9, [2, 4], 15, 18], [30290, 30402, 1, 12, 7, 24, [0, 0, 1], 13, 18], [30290, 30402, 1, 22, 9, 24, [3, 1, 5], 3, 6], [30176, 30270, -1, 16, 5, 11, [3, 1, 5], 3, 6], [30355, 30366, -1, 16, 3, 5, [4], 11, 13],
   [30722, 31100, 1, 26, 5, 26, [6, 0, 6, 0, 1], 10, 16], [30800, 31100, -1, 14, 8, 24, [5, 1, 0], 5, 8], [30880, 30960, -1, 5, 10, 16, [4], 14, 17],
 );
-for (const [a, b, sd, dens, d0, d1, ks, h0, h1] of VEG) { const rnd = a >= 27800 ? rndE : a >= 25700 ? rndD : a >= 23000 ? rndC : a >= 17000 ? rndB : rnd0; const n = Math.round((b - a) * dens / 100); for (let i = 0; i < n; i++) { const s = a + (i + rnd()) * (b - a) / n, la = (sd > 0 ? edgeR(s) : edgeL(s)) + d0 + (d1 - d0) * Math.pow(rnd(), 1.15), k = ks[Math.floor(rnd() * ks.length)]; const h = k === 3 ? 1.1 + rnd() * 1.8 : h0 + (h1 - h0) * rnd(); addT(s, sd * la, k, h, k === 3 ? 1.1 : 3.2); } }
+// v35 — Porte de Bagnolet → Porte de Montreuil
+VEG.push(
+  [31100, 31235, 1, 15, 7, 30, [1, 0, 5, 6], 6, 13], [31100, 31150, -1, 9, 8, 26, [1, 5, 4], 7, 14], [31340, 31470, 1, 13, 5, 26, [4, 1, 0, 2], 9, 16], [31340, 31480, 1, 26, 2.6, 14, [3, 3, 5], 1, 3],
+  [31700, 31800, -1, 16, 5, 24, [5, 1, 4], 6, 13], [31800, 31935, -1, 13, 6, 14, [4], 11, 15], [31725, 31880, 1, 13, 3.6, 14, [4, 1, 0], 10, 17], [31885, 31965, 1, 14, 7, 20, [3, 3, 5, 1], 1.6, 6],
+  [31965, 32215, 1, 15, 4.5, 20, [0, 0, 1], 12, 17], [31965, 32215, 1, 22, 3.5, 16, [3, 5, 3], 1.4, 4], [32215, 32425, 1, 17, 4.5, 20, [0, 1, 0], 11, 16], [32005, 32065, -1, 12, 6, 16, [4, 0], 11, 15], [32100, 32190, -1, 12, 4, 12, [0, 5], 7, 11],
+  [32300, 32420, -1, 4, 6, 12, [5, 0], 5, 8], [32425, 32600, 1, 6, 4, 9, [0, 1], 11, 14], [32425, 32600, 1, 34, 2.4, 6, [3, 3], 1, 2.4], [32500, 32560, -1, 14, 10, 22, [1, 5], 5, 9],
+  [32784, 32860, 1, 22, 4, 18, [0, 1, 2], 12, 17], [32860, 32985, 1, 24, 2.6, 12, [0, 1, 1], 12, 18], [32784, 32880, -1, 14, 5, 20, [5, 2, 1, 4], 6, 14], [32880, 32985, -1, 8, 5, 14, [0, 1], 8, 12],
+  [32985, 33110, 1, 13, 5, 16, [0, 0, 1], 12, 17], [32985, 33075, -1, 14, 5, 13, [0, 1], 10, 14], [33075, 33110, -1, 9, 5, 13, [0], 9, 12], [33110, 33228, 1, 15, 5, 14, [0, 1, 0], 10, 16], [33130, 33228, -1, 15, 5, 18, [4, 1, 0], 11, 17],
+  [33262, 33500, 1, 17, 4.5, 20, [0, 1, 0], 12, 17], [33262, 33500, 1, 24, 2.6, 8, [3, 3], 1, 2.6], [33262, 33500, -1, 17, 5, 24, [0, 1, 4, 5], 8, 13],
+);
+for (const [a, b, sd, dens, d0, d1, ks, h0, h1] of VEG) { const rnd = a >= 31100 ? rndF : a >= 27800 ? rndE : a >= 25700 ? rndD : a >= 23000 ? rndC : a >= 17000 ? rndB : rnd0; const n = Math.round((b - a) * dens / 100); for (let i = 0; i < n; i++) { const s = a + (i + rnd()) * (b - a) / n, la = (sd > 0 ? edgeR(s) : edgeL(s)) + d0 + (d1 - d0) * Math.pow(rnd(), 1.15), k = ks[Math.floor(rnd() * ks.length)]; const h = k === 3 ? 1.1 + rnd() * 1.8 : h0 + (h1 - h0) * rnd(); addT(s, sd * la, k, h, k === 3 ? 1.1 : 3.2); } }
 for (const [a, b, w] of [[17270, 17436, .8], [17619, 17779, 1], [19310, 19462, .9], [25266, 25492, .9], [25880, 25925, .3], [26330, 26462, .8]]) for (let s = a; s < b; s += 1.15) for (const q of ramps.at(s, hAt(s))) { // v31 : végétation des talus entre chaussée et bretelles
   if (q.parallel || q.g < 3.4 || (s > 25800 ? rndD : s > 23000 ? rndC : rndB)() > w) continue; const rndB0 = s > 25800 ? rndD : s > 23000 ? rndC : rndB; const u0 = t.mainEdgeAt(s) + q.ref + 1.9, u1 = t.mainEdgeAt(s) + q.gap - 1.5; if (u1 - u0 < .6) continue; const la = u0 + (u1 - u0) * rndB0(), big = rndB0() < .09 && u1 - u0 > 6, [x, z] = w2(s, la); TR.push([s, x, z, big ? 1 : 3, big ? 5 + rndB0() * 3 : 1 + rndB0() * 1.7, la]); }
 for (const l of T.V) { const f = l.split('|'); if (!/^zone|^haie/.test(f[0])) continue; const v = f[4].split(' ').map(Number), P = []; for (let k = 0; k < v.length; k += 2) P.push([v[k], v[k + 1]]); if (P.length < 4) continue; const xs = P.map((q) => q[0]), zs = P.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs); const step = /Haie/.test(f[1]) ? 5.5 : 9; for (let x = x0; x < x1; x += step) for (let z = z0; z < z1; z += step) { const X = x + rnd() * step, Z = z + rnd() * step; if (!pip(P, X, Z)) continue; const [s, la] = toGame(X, Z); if (Math.abs(la) > 85) continue; addT(s, la, pickK(rnd()), 7 + rnd() * 8, 4); } }

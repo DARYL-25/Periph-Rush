@@ -9,8 +9,8 @@
 // 19850-20350 (Asnières nord).
 // ============================================================
 
-export const SECTORS = [[3100, 4250], [4600, 30900]];
-export const SECTOR = [3100, 30900];
+export const SECTORS = [[3100, 4250], [4600, 33300]];
+export const SECTOR = [3100, 33300];
 export const inSector = (s) => SECTORS.some(([a, b]) => s >= a && s < b);
 const F = { wall: 'talus', screen: 'talus', veg: 'fourre' };   // talus couvert d'un fourré dense
 
@@ -249,6 +249,18 @@ export const FEATURES = [
   { type: 'noStop', s: 30188 }, { type: 'rg', s: 30316, light: true, panels: [{ sig: true, at: 0.5 }, { sig: true, at: 1.5 }, { sig: true, at: 2.5 }, { sig: true, at: 3.5 }] },
   { type: 'limit', s: 30320 }, { type: 'sos', s: 30330 }, { type: 'tunnelSign', s: 30346, name: 'Fougères', dist: '320 m' }, { type: 'radarSign', s: 30360 }, { type: 'sos', s: 30732 },
   { type: 'rg', s: 30862, panels: [{ at: .9, lines: [{ kind: 'vers', ref: 'A 4-A 6' }, { kind: 'green', text: 'ORLY', plane: true }, P('Porte de Montreuil')] }, { at: 2.1, lines: [D('A 3', '250 m'), { kind: 'blue', text: 'LILLE' }, BCDG, { kind: 'blue', text: 'BOBIGNY' }] }, { at: 'R', lines: [D(null, '250 m'), P('Porte de Bagnolet')] }] },
+  // ---- v35 : Bagnolet, Montreuil — relevé Street View (juin/sept. 2026) ----
+  { type: 'rg', s: 31040, panels: [{ at: .9, lines: [{ kind: 'vers', ref: 'A 4-A 6' }, { kind: 'green', text: 'ORLY', plane: true }] }, { at: 2.0, lines: [P('Porte de Montreuil')] }, { at: 3.0, lines: [D('A 3', '200 m'), { kind: 'blue', text: 'LILLE' }, BCDG, { kind: 'blue', text: 'BOBIGNY' }] }, { at: 'R', lines: [D(null, null, true), P('Porte de Bagnolet')] }] },
+  { type: 'rg', s: 31208, cantR: true, panels: [{ at: 'R', lines: [D('A 3', null, true), { kind: 'blue', text: 'LILLE' }, BCDG, { kind: 'blue', text: 'BOBIGNY' }] }] },
+  { type: 'obridge', s: 31258, len: 32, parapet: 'rail' }, { type: 'obridge', s: 31326, len: 13, parapet: 'rail' },                          // avenue Ibsen, puis rampe de l'A 3
+  { type: 'obridge', s: 31518, len: 9, parapet: 'rail', dark: 1, extL: 150, extR: 6 }, { type: 'obridge', s: 31546, len: 11, parapet: 'rail', dark: 1, extL: 130 }, { type: 'obridge', s: 31587, len: 26, parapet: 'rail', extL: 40 },   // rampes de l'échangeur et avenue Cartellier
+  { type: 'limit', s: 31764, median: true }, { type: 'rg', s: 31882, cantR: true, panels: [{ at: 'R', lines: [D('N 302', '600 m'), P('Porte de Montreuil')] }] }, { type: 'rg', s: 31974, vmsAt: 1.4, panels: [] },
+  { type: 'rg', s: 32226, panels: [{ at: .9, lines: [{ kind: 'vers', ref: 'A 4-A 6' }, { kind: 'green', text: 'ORLY', plane: true }] }, { at: 2.2, lines: [P('Porte de Vincennes')] }, { at: 'R', lines: [D('N 302', '200 m'), P('Porte de Montreuil')] }] },
+  { type: 'obridge', s: 32273, len: 3.6, parapet: 'rail', slim: true },                                                                    // passerelle de la rue Lucien-Lambeau
+  { type: 'rg', s: 32400, cantR: true, panels: [{ at: 'R', lines: [D('N 302', null, true), P('Porte de Montreuil')] }] }, { type: 'noStop', s: 32412 },
+  { type: 'rg', s: 32590, panels: [{ at: 'R', lines: [D('D 120', '600 m'), P('Porte de Vincennes')] }] },
+  { type: 'rg', s: 33062, panels: [{ at: 1.3, lines: [P('Porte Dorée')] }, { at: 'R', lines: [D('D 120', '200 m'), P('Porte de Vincennes')] }] }, { type: 'hov', s: 33110 },
+  { type: 'obridge', s: 33242, len: 15, parapet: 'balustrade' }, { type: 'bridgeSign', s: 33234, top: true, cols: [{ lines: [D('D 120', null, true), P('Porte de Vincennes')], right: true }] }, { type: 'sos', s: 33200 }, { type: 'noStop', s: 33290 },
 ];
 
 

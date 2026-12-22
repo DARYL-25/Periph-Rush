@@ -969,3 +969,12 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - Philharmonie refaite dans `skyline.js` d'après les volumes BD TOPO (lame de 49,5 m, toit-colline, rubans d'aluminium). Têtes de couverture métalliques pour s > 29800.
 - **Limites** : terrain du jeu plat (relief réel des Lilas rendu par des hauteurs relatives) ; intérieur des tunnels simplifié ; tags et enseignes non copiés ; façades de second rang automatiques.
 - Cache SW `periph-v34`, `?v=34`.
+
+## v35 — tronçon réaliste prolongé jusqu'à la Porte de Montreuil et à la rue de Lagny (déc. 2026)
+- `REAL_ZONE` = 6200 → 33300 : Mercuriales, parc à losanges, avenue Ibsen, rampes de l'A 3, centre commercial de Bagnolet, talus de Charonne, passerelle Lucien-Lambeau, portiques de contrôle, couvertures de Montreuil, pont de la rue de Lagny. Identifiants BD TOPO ≥ 4103 ; tirage `rndF` ; styles dans `ST35` (tirage `rndE` factice pour les anciens identifiants). Tronçons v30-v34 strictement inchangés jusqu'à s 30850.
+- **3 couches** (losanges, rubansObliques, bandeauxBeiges) : **96 sur 96, le tableau est plein**. La prochaine extension doit réutiliser l'existant (teinte `t`) ou ajouter une feuille `a6` (coût mémoire à mesurer sur téléphone).
+- **REAL_PROPS** : `lapi` (portique à caméras), `affiche`, `devi` avec `v: 'if'` (inter-files interdit), `enseigne` avec `dark`. **F28** : `obridge` accepte `extL`/`extR` (estacade prolongée sur piles) et `dark`.
+- `ramps.talusSep` forcé sur 31080-31246, 31396-31645, 32465-32612 (muret continu en rive). `survey.js` : ponts et portique génériques de Bagnolet remplacés par le relevé (un pont biais conservé).
+- `skyline.js` : Mercuriales refaites sur les emprises BD TOPO.
+- **Limites** : terrain du jeu plat ; bretelles de l'A 3 simplifiées ; hauteurs estimées à vue pour les immeubles en chantier ; enseignes, publicités et tags non copiés ; petites marches (≤ 0,3 m) aux musoirs des bretelles.
+- Cache SW `periph-v35`, `?v=35`.

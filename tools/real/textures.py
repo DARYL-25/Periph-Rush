@@ -547,6 +547,41 @@ def f_hopital():        # hôpital Robert-Debré : carrelage blanc à joints hor
         elif j % 2 == 1 and i == 3: window(t, x + 70, y + 70, x + 186, y + 186, s, 0x5b6468, 6, 2, base=0x2c3840, reveal=6)
     return wear(t, 1143, .16)
 @layer
+def f_losanges():       # parc de stationnement voisin des Mercuriales (Bagnolet) : panneaux triangulaires blancs, triangles de verre bleu groupés en losanges
+    t = Tex(0xe4e2e0, .4); r = np.random.RandomState(1301); rh, tw = 128, 128
+    on = set()
+    for _ in range(9):
+        a, b = r.randint(8), r.randint(8); on.add((a, b, 0)); on.add((a, b, 1))
+        if r.random_sample() < .35: on.add(((a + 1) % 8, b, 0)); on.add(((a + 1) % 8, b, 1))
+    for j in range(8):
+        for i in range(-1, 9):
+            o = (j % 2) * tw // 2; x0 = i * tw + o; y0, y1 = j * rh, (j + 1) * rh; k = (i % 8, j)
+            for u, P in ((0, [[x0, y1], [x0 + tw, y1], [x0 + tw // 2, y0]]), (1, [[x0 + tw // 2, y0], [x0 + tw * 3 // 2, y0], [x0 + tw, y1]])):
+                g = (k[0], j, u) in on; c = hexc([0x4a6f9c, 0x3a5c86, 0x5f86b4][r.randint(3)]) if g else hexc([0xe9e6e4, 0xdcd8d8, 0xe2dfe2][r.randint(3)]) * r.uniform(.97, 1.03)
+                Q = np.array(P, np.int32); cv2.fillPoly(t.a, [Q], tuple(float(v) for v in c), cv2.LINE_AA); m = np.zeros((N, N), np.uint8); cv2.fillPoly(m, [Q], 1)
+                if g: t.h[m > 0] = -2
+                cv2.polylines(t.a, [Q], True, (.42, .42, .45), 5, cv2.LINE_AA)
+    return wear(t, 1302, .07)
+@layer
+def f_rubansObliques(): # immeuble blanc de la Porte de Bagnolet : bandeaux vitrés que de larges rubans blancs traversent en oblique
+    t = Tex(0xf0f1f0, .35)
+    for j in range(4):
+        glassfill(t, 0, j * C + 62, N, j * C + C, 1311 + j, 0x7fa39f, .22); t.shade(0, j * C + 62, N, j * C + 96, .6, 1)
+        for x in range(0, N, 43): t.rect(x, j * C + 62, x + 5, j * C + C, 0xdfe6e4, h=2, rough=.4, glass=0)
+    for j, x0, x1 in ((0, 90, 330), (1, 560, 800), (2, 200, 440), (3, 700, 940)):
+        for dy in (0, -N):
+            Q = np.array([[x0, j * C + 0 + dy], [x0 + 74, j * C + 0 + dy], [x1 + 74, j * C + C + 62 + dy], [x1, j * C + C + 62 + dy]], np.int32); cv2.fillPoly(t.a, [Q], (.94, .945, .94), cv2.LINE_AA); m = np.zeros((N, N), np.uint8); cv2.fillPoly(m, [Q], 1); t.h[m > 0] = 4; t.r[m > 0] = .4
+    return wear(t, 1312, .04)
+@layer
+def f_bandeauxBeiges(): # centre commercial de Bagnolet : bardage beige rosé, longues lames horizontales blanches, travées de béton
+    t = Tex(0xc9b9a8, .6); r = np.random.RandomState(1321)
+    for k in range(16):
+        y = k * 64; t.rect(0, y, N, y + 64, hexc([0xcdbdac, 0xc4b3a2, 0xd1c3b3][r.randint(3)]) * r.uniform(.97, 1.03), h=0)
+        if k % 4 in (1, 2): t.rect(0, y + 14, N, y + 40, 0xe9e5de, h=4, rough=.45); t.shade(0, y + 40, N, y + 58, .62, 1)
+        else: t.rect(0, y + 60, N, y + 64, 0x9b8c7c, h=-1.5)
+    for i in range(4): t.rect(i * C, 0, i * C + 5, N, 0xa39482, h=-1.5)
+    t.mul(1 + (fbm(5, 1322) - .5) * .16); t.tint(0x6d5f50, np.clip(fbm(36, 1323, 3, fy=2) * 1.6 - .95, 0, 1) * .4); return t
+@layer
 def w_pierre():         # murs de pierre à bossage (Versailles, Plaine) : assises irrégulières gris-beige
     return stonewall(0xc6b89c, [3, 2, 3, 2.4, 3, 2, 3.2, 2.4, 3, 2], 401, 110, 260, 4, .26, .8, 0x7d7362, 0xd4c7aa, .25, .2)
 @layer

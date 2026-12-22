@@ -133,7 +133,10 @@ function makeTextures(T) {
     c.fillStyle = fin;
     for (let x = 0; x < W; x += 16) c.fillRect(x, 0, 6, H);
   }, litGrid(16, 16, 0.42, 0.3));
-  X.merc = stripes('#2d3237', '#9aa2a8', 'rgba(20,24,28,0.8)', 1975);
+  X.merc = facade(T, 256, 512, 1975, (c, W, H, r) => {   // v35 : verre miroir bleu, trame fine
+    for (let y = 0; y < H; y += 32) for (let x = 0; x < W; x += 16) { const k = .82 + r() * .3; c.fillStyle = `rgb(${Math.round(86 * k)},${Math.round(118 * k)},${Math.round(156 * k)})`; c.fillRect(x, y, 16, 32); }
+    c.fillStyle = '#27313d'; for (let y = 0; y < H; y += 32) c.fillRect(0, y + 25, W, 7); c.fillStyle = '#39434f'; for (let x = 0; x < W; x += 16) c.fillRect(x, 0, 2.6, H);
+  }, null);
   X.hyatt = stripes('#5c6168', '#d4d0c6', 'rgba(40,40,44,0.7)', 1974);
   // Montparnasse : bandeaux horizontaux bronze sombre
   X.montp = facade(T, 256, 256, 1973, (c, W, H, r) => {
@@ -436,24 +439,14 @@ function hyattPalais(T, M) {
 }
 
 // Les Mercuriales : deux tours jumelles carrées, sombres à fines nervures argentées
-function mercuriales(T, M) {
-  const [px, pz] = G(48.86769, 2.41478);
-  for (const [ox, oz, ant] of [[0, 0, 50], [64, 30, 26]]) {
-    const W = frame(px + ox, pz + oz, 0.18);
-    const p = rect(W, 33, 33);
-    prism(M.merc, p, 0, 122, rgb(0xffffff), 16, 32);
-    const top = rect(W, 31, 31);
-    prism(M.solid, top, 122, 124, rgb(0x3b4045), 8, 8);
-    capPoly(T, M.solid, top, 124, rgb(0x55595d));
-    const [cx, cz] = W(0, 0);
-    mast(M.solid, cx + 4, 124, cz, ant, 0.8, 0xc9ced2);
-    mast(M.solid, cx - 5, 124, cz + 3, ant * 0.5, 0.5, 0xc9ced2);
+function mercuriales(T, M) {   // v35 : emprises BD TOPO ; verre miroir bleu à trame serrée, pignons et angles de métal sombre
+  const A = [[5464.6, -983], [5467.2, -953], [5469.8, -935], [5490.4, -937.4], [5485.3, -985]], Bp = [[5520.6, -960], [5526.6, -911.1], [5549.3, -913.9], [5544.4, -960.8]];
+  for (const [P, H, ant] of [[A, 123.1, 50], [Bp, 122.6, 24]]) {
+    prism(M.merc, P, 0, H - 4, [2.4, 2.65, 3.0], 16, 32); prism(M.solid, P, H - 4, H, rgb(0x2f3336), 8, 8); capPoly(T, M.solid, P, H, rgb(0x55595d));
+    const [cx, cz] = centroid(P), n = P.length;
+    for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 12) continue; for (const [q, sg] of [[a, 1], [b, -1]]) { const ux = (b[0] - a[0]) / l * sg, uz = (b[1] - a[1]) / l * sg, ox = (q[0] - cx) * .012, oz = (q[1] - cz) * .012, x = q[0] + ox, z = q[1] + oz; prism(M.solid, [[x, z], [x + ux * 1.7, z + uz * 1.7], [x + ux * 1.7 - ox * 3, z + uz * 1.7 - oz * 3], [x - ox * 3, z - oz * 3]], 0, H, rgb(0x3a3b3b), 8, 8); } }
+    mast(M.solid, cx + 2, H, cz, ant, 0.8, 0xc9ced2); mast(M.solid, cx - 3, H, cz + 3, ant * 0.5, 0.5, 0xc9ced2);
   }
-  // galerie commerciale basse qui les relie
-  const W = frame(px + 32, pz + 15, 0.18 + Math.atan2(30, 64));
-  const gal = rect(W, 60, 26);
-  prism(M.dDark, gal, 0, 12, rgb(0xffffff), 16, 16);
-  capPoly(T, M.solid, gal, 12, rgb(0x6c7176));
 }
 
 // Philharmonie de Paris : « colline » d'aluminium (emprise OSM), lame inclinée en surplomb
