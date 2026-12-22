@@ -22,7 +22,7 @@ export async function loadSignFont() {
   try {
     const f500 = new FontFace('PR Sign', 'url(fonts/barlow-semi-condensed-latin-500-normal.woff2)', { weight: '500' });
     const f600 = new FontFace('PR Sign', 'url(fonts/barlow-semi-condensed-latin-600-normal.woff2)', { weight: '600' });
-    await Promise.all([f500.load(), f600.load()]);
+    await Promise.race([Promise.all([f500.load(), f600.load()]), new Promise((_, k) => setTimeout(k, 6000))]);   // une police lente ne bloque pas le jeu
     document.fonts.add(f500); document.fonts.add(f600);
   } catch (e) { /* repli sur les polices système */ }
 }

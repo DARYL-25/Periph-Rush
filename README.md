@@ -93,7 +93,7 @@ python tools/devserver.py 8814     # http://localhost:8814 (Cache-Control: no-st
 
 ### Déployer une mise à jour
 
-1. Incrémenter `CACHE` dans `sw.js` (`periph-vN`) **et** les `?v=N` de `index.html`.
+1. Incrémenter `PERIPH_V` et `style.css?v=N` dans `index.html`, **et** `V` dans `sw.js`, puis lancer `python3 tools/build.py` (génère `dist/app-N.js`, à committer).
 2. `git push` (GitHub Pages sert `main` à la racine).
 
 ### Régénérer les données du périphérique

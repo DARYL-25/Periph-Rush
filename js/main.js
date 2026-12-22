@@ -30,7 +30,7 @@ const canvas = document.getElementById('gl');
 // ---------- boot asynchrone avec barre de progression ----------
 // v36 : si les deux derniers chargements n'ont pas abouti (page fermée par le téléphone, faute de mémoire),
 // on passe en textures allégées pour cette version ; le compteur est remis à zéro dès que le jeu tourne.
-const BOOT = 'periph-boot', LIGHT = 'periph-light', VER = new URL(import.meta.url).search;
+const BOOT = 'periph-boot', LIGHT = 'periph-light', VER = '?v=' + window.PERIPH_V;
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } } };
 async function boot() {
   const fails = +(store.get(BOOT) || 0); store.set(BOOT, String(fails + 1));
@@ -456,11 +456,13 @@ async function boot() {
 
   // ---------- service worker (pas en local) ----------
   if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-    navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});   // v36 : recherche de mise à jour explicite
+    // v37 : enregistré une fois le jeu lancé ; le reste des fichiers est mis en cache ensuite, un par un
+    navigator.serviceWorker.register('sw.js').then((r) => { r.update().catch(() => {}); return navigator.serviceWorker.ready; })
+      .then((r) => setTimeout(() => r.active?.postMessage('precache'), 8000)).catch(() => {});
   }
 }
 
 boot().catch((e) => {
-  document.getElementById('loading-txt').textContent = 'Erreur au chargement : ' + e.message;
+  setTimeout(() => { throw e; });   // affiché par le filet de sécurité d'index.html
   console.error(e);
 });

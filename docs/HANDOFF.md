@@ -986,3 +986,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `sw.js` : précache avec `?v=N` (constante `V`, **à incrémenter avec `CACHE`**), contrôle de version avant remplacement ; relance unique des pages v32-v35 (ne jamais attendre `navigate()` dans `activate` : interblocage).
 - `index.html` : script de secours (vide le cache du jeu et relance une fois si un module ne se charge pas ; bouton « Réparer et relancer » après 90 s). La progression n'est jamais effacée.
 - Cache SW `periph-v36`, `?v=36`.
+
+## v37 — démarrage en un seul fichier (déc. 2026)
+- **Le diagnostic « mémoire » de la v36 n'expliquait pas la panne** : capture iPhone/Safari de la v36 figée sur « Construction du périphérique… », barre vide, donc AVANT `boot()`. Les ~25 modules ES étaient chargés un par un à travers le service worker ; un seul resté en attente fige la page sans erreur. Cause exacte non reproduite (v35, v36 et mise à jour v35→v36 démarrent sous WebKitGTK 2.52) : la v37 supprime ce mode de démarrage au lieu de corriger un point précis.
+- **`dist/app-NN.js`** (esbuild, `python3 tools/build.py`) : à régénérer après TOUTE modification de `js/`. `index.html` le télécharge par XHR : progression, 12 s max sans données, 4 essais, une réparation automatique, puis message + détail technique + bouton. En local (127.0.0.1) : modules `js/` sans build ; `?bundle` pour tester le groupé.
+- Toute erreur avant le menu s'affiche (`#loading-diag`) ; après 45 s sans changement d'étape : « Bloqué à : … ».
+- `sw.js` : installation de 4 fichiers seulement ; pages en réseau d'abord (4 s) ; cache interrogé 2,5 s max ; ménage et `navigate()` jamais attendus dans `activate` ; les 34 Mo d'assets sont mis en cache un par un après le démarrage (`postMessage('precache')`).
+- **Publication** : `PERIPH_V` + `style.css?v=` (index.html), `V` (sw.js), puis `tools/build.py`, commit de `dist/`.
+- Test WebKit : paquet `webkit2gtk-driver` + xvfb + selenium (`webdriver.WebKitGTK`, MiniBrowser `--automation`).

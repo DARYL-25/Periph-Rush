@@ -554,7 +554,7 @@ export class UI {
   }
 
   loading(pct, txt) {
-    $('loading-fill').style.width = `${pct}%`;
+    $('loading-fill').style.width = `${25 + pct * 0.75}%`;   // les 25 premiers % : téléchargement (index.html)
     if (txt) $('loading-txt').textContent = txt;
     if (pct >= 100) $('loading').style.display = 'none';
   }

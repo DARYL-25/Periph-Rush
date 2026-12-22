@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="icon" type="image/png" href="icons/icon-180.png">
   <link rel="preload" href="assets/fonts/barlow-condensed-latin-900-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=36">
+  <link rel="stylesheet" href="css/style.css?v=37">
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -285,31 +285,54 @@
     <div id="loading-txt">Construction du périphérique…</div>
   </div>
 
-  <!-- v36 : filet de sécurité — mise à jour mal installée : on vide le cache du jeu (jamais la progression) et on relance une fois -->
+  <!-- v37 : démarrage — un seul fichier de code, téléchargé avec progression, reprises et message d'erreur toujours visible -->
   <script>
+    window.PERIPH_V = '37'; window.PERIPH_SIZE = 3330663;
     (function () {
-      var done = false;
+      var V = window.PERIPH_V, $ = function (i) { return document.getElementById(i); }, offered = false, last = '', since = Date.now();
+      var txt = function (t) { $('loading-txt').textContent = t; }, bar = function (p) { $('loading-fill').style.width = p + '%'; };
+      function flag(v) { try { if (v) sessionStorage.setItem('periph-repair', V); return sessionStorage.getItem('periph-repair') === V; } catch (e) { return true; } }
+      function loading() { var l = $('loading'); return l && getComputedStyle(l).display !== 'none' && !window.__periph; }
+      // vide le cache du jeu et le service worker (jamais la progression), puis recharge — au plus tard après 4 s
       function repair() {
-        var go = function () { location.reload(); };
-        try { sessionStorage.setItem('periph-repair', '1'); } catch (e) {}
-        var a = 'caches' in window ? caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf('periph-') === 0; }).map(function (n) { return caches.delete(n); })); }) : Promise.resolve();
-        a.then(function () { return navigator.serviceWorker ? navigator.serviceWorker.getRegistration() : null; }).then(function (r) { return r && r.unregister(); }).then(go, go);
+        flag(true); var gone = false, go = function () { if (!gone) { gone = true; location.replace(location.pathname + '?r=' + Date.now()); } };
+        setTimeout(go, 4000);
+        try {
+          var a = navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (l) { return Promise.all(l.filter(function (r) { return location.href.indexOf(r.scope) === 0; }).map(function (r) { return r.unregister(); })); }) : Promise.resolve();
+          var b = window.caches ? caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf('periph-') === 0; }).map(function (n) { return caches.delete(n); })); }) : Promise.resolve();
+          Promise.all([a, b]).then(go, go);
+        } catch (e) { go(); }
       }
-      function loading() { var l = document.getElementById('loading'); return l && getComputedStyle(l).display !== 'none' && !window.__periph; }
-      function offer(msg) {
-        if (done || !loading()) return; done = true;
-        document.getElementById('loading-txt').textContent = msg;
-        var b = document.createElement('button'); b.className = 'btn'; b.textContent = 'RÉPARER ET RELANCER'; b.style.marginTop = '18px'; b.onclick = repair; document.getElementById('loading').appendChild(b);
+      function offer(msg, detail) {
+        if (!loading()) return; txt(msg);
+        var d = $('loading-diag'); if (!d) { d = document.createElement('div'); d.id = 'loading-diag'; d.style.cssText = 'max-width:84vw;font-size:11px;line-height:1.4;opacity:.6;text-align:center;overflow-wrap:anywhere'; $('loading').appendChild(d); }
+        d.textContent = detail + ' · v' + V + ' · cache ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'actif' : 'inactif') + ' · ' + ((navigator.userAgent.match(/OS [\d_]+|Version\/[\d.]+|Chrome\/\d+/g) || []).join(' '));
+        if (offered) return; offered = true;
+        var b = document.createElement('button'); b.className = 'btn'; b.textContent = 'RÉPARER ET RELANCER'; b.style.marginTop = '18px'; b.onclick = repair; $('loading').appendChild(b);
       }
-      window.addEventListener('error', function (e) {
-        var s = e.target && e.target.tagName === 'SCRIPT', m = e.message || '';
-        if (!s && !/import|export|module/i.test(m)) return;
-        var tried = false; try { tried = !!sessionStorage.getItem('periph-repair'); } catch (x) { tried = true; }
-        if (!tried && loading()) repair(); else offer('Le jeu n\u2019a pas pu se charger.');
-      }, true);
-      setTimeout(function () { offer('Chargement anormalement long\u2026'); }, 90000);
+      window.addEventListener('error', function (e) { if (e.message) offer('Le jeu n\u2019a pas pu démarrer.', e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno + ')'); });
+      window.addEventListener('unhandledrejection', function (e) { var r = e.reason; offer('Le jeu n\u2019a pas pu démarrer.', String((r && r.message) || r)); });
+      // plus rien ne bouge depuis 45 s : on le dit, avec l'étape en cause
+      setInterval(function () { if (offered || !loading()) return; var t = $('loading-txt').textContent; if (t !== last) { last = t; since = Date.now(); } else if (Date.now() - since > 45000) offer('Chargement anormalement long\u2026', 'Bloqué à : ' + t); }, 1000);
+
+      if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]bundle/.test(location.search)) { var m = document.createElement('script'); m.type = 'module'; m.src = 'js/main.js'; document.body.appendChild(m); return; }
+      var why = '';
+      function get(n) {
+        if (n > 4) { if (!flag()) return repair(); return offer('Le téléchargement du jeu n\u2019aboutit pas.', why); }
+        var x = new XMLHttpRequest(), over = false, timer, fail = function (w) { if (over) return; over = true; clearTimeout(timer); why = w + ' (essai ' + n + ')'; try { x.abort(); } catch (e) {} setTimeout(function () { get(n + 1); }, 600 * n); };
+        var arm = function () { clearTimeout(timer); timer = setTimeout(function () { fail('aucune donnée reçue'); }, 12000); };
+        x.open('GET', 'dist/app-' + V + '.js' + (n > 1 ? '?r=' + Date.now() : ''));
+        x.onprogress = function (e) { if (over) return; arm(); var p = Math.min(1, e.loaded / window.PERIPH_SIZE); txt('Téléchargement du jeu… ' + Math.round(p * 100) + ' %'); bar(p * 25); };
+        x.onerror = function () { fail('réseau interrompu'); };
+        x.onload = function () {
+          if (over) return; if (x.status !== 200 || x.responseText.length < 1e6) return fail('réponse ' + x.status + ', ' + x.responseText.length + ' octets');
+          over = true; clearTimeout(timer); txt('Démarrage du moteur…'); bar(25);
+          setTimeout(function () { var s = document.createElement('script'); s.text = x.responseText + '\n//# sourceURL=app-' + V + '.js'; document.body.appendChild(s); }, 30);
+        };
+        arm(); x.send();
+      }
+      txt('Téléchargement du jeu…'); get(1);
     })();
   </script>
-  <script type="module" src="js/main.js?v=36"></script>
 </body>
 </html>
