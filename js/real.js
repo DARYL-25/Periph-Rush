@@ -1,6 +1,6 @@
 // ============================================================
-// Périph' Rush — v30 : moteur de décor RÉALISTE du tronçon Porte d'Orléans → Porte de la Chapelle
-//  • matériau PBR unique à tableau de textures (76 couches : façades, parements, sols) avec normales,
+// Périph' Rush — v30 : moteur de décor RÉALISTE du tronçon Porte d'Orléans → Porte de la Villette
+//  • matériau PBR unique à tableau de textures (82 couches : façades, parements, sols) avec normales,
 //    rugosité et vitrages qui reflètent le ciel ; fenêtres allumées la nuit
 //  • ~1 000 bâtiments réels (emprises + hauteurs IGN) : façade attribuée une par une au premier rang
 //  • ~11 800 arbres (positions/essences Ville de Paris + alignements relevés), feuillage photographique
@@ -21,7 +21,7 @@ const pixels = (im, w = im.width, h = im.height) => { const c = document.createE
 export async function loadReal(T, base = 'assets/real/') {
   const n = Object.keys(LID).length, S = 512, Q = 256;
   const A = new Uint8Array(n * S * S * 4), N = new Uint8Array(n * Q * Q * 4);
-  const [g0, n0, leaves, bark, noise, road, roadN, ...sheets] = await Promise.all(['g0', 'n0', 'leaves', 'bark', 'noise', 'road', 'roadn', ...[0, 1, 2, 3, 4].slice(0, Math.ceil(n / 16)).map((i) => 'a' + i)].map((f) => img(base + f + '.webp')));
+  const [g0, n0, leaves, bark, noise, road, roadN, ...sheets] = await Promise.all(['g0', 'n0', 'leaves', 'bark', 'noise', 'road', 'roadn', ...[0, 1, 2, 3, 4, 5].slice(0, Math.ceil(n / 16)).map((i) => 'a' + i)].map((f) => img(base + f + '.webp')));
   sheets.forEach((im, k) => {                     // couches stockées bas → haut (v = 0 en pied de façade)
     const d = pixels(im);
     for (let i = k * 16; i < Math.min(n, k * 16 + 16); i++) {
@@ -212,7 +212,7 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     seg((r) => flat(r) && ext(r), V.blanc, (r) => [E(r) + ext(r)[0] - .55, H(r) + .035], (r) => [E(r) + ext(r)[0] - .4, H(r) + .035], 5, 5, [.75, .75, .72]);
     seg((r) => flat(r) && ext(r), (r) => V[ext(r)[1]], (r) => [E(r) + ext(r)[0], H(r)], (r) => [E(r) + ext(r)[0], H(r) + ext(r)[2]], 6, 6);
     seg((r) => flat(r) && ext(r), V.dba, (r) => [E(r) + ext(r)[0] - .04, H(r) + ext(r)[2]], (r) => [E(r) + ext(r)[0] + .4, H(r) + ext(r)[2]], 5, 2.4, cl);
-    seg((r) => flat(r) && pf(r).muret, (r) => V[pf(r).muret[0]], (r) => [E(r) + pf(r).muret[2], H(r)], (r) => [E(r) + pf(r).muret[2], H(r) + pf(r).muret[1]], 6, 6);
+    seg((r) => flat(r) && pf(r).muret, (r) => V[pf(r).muret[0]], (r) => [E(r) + pf(r).muret[2], H(r)], (r) => [E(r) + pf(r).muret[2], H(r) + pf(r).muret[1]], (r) => pf(r).muret[3] || 6, (r) => pf(r).muret[4] || 6);
     seg((r) => flat(r) && pf(r).muret, V.dba, (r) => [E(r) + pf(r).muret[2] - .05, H(r) + pf(r).muret[1]], (r) => [E(r) + pf(r).muret[2] + .4, H(r) + pf(r).muret[1]], 5, 2.4, cl);
     // --- viaducs : longrine béton brune + lisses métalliques vert pâle ou garde-corps à barreaux ---
     const px = (r) => E(r) + .6;
@@ -222,7 +222,7 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     seg(via, V.lisse, (r) => [px(r) + .45, H(r) + .74], (r) => [px(r) + .45, H(r) - 1.7], 6, 6);
     // écran antibruit posé sur la longrine (Saint-Ouen)
     const scr = (r) => via(r) && pf(r).scr, sx1 = (r) => px(r) + .22;
-    seg(scr, (r) => V[pf(r).scr[0]], (r) => [sx1(r), H(r) + .74], (r) => [sx1(r) + .12, H(r) + .74 + pf(r).scr[1]], (r) => (({ acoustique: 12, mosaique: 13, cadres: 12 })[pf(r).scr[0]] || 8), (r) => pf(r).scr[1]);
+    seg(scr, (r) => V[pf(r).scr[0]], (r) => [sx1(r), H(r) + .74], (r) => [sx1(r) + .12, H(r) + .74 + pf(r).scr[1]], (r) => (({ acoustique: 12, mosaique: 13, cadres: 12, fresque: 15 })[pf(r).scr[0]] || 8), (r) => pf(r).scr[1]);
     seg(scr, V.dba, (r) => [sx1(r), H(r) + .74 + pf(r).scr[1]], (r) => [sx1(r) + .3, H(r) + .74 + pf(r).scr[1]], 5, 2.4, cl);
     seg(scr, V.lisse, (r) => [sx1(r) + .3, H(r) + .74 + pf(r).scr[1]], (r) => [sx1(r) + .3, H(r) + .7], 6, 6, cd);
     for (const r of rows) if (scr(r) && pf(r).scr[0] === 'mosaique') for (const o of [0, 2.5]) { const q = w.rowAt(r.s + o), g = P(q, X(sx1(r) + .1), 0); cylinder(B.metal, g[0], H(r) + .74, g[2], .21, .21, pf(r).scr[1] + .28, 7, rgb(0x9b8f7c)); }   // pilastres ronds
@@ -234,7 +234,7 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     const lisses = (r, a, y, n, col) => { const i = rows.indexOf(r), q = rows[i + 1]; if (!q) return; for (let k = 0; k < n; k++) w.tube(B.metal, P(r, X(a(r) + (k === n - 1 ? 0 : -.06)), y(r) + .22 + k * .3), P(q, X(a(q) + (k === n - 1 ? 0 : -.06)), y(q) + .22 + k * .3), k === n - 1 ? .11 : .085, col); boxAt(B.metal, r, X(a(r) + .06), y(r), .07, .28 + (n - 1) * .3, .1, col); };
     for (const r of rows) {
       if (flat(r) && pf(r).rail === 'lisses') lisses(r, (q) => E(q) + .85, (q) => H(q) + MH(q), 3, railG);
-      if (via(r) && !pf(r).scr && (pf(r).rail || 'lisses') === 'lisses') lisses(r, (q) => px(q) + .25, (q) => H(q) + .74, 3, railG);
+      if (via(r) && !pf(r).scr && (pf(r).rail || 'lisses') === 'lisses') lisses(r, (q) => px(q) + .25, (q) => H(q) + .74, 3, pf(r).col ? rgb(pf(r).col) : railG);
       if (open(r) && cr(r) === 'lisses') lisses(r, (q) => wx(q) + .15, topY, 3, railB);
       if (open(r) && cr(r) === 'balus') this.balus(r, w.rowAt(r.s + 2.5), (q) => X(wx(r) + .12), topY(r));
       if (flat(r) && pf(r).balus) this.balus(r, w.rowAt(r.s + 2.5), () => X(E(r) + pf(r).balus), H(r) + .1);
@@ -260,7 +260,7 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     for (const r of rows) {
       let x0, y0; const f = pf(r);
       if (slope(r)) { x0 = sTop(r) - .1; y0 = .02; } else if (trench(r)) { x0 = wx(r) + .42; y0 = Math.min(0, topY(r)); } else if (via(r)) { x0 = 0; y0 = 0; } else { x0 = E(r) + (ext(r) ? ext(r)[0] + .3 : .98); y0 = H(r) > .1 ? H(r) : Math.min(H(r), .02); }
-      const pt = offs.map((o, k) => { const la = X(x0 + o), y = k === 0 ? y0 : k === 1 && H(r) > .1 && !via(r) ? H(r) * .7 : k < 4 && H(r) > .1 && !via(r) ? H(r) * (1 - (o / 12)) : 0; const q = P(r, la, Math.max(0, y)); if (k === 0) q[1] = y0; const kind = lu.at(q[0], q[2]); let ln = KL[kind] || (f.sol && k < 5 ? f.sol : k > 3 ? 'trottoir' : 'trottoir'); if (f.bois && k < 9) ln = k < 2 ? 'herbe' : 'sousbois'; if (kind === 'water') q[1] = -3.6; return [q, ln]; });
+      const pt = offs.map((o, k) => { const la = X(x0 + o), y = k === 0 ? y0 : f.plat && H(r) > .1 && !via(r) ? H(r) * clamp(1 - (o - f.plat) / 16, 0, 1) : k === 1 && H(r) > .1 && !via(r) ? H(r) * .7 : k < 4 && H(r) > .1 && !via(r) ? H(r) * (1 - (o / 12)) : 0; const q = P(r, la, Math.max(0, y)); if (k === 0) q[1] = y0; const kind = lu.at(q[0], q[2]); let ln = KL[kind] || (f.sol && k < 5 ? f.sol : f.sol2 && k > 1 ? f.sol2 : k > 3 ? 'trottoir' : 'trottoir'); if (f.bois && k < 9) ln = k < 2 ? 'herbe' : 'sousbois'; if (kind === 'water') q[1] = -3.6; return [q, ln]; });
       if (prev) for (let k = 0; k < offs.length - 1; k++) { const vw = V[pt[k][1]], sc = vw === V.trottoir ? 7 : 8, u = (q) => vw.v(q[0], q[1], q[2], q[0] / sc, q[2] / sc, shade(W1, vw === V.trottoir ? .8 : 1)); vw.quad(u(prev[k][0]), u(prev[k + 1][0]), u(pt[k + 1][0]), u(pt[k][0])); }
       prev = pt;
     }
@@ -298,10 +298,73 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
         for (let s = Math.max(o.s0, Math.ceil(ctx.s0 / 6) * 6); s < Math.min(o.s1, s1); s += 6) { const r = w.rowAt(s), W = 330; boxAt(V.gravier, r, 0, .02, W, .12, 3.4, shade(W1, .62), 6); for (const e of [-.72, .72]) boxAt(B.metal, w.rowAt(s + e), 0, .14, W, .14, .08, rgb(0x6b5a4c)); }
         continue;
       }
+      if (o.k === 'ecran') { // écran métallique entre la chaussée et la bretelle d'entrée
+        for (let s = Math.max(o.s0, ctx.s0); s < Math.min(o.s1, s1); s += 5) { const r = w.rowAt(s), q = w.rowAt(Math.min(o.s1, s + 5)), lt = (c) => t.mainEdgeAt(c.s ?? s) + .68, a = lt(r), b = lt(q), y = r.h + .8, z = q.h + .8, v = V.lamesAcier;
+          for (const e of [0, .22]) v.quad(v.v(...P(r, a + e, y), s / 14, 0, W1), v.v(...P(q, b + e, z), (s + 5) / 14, 0, W1), v.v(...P(q, b + e, z + o.h), (s + 5) / 14, 1, W1), v.v(...P(r, a + e, y + o.h), s / 14, 1, W1));
+          boxAt(B.metal, r, a + .14, y, .26, o.h + .06, .24, rgb(0x6d7672)); }
+        continue;
+      }
       if (!inn(o)) continue; const r = w.rowAt(o.s), la = o.la, g = o.la == null ? null : P(r, la, 0);
       if (o.k === 'passe') { // passerelle technique métallique au-dessus de la chaussée extérieure
         const E = t.mainEdgeAt(o.s), c = rgb(0xb9bdbb), y = r.h + 5.3; for (const x of [-.4, -(E + 1.5)]) boxAt(B.metal, r, x, r.h, .4, 5.4, .4, c);
         for (const e of [-.7, .7]) { const q = w.rowAt(o.s + e); for (const yy of [0, 1.15]) boxAt(B.metal, q, -(E + 2) / 2, y + yy, E + 2.4, .12, .12, c); for (let x = .4; x < E + 1; x += 1.5) boxAt(B.metal, q, -x, y, .08, 1.15, .08, c); } boxAt(B.metal, r, -(E + 2) / 2, y, E + 2.4, .08, 1.4, rgb(0x8f9493)); for (let x = 2; x < E; x += 2.4) boxAt(B.metal, r, -x, y + 1.3, .5, .4, .4, rgb(0x33373a));
+        continue;
+      }
+      if (o.k === 'station') { // station-service de la chaussée extérieure : auvent blanc à liseré rouge, boutique, îlots
+        const y = r.h, C = (o.la0 + o.la1) / 2, W = Math.abs(o.la1 - o.la0), rg = rgb(0xc8232c), bl = rgb(0xf0efea), L = o.s1 - o.s0;
+        boxAt(V.rue, r, C - 2, Math.min(-.02, y), W + 16, .06, L + 24, W1, 5);
+        boxAt(V.blanc, r, C, y + 4.7, W, .75, L * .72, [.93, .92, .88], 8); boxAt(V.blanc, r, C, y + 4.95, W + .16, .36, L * .72 + .16, [.72, .08, .09], 8); boxAt(V.blanc, r, C, y + 4.66, W - .6, .05, L * .72 - .6, [.8, .8, .78], 8);
+        for (let e = -L * .3; e <= L * .3; e += 11) { const q = w.rowAt(o.s + e); for (const x of [o.la0 - 3.4, o.la1 + 3.4]) boxAt(B.metal, q, x, y, .36, 4.8, .36, rg); boxAt(V.blanc, q, C, y, 1.1, .16, 6.4, [.6, .6, .58], 5); for (const z of [-1.7, 1.7]) { const g2 = w.rowAt(o.s + e + z); boxAt(B.metal, g2, C, y + .16, .62, 1.75, 1.05, bl); boxAt(B.metal, g2, C, y + 1.5, .66, .42, 1.09, rg); boxAt(V.blanc, g2, C, y + .95, .66, .36, .7, [.05, .06, .07]); } }
+        const k = w.rowAt(o.s + L * .5); boxAt(V.blanc, k, C, y, W * .72, 4.1, 15, [.78, .72, .62], 8); boxAt(V.blanc, k, C, y + 4.1, W * .76, .5, 15.6, [.72, .08, .09], 8); boxAt(V.vitreSombre, k, C + W * .36 + .05, y + .4, .1, 2.6, 9, W1, 7);
+        const m = w.rowAt(o.s + L * .5 + 17); boxAt(V.blanc, m, o.la0 + 3.5, y, .35, 6.6, 1.9, [.1, .28, .55], 8); boxAt(V.blanc, m, o.la0 + 3.5, y + 5.2, .4, 1.1, 1.95, [.85, .85, .83], 8);
+        continue;
+      }
+      if (o.k === 'passeV') { // passerelle du Millénaire : tablier légèrement arqué, habillage de lames d'acier patiné
+        const a = -56, b = 34, yb = r.h + 5.75, Y = (x) => yb + 1.7 * (1 - ((x + 12) / 45) ** 2), c = [.2, .165, .14], d = [.3, .25, .21];
+        for (let x = a; x < b; x += 2.5) { const x1 = Math.min(b, x + 2.5), ya = Y(x), y1 = Y(x1); for (const [e0, e1, h0, h1, k] of [[-1.9, 1.9, 0, 0, .55], [-1.9, 1.9, .5, .5, 1], [-1.9, -2.5, 0, .55, .9], [1.9, 2.5, 0, .55, .9]]) { const A = (u, e, h) => P(w.rowAt(o.s + e), u, h), v = V.lisse, q = [A(x, e0, ya + h0), A(x1, e0, y1 + h0), A(x1, e1, y1 + h1), A(x, e1, ya + h1)]; v.quad(...q.map((g2, i) => v.v(...g2, i % 3 ? .4 : 0, i > 1 ? .4 : 0, d.map((n) => n * k)))); }
+          for (const e of [-2.5, 2.5]) { w.tube(B.metal, P(w.rowAt(o.s + e), x, ya + .55), P(w.rowAt(o.s + e), x1, y1 + .55), .16, c); w.tube(B.metal, P(w.rowAt(o.s + e * 1.1), x, ya + 2.15), P(w.rowAt(o.s + e * 1.1), x1, y1 + 2.15), .11, c); } }
+        for (let x = a; x < b; x += .62) for (const e of [-2.52, 2.52]) { const y = Y(x); w.tube(B.metal, P(w.rowAt(o.s + e * .97), x, y - .1), P(w.rowAt(o.s + e * 1.11), x + .24, y + 2.25), .1, d); }
+        for (const x of [a + 1.5, b - 1.5]) boxAt(V.lisse, r, x, -.5, 3, Y(x) + .5, 4.4, shade(W1, .8), 6);
+        continue;
+      }
+      if (o.k === 'sheds') { // toits à deux pentes répétés, pignons de brique tournés vers la route
+        for (const [a, b] of o.at) { const A = w.rowAt(a), C = w.rowAt(b), M = w.rowAt((a + b) / 2), y = o.y, h = o.y + o.h, Z = V.zinc, Q = V.briqueBureau, k = [.62, .4, .34];
+          for (const [e, la] of [[1, o.la0 + .3], [-1, o.la1]]) { const i = Q.v(...P(A, la, y - .4), 0, .02, W1), j = Q.v(...P(C, la, y - .4), .9, .02, W1), n = Q.v(...P(M, la, h), .45, .5, W1); void e; Q.tri(i, j, n); }
+          for (const S of [A, C]) Z.quad(Z.v(...P(S, o.la0 + .5, y - .4), 0, 0, k), Z.v(...P(S, o.la1, y - .4), 10, 0, k), Z.v(...P(M, o.la1, h + .1), 10, 1.2, k), Z.v(...P(M, o.la0 + .5, h + .1), 0, 1.2, k));
+          for (const S of [A, C]) w.tube(B.metal, P(S, o.la0 + .45, y - .3), P(M, o.la0 + .45, h + .1), .34, rgb(0xe2ddd2)); }
+        continue;
+      }
+      if (o.k === 'plaque') { // élément de façade rapporté (coordonnées monde), légèrement en saillie
+        const [x0, z0, x1, z1] = o.p, l = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / l * o.e, nz = (x1 - x0) / l * o.e, v = V[o.v], c = o.t || W1, q = (x, y, z, u, n) => v.v(x + nx, y, z + nz, u, n, c), f = rgb(0x9f4630);
+        v.quad(q(x0, o.y0, z0, 0, 0), q(x1, o.y0, z1, l / o.su, 0), q(x1, o.y1, z1, l / o.su, (o.y1 - o.y0) / o.sv), q(x0, o.y1, z0, 0, (o.y1 - o.y0) / o.sv));
+        if (!o.t) { const g2 = (x, y, z) => [x + nx, y, z + nz], T4 = [g2(x0, o.y0, z0), g2(x1, o.y0, z1), g2(x1, o.y1, z1), g2(x0, o.y1, z0)]; T4.forEach((e, i) => w.tube(B.metal, e, T4[(i + 1) % 4], .5, f)); }
+        continue;
+      }
+      if (o.k === 'bande') { // tour de la Villette : bande vitrée bleue ondulant sur toute la hauteur, couronnement technique
+        const [x0, z0, x1, z1] = o.p, l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, v = V.vitreMiroir, c = [1.7, 1.12, .82], n = 34, U = (y) => l * (.5 + .085 * Math.sin(y / o.h * 6.6 + .5)), hw = l * .13, pt = (u, y) => [x0 + ux * u - uz * .9, y, z0 + uz * u + ux * .9];
+        for (let k = 0; k < n; k++) { const a = 5 + (o.h - 9) * k / n, b = 5 + (o.h - 9) * (k + 1) / n, ua = U(a), ub = U(b); v.quad(v.v(...pt(ua - hw, a), 0, a / 13, c), v.v(...pt(ua + hw, a), 1, a / 13, c), v.v(...pt(ub + hw, b), 1, b / 13, c), v.v(...pt(ub - hw, b), 0, b / 13, c)); }
+        const mx = (x0 + x1) / 2 + uz * 12, mz = (z0 + z1) / 2 - ux * 12; boxWorldAt(V.blanc, mx, o.h, mz, 22, 4.5, 12, [.45, .4, .36]); w.tube(B.metal, [mx, o.h + 4, mz], [mx, o.h + 19, mz], .3, blc);
+        continue;
+      }
+      if (o.k === 'train') { // rame à quai sur le faisceau, perpendiculaire au viaduc
+        const tg = o.c === 'tgv', n = Math.max(1, Math.round(Math.abs(o.la1 - o.la0) / 22)), d = (o.la1 - o.la0) / n; for (let k = 0; k < n; k++) { const x = o.la0 + d * (k + .5), L = Math.abs(d) - .7; boxAt(V.blanc, r, x, .55, L, 3.2, 2.85, tg ? [.8, .83, .86] : [.84, .85, .85], 8); boxAt(V.blanc, r, x, 2.15, L - 1.2, .95, 2.91, [.06, .08, .1], 8); boxAt(V.blanc, r, x, .75, L, .75, 2.9, tg ? [.05, .13, .42] : [.03, .32, .62], 8); boxAt(V.blanc, r, x, 3.75, L - .5, .4, 2.2, [.42, .45, .47], 8); boxAt(V.blanc, r, x, .1, L - 2, .5, 2.2, [.08, .08, .08], 8); }
+        continue;
+      }
+      if (o.k === 'chapiteau') { // grand chapiteau bleu, au ras du viaduc
+        const N2 = 28, R2 = [[17.6, 6.2], [17.2, 8.6], [13.4, 11.2], [9.4, 13.6], [8.6, 14.2], [8.2, 15.8], [4.6, 17.4], [.2, 18.2]], v = V.blanc; const pt = (a, k) => [g[0] + Math.cos(a) * R2[k][0], R2[k][1], g[2] + Math.sin(a) * R2[k][0]];
+        for (let i = 0; i < N2; i++) { const a = i / N2 * 6.2832, b = (i + 1) / N2 * 6.2832; for (let k = 0; k < R2.length - 1; k++) { const c = (k === 0 || k === 4) ? [.1, .2, .5] : i % 2 ? [.16, .36, .82] : [.2, .43, .9]; v.quad(v.v(...pt(a, k), 0, 0, c), v.v(...pt(b, k), .2, 0, c), v.v(...pt(b, k + 1), .2, .2, c), v.v(...pt(a, k + 1), 0, .2, c)); }
+          if (i % 2 === 0) w.tube(B.metal, [g[0] + Math.cos(a) * 17.2, 0, g[2] + Math.sin(a) * 17.2], pt(a, 0), .2, rgb(0x6a7076)); }
+        cylinderAt(V.blanc, g, 0, 15.8, 15.8, 6.4, [.1, .13, .24]); boxAt(V.blanc, w.rowAt(o.s + 34), la - 3, 5.6, 14, .5, 18, [.62, .1, .09], 8);
+        continue;
+      }
+      if (o.k === 'pyr') { // pavillons à toit d'ardoise des Grands Moulins
+        for (const [x, z, a, y0, y, h] of o.p) { const q = { x, z, rx: .98, rz: .2, tx: -.2, tz: .98 }, Z = V.zinc, k = [.42, .4, .42], C4 = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + (q.rx * i + q.tx * j) * (a / 2 + .7), z + (q.rz * i + q.tz * j) * (a / 2 + .7)]);
+          if (!y0) boxAt(V.briqueOrange, q, 0, 30, a, y - 30, a, W1, 14); for (let i = 0; i < 4; i++) { const m = C4[i], n = C4[(i + 1) % 4], T1 = (c, u) => [x + (c[0] - x) * u, z + (c[1] - z) * u], m1 = T1(m, .62), n1 = T1(n, .62), m2 = T1(m, .1), n2 = T1(n, .1); Z.quad(Z.v(m[0], y, m[1], 0, 0, k), Z.v(n[0], y, n[1], 2, 0, k), Z.v(n1[0], y + h * .42, n1[1], 2, 1, k), Z.v(m1[0], y + h * .42, m1[1], 0, 1, k)); Z.quad(Z.v(m1[0], y + h * .42, m1[1], 0, 0, k), Z.v(n1[0], y + h * .42, n1[1], 2, 0, k), Z.v(n2[0], y + h, n2[1], 2, 1, k), Z.v(m2[0], y + h, m2[1], 0, 1, k)); }
+          boxWorldAt(B.metal, x, y + h, z, .3, 3.2, .3, rgb(0x50555a)); }
+        continue;
+      }
+      if (o.k === 'quai') { // quais maçonnés et tagués du canal de l'Ourcq, de part et d'autre du viaduc
+        for (const sd of [1, -1]) { const E = t.mainEdgeAt(o.s) + 1.6, x0 = sd * E, x1 = sd * (E + 62), top = o.sg > 0 ? r.h - .1 : 1.3, v = V.tague, q = (x, y) => P(r, x, y); v.quad(v.v(...q(x0, -3.6), 0, 0, W1), v.v(...q(x1, -3.6), 9, 0, W1), v.v(...q(x1, top), 9, (top + 3.6) / 7, W1), v.v(...q(x0, top), 0, (top + 3.6) / 7, W1)); boxAt(V.dba, r, (x0 + x1) / 2, top - .1, 62, .35, .8, shade(W1, 1.1), 5); if (o.sg > 0) w.railQuad(B.bars, [q(x0, 0)[0], q(x0, 0)[2]], [q(x1, 0)[0], q(x1, 0)[2]], top + .25, 1.1, rgb(0x2f5a3c), 2); }
         continue;
       }
       if (o.k === 'rayures') { // pignon rayé jaune, orange et noir
@@ -394,7 +457,7 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     const t = this.w.track, p = this._p || (this._p = {}); t.pointAt(s, p); const la = (x - p.x) * p.rx + (z - p.z) * p.rz; if (Math.abs(la) < 1) return p.y + .5;
     const sd = la > 0 ? 1 : -1, E = sd > 0 ? r.R : r.Lft, H = sd > 0 ? r.RH : r.LH, f = (sd > 0 ? profileR : profileL)(s), d = Math.abs(la) - E;
     if (sd > 0 && d < 0) for (const q of r.ramps) if (!q.parallel && q.g > 1.3 && la > r.Em + q.ref && la < r.Em + q.gap) return r.h + .85 + (q.hr - r.h - .85) * clamp((la - r.Em - q.ref - .95) / Math.max(.5, q.gap - q.ref - 1.35), 0, 1) - .1;   // talus entre chaussée et bretelle
-    if (r.cover) return 0; if (H > .1) return r.viaduct ? 0 : Math.max(0, H * (1 - d / 12)); if (H > -.35) return Math.min(0, H);
+    if (r.cover) return 0; if (H > .1) return r.viaduct ? 0 : f.plat ? H * clamp(1 - (d - f.plat) / 16, 0, 1) : Math.max(0, H * (1 - d / 12)); if (H > -.35) return Math.min(0, H);
     if (f.slope) { const sx = f.foot ? 1.5 : 1.0, sy = H + (f.foot || (f.dba ?? .82) - .1), run = Math.max(2.2, -sy * (f.slope.k || 1.7)), u = clamp((d - sx) / run, 0, 1); return u < .5 ? sy + (sy * .42 - sy) * u * 2 : sy * .42 * (1 - (u - .5) * 2); }
     return d < 1.25 + (f.gap || 0) ? H + .5 : 0;
   }
@@ -415,7 +478,7 @@ function treeGeo(T, kind, dens) {
     if (kind === 0 || kind === 5) rr *= 1 - .18 * Math.max(0, -yy); const x = Math.cos(th) * rr * K[3], z = Math.sin(th) * rr * K[3], y = cy + yy * ry;
     const N = [x / K[3], (y - cy) / ry * .8 + .35, z / K[3]], l = Math.hypot(...N) || 1; N[0] /= l; N[1] /= l; N[2] /= l;
     // orientation : face vers l'extérieur, inclinaison aléatoire
-    let D = kind === 2 ? [N[0] * .3 + (rd() - .5) * .3, 1, N[2] * .3 + (rd() - .5) * .3] : [N[0] + (rd() - .5) * 1.1, N[1] * .5 + (rd() - .5) * .8, N[2] + (rd() - .5) * 1.1]; const dl = Math.hypot(...D) || 1; D = D.map((e) => e / dl);
+    let D = kind === 2 && i % 3 === 0 ? [N[0] * .3 + (rd() - .5) * .3, 1, N[2] * .3 + (rd() - .5) * .3] : [N[0] + (rd() - .5) * 1.1, N[1] * .5 + (rd() - .5) * .8, N[2] + (rd() - .5) * 1.1]; const dl = Math.hypot(...D) || 1; D = D.map((e) => e / dl);
     let A = [-D[2], 0, D[0]], al = Math.hypot(...A); A = al < .05 ? [1, 0, 0] : A.map((e) => e / al); const Bv = [D[1] * A[2] - D[2] * A[1], D[2] * A[0] - D[0] * A[2], D[0] * A[1] - D[1] * A[0]], ro = (rd() - .5) * 1.4, ca = Math.cos(ro), sa = Math.sin(ro), s = sz * (.8 + rd() * .4) * .5, b = pos.length / 3, hs = kind === 4 ? 1.7 : 1;
     for (const [e, g] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const a1 = (e * ca - g * sa) * s, b1 = (e * sa + g * ca) * s * hs; const px = x + A[0] * a1 + Bv[0] * b1, py = y + A[1] * a1 + Bv[1] * b1, pz = z + A[2] * a1 + Bv[2] * b1; pos.push(px, py, pz); const M = [px / K[3] * .6 + N[0] * .5, (py - cy) / ry * .5 + .38, pz / K[3] * .6 + N[2] * .5], ml = Math.hypot(...M) || 1; nor.push(M[0] / ml, M[1] / ml, M[2] / ml); uv.push(U[0] + (e + 1) * .25, U[1] + (g + 1) * .25); }
     idx.push(b, b + 1, b + 2, b, b + 2, b + 3);

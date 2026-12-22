@@ -1,4 +1,4 @@
-// v30 — profils en travers relevés sur Street View (sept. 2026), Porte d'Orléans → Porte Dauphine.
+// v30 — profils en travers relevés sur Street View (sept. 2026), Porte d'Orléans → Porte de la Villette.
 // dba : hauteur du muret de rive · blocs : séparateurs modulaires · gap/bed : largeur et sol entre muret et mur ·
 // wall/su/sv : parement · over : dépassement au-dessus de la ville · crown : dalle | balus | carres | lisses | bars | solide
 // tier : [couche, hauteur, recul] écran posé sur le mur · slope {s: sol, k: pente} · foot : mur de pied · fence : grillage
@@ -64,7 +64,10 @@ const R = [
   // v32 — Porte de Montmartre → Porte de la Chapelle → Porte d'Aubervilliers
   [23046, 23254, { scr: ['mosaique', 3.1] }], [23254, 23322, { scr: ['cadres', 2.6] }], [23322, 23452, { scr: ['mosaique', 2.7] }], [23452, 23830, { scr: ['cadres', 2.9] }], [23830, 24016, { scr: ['mosaique', 2.9] }], [24016, 24196, { scr: ['cadres', 2.9] }], [24196, 24752, { rail: 'bars' }],
   [24752, 24936, { dba: .95, sol: 'herbe' }], [24936, 24992, { dba: .9, rbar: 1, sol: 'herbe' }], [24992, 25120, { dba: .9, sol: 'terre', muret: ['bardageBrun', 3, 15] }], [25120, 25262, { dba: .9, sol: 'sousbois', muret: ['meuliere', 4.2, 9.5] }],
-  [25262, 25345, { wall: 'betonPeint', crown: 'balus', gap: 3.4, bed: 'sousbois', su: 9, sv: 6 }], [25345, 25495, { wall: 'betonPeint', crown: 'balus', gap: .5, bed: 'terre', su: 9, sv: 6, tun: 'lisse' }], [25495, 25620, { tun: 'lisse' }], [25620, 25960, { slope: { s: 'herbe', k: 2.2 }, dba: .9 }],
+  [25262, 25345, { wall: 'betonPeint', crown: 'balus', gap: 3.4, bed: 'sousbois', su: 9, sv: 6 }], [25345, 25495, { wall: 'betonPeint', crown: 'balus', gap: .5, bed: 'terre', su: 9, sv: 6, tun: 'lisse' }], [25495, 25620, { tun: 'lisse' }], [25620, 25692, { slope: { s: 'herbe', k: 2.2 }, dba: .9 }],
+  // v33 — Porte d'Aubervilliers → Porte de la Villette → canal de l'Ourcq
+  [25692, 25738, { wall: 'lisse', gap: .35, bed: 'trottoir', tier: ['lamesAcier', 4.6, .1, 14] }], [25738, 25862, { dba: .85, sol: 'trottoir', muret: ['lierre', 2.6, 2.4, 3, 3] }], [25862, 25946, { dba: .85, sol: 'herbe', muret: ['lierre', 2.9, 3.2, 3, 3] }], [25946, 25992, { dba: .9, sol: 'herbe', muret: ['cadres', 2.9, 2.6, 12, 2.9] }],
+  [25992, 26262, { dba: .9, sol: 'herbe', muret: ['reliefNoir', 2.9, 2.2, 17, 2.9] }], [26262, 26361, { rail: 'lisses', col: 0x92abb8 }], [26361, 26519, { dba: .95, sol: 'herbe' }], [26519, 27165, { rail: 'lisses', col: 0x92abb8, sol2: 'sousbois' }], [27165, 27440, { rail: 'lisses', sol2: 'gravier' }], [27440, 27647, { rail: 'lisses', sol2: 'herbe' }], [27647, 28000, { dba: .9, sol: 'herbe', plat: 40, muret: ['lisse', .7, 9.4] }],
 ];
 const L = [
   [6200, 6420, { dba: .7, muret: ['pierre', .95, 2.6], sol: 'herbe' }], [6420, 6620, { dba: .7, muret: ['pierre', .7, 2.2], sol: 'herbe' }], [6620, 6860, { dba: .6, balus: 1.7, sol: 'trottoir' }],
@@ -91,14 +94,15 @@ const L = [
   [20152, 20214, { wall: 'dalles', crown: 'bars', gap: .4 }], [20214, 20345, { slope: { s: 'herbe', k: 2.2 } }], [20345, 20438, { dba: .8, sol: 'herbe' }], [20438, 20534, { dba: .8, sol: 'trottoir' }], [20534, 20785, { dba: .8, rail: 'lisses', sol: 'trottoir' }],
   [20785, 21160, { rail: 'lisses' }], [21160, 22005, { scr: ['acoustique', 2.6] }], [22005, 22330, { rail: 'lisses' }], [22330, 22700, { scr: ['acoustique', 2.6] }], [22700, 23262, { scr: ['crenel', 2.5] }],
   [23262, 23440, { scr: ['lisse', 2.3] }], [23440, 23742, { rail: 'lisses' }], [23742, 23850, { scr: ['lisse', 2.2] }], [23850, 23985, { rail: 'lisses' }], [23985, 24232, { scr: ['crenel', 2.5] }], [24232, 24752, { rail: 'bars' }],
-  [24752, 25262, { dba: .85, sol: 'herbe' }], [25262, 25495, { wall: 'betonPeint', crown: 'balus', gap: .4, bed: 'terre', su: 9, sv: 6, tun: 'lisse' }], [25495, 25620, { tun: 'lisse' }], [25620, 25960, { slope: { s: 'terre', k: 2.3 } }],
+  [24752, 25262, { dba: .85, sol: 'herbe' }], [25262, 25495, { wall: 'betonPeint', crown: 'balus', gap: .4, bed: 'terre', su: 9, sv: 6, tun: 'lisse' }], [25495, 25620, { tun: 'lisse' }], [25620, 25700, { slope: { s: 'terre', k: 2.3 } }],
+  [25700, 25905, { dba: .85, wall: 'lisse', gap: .3, sol: 'rue' }], [25905, 26262, { dba: .85, sol: 'trottoir', muret: ['dallesTag', 2.6, 3.2, 9, 5] }], [26262, 26361, { rail: 'lisses', col: 0xc6cdce }], [26361, 26540, { dba: .85, sol: 'herbe' }], [26540, 27165, { scr: ['fresque', 1.9] }], [27165, 27440, { rail: 'lisses', sol2: 'gravier' }], [27440, 27647, { rail: 'lisses' }], [27647, 28000, { dba: .85, sol: 'terre', plat: 34, muret: ['tague', 4.2, 11.4, 7, 7] }],
 ];
 const DEF = { wall: 'lisse', tun: 'lisse' };
 const find = (L2) => (s) => { let lo = 0, hi = L2.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (s < L2[m][0]) hi = m - 1; else if (s >= L2[m][1]) lo = m + 1; else return L2[m][2]; } return DEF; };
 export const profileR = find(R), profileL = find(L);
 export const REAL_MEDIAN = [[6300, 8620], [9020, 9720], [11060, 11360], [12190, 12372], [12555, 12700], [13554, 13724], [14600, 14736], [15312, 15578], [15645, 15815], [16105, 16522], [16743, 16947],
   [17185, 17565], [17618, 17780], [17841, 17919], [18009, 18107], [18151, 18559], [18774, 18998], [19309, 19424], [20046, 20436], [20536, 20800],
-  [23060, 23345], [24440, 24752], [25020, 25494], [25622, 25760]];
+  [23060, 23345], [24440, 24752], [25020, 25494], [25622, 25960], [26330, 26470]];
 // v31 — objets isolés relevés : mâts de grande hauteur, grues, voiles dans le TPC, caténaires, mâts de stade, rampes de l'échangeur Maillot, structures métalliques
 export const REAL_PROPS = [
   { k: 'hmast', s: 17738, la: 16 }, { k: 'hmast', s: 17890, la: -34, h: 26 }, { k: 'hmast', s: 18236, la: -31, h: 26 }, { k: 'hmast', s: 17560, la: 40 },
@@ -111,5 +115,16 @@ export const REAL_PROPS = [
   { k: 'passe', s: 23996 }, { k: 'rayures', s: 23741.5, la0: 38.4, la1: 46.5, h: 36.6 },
   { k: 'voies', s0: 24216, s1: 24420 }, { k: 'catv', s: 24236, la: 48 }, { k: 'catv', s: 24300, la: 74 }, { k: 'catv', s: 24372, la: 52 }, { k: 'catv', s: 24260, la: -58 }, { k: 'catv', s: 24340, la: -78 }, { k: 'catv', s: 24400, la: 96 },
   { k: 'hmast', s: 24560, la: -40, h: 30 }, { k: 'hmast', s: 24690, la: 44, h: 30 },
+  // v33 — la Villette
+  { k: 'ecran', s0: 25735, s1: 25866, h: 4 }, { k: 'station', s: 25834, s0: 25788, s1: 25880, la0: -28, la1: -42 }, { k: 'passeV', s: 25955 },
+  { k: 'sheds', s: 25811, la0: -76, la1: -146, y: 23, h: 6.5, at: [[25786, 25798], [25798, 25810], [25815, 25827], [25827, 25839], [25839, 25851], [25851, 25863]] },
+  { k: 'plaque', s: 25914, p: [2621, -4672.8, 2636.5, -4652.2], y0: 7.5, y1: 22, v: 'vitreMiroir', su: 14, sv: 14, e: .7 }, { k: 'plaque', s: 25940, p: [2640.5, -4649.2, 2660, -4645.8], y0: 7.5, y1: 22, v: 'vitreMiroir', su: 14, sv: 14, e: .7 },
+  { k: 'plaque', s: 26098, p: [2803, -4634.4, 2818.6, -4634.9], y0: 6, y1: 18, v: 'vitreMiroir', su: 14, sv: 14, e: .7 }, { k: 'plaque', s: 26236, p: [2921.5, -4523.1, 2941, -4526.3], y0: 22.5, y1: 31.4, v: 'blancPanneau', su: 60, sv: 60, e: .5, t: [1.1, 1.08, 1.02] },
+  { k: 'bande', s: 26784, p: [3466.3, -4725.9, 3518, -4711], h: 115.6 }, { k: 'hmast', s: 26640, la: -58, h: 30 },
+  { k: 'voies', s0: 27258, s1: 27402 }, { k: 'catv', s: 27282, la: 44 }, { k: 'catv', s: 27340, la: 78 }, { k: 'catv', s: 27378, la: 40 }, { k: 'catv', s: 27300, la: 120 }, { k: 'catv', s: 27300, la: -62 }, { k: 'catv', s: 27366, la: -80 },
+  { k: 'train', s: 27276, la0: 40, la1: 190, c: 'idf' }, { k: 'train', s: 27312, la0: 52, la1: 252, c: 'tgv' }, { k: 'train', s: 27348, la0: 90, la1: 210, c: 'idf' }, { k: 'train', s: 27294, la0: 110, la1: 230, c: 'tgv' }, { k: 'train', s: 27330, la0: -150, la1: -40, c: 'idf' },
+  { k: 'chapiteau', s: 27453, la: 41 }, { k: 'pyr', s: 27585, p: [[4226, -4152.5, 15, 13, 48.3, 12], [4186.5, -4207, 12, 0, 47, 11], [4167, -4170, 13, 0, 44, 11], [4203, -4163, 10, 0, 50, 12]] },
+  { k: 'quai', s: 27588, sg: -1 }, { k: 'quai', s: 27647, sg: 1 },
+  { k: 'grue', s: 26470, la: 210, h: 50, a: 1.2 }, { k: 'grue', s: 26700, la: 150, h: 46, a: 2.4 }, { k: 'grue', s: 27180, la: -140, h: 40, a: 4 },
   { k: 'grue', s: 22500, la: 108, h: 52, a: 2.6 }, { k: 'grue', s: 22668, la: -62, h: 46, a: .4 }, { k: 'grue', s: 22590, la: 66, h: 44, a: 3.6 },
 ];

@@ -953,3 +953,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - Adidas Arena : BD TOPO (retirée de `skyline.js`). Station-service (`SPOTS` fuel) déplacée à 7800, hors zone.
 - **Limites** : texte du portique s 23250 en partie illisible sur Street View ; bretelles de l'A 1 simplifiées (géométrie générique du jeu) ; enseignes non reproduites.
 - Cache SW `periph-v32`, `?v=32`.
+
+## v33 — tronçon réaliste prolongé jusqu'à la Porte de la Villette et au canal de l'Ourcq (déc. 2026)
+- `REAL_ZONE` = 6200 → 27800 : écran acoustique d'Aubervilliers, passerelle et bureaux du Millénaire, écrans à volutes, canal Saint-Denis, viaduc de la Villette, voies de l'Est, chapiteau bleu, Grands Moulins de Pantin, canal de l'Ourcq, début du remblai de Pantin. Identifiants BD TOPO ≥ 3001 ; tirage `rndD` (tronçons v30-v32 inchangés : 0 arbre, 0 bâtiment de différence).
+- **6 couches** (82, feuille `a5.webp`) : multicolore, finsTerracotta, tourVillette, reliefNoir, lamesAcier, fresque. Panneaux plus larges que hauts : dessiner avec `etire` / `spirale(ay)` pour compenser l'étirement.
+- **REAL_PROPS** : `ecran`, `station`, `passeV`, `sheds`, `plaque`, `bande` (tour), `train`, `chapiteau`, `pyr`, `quai`. Profils : `plat` (terrain au niveau de la route sur n mètres), `sol2` (sol lointain), `col` (teinte des lisses), `muret[3..4]` (échelle).
+- `ramps.talusSep` forcé entre 25725 et 25871 (séparation en bord de chaussée, sous l'écran). `rg.cantR` : potence sur montant de rive. Conifères : cartes de feuillage moins horizontales (toutes zones).
+- **Limites** : terrain du jeu plat (la vallée de l'Ourcq est rendue par des hauteurs relatives) ; viaduc continu là où un court remblai existe entre 26925 et 27140 ; enseignes et fresques non reproduites à l'identique ; bâtiments du Millénaire sans hauteur dans la BD TOPO estimés à vue.
+- Cache SW `periph-v33`, `?v=33`.

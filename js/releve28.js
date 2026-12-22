@@ -9,8 +9,8 @@
 // 19850-20350 (Asnières nord).
 // ============================================================
 
-export const SECTORS = [[3100, 4250], [4600, 25700]];
-export const SECTOR = [3100, 25700];
+export const SECTORS = [[3100, 4250], [4600, 27800]];
+export const SECTOR = [3100, 27800];
 export const inSector = (s) => SECTORS.some(([a, b]) => s >= a && s < b);
 const F = { wall: 'talus', screen: 'talus', veg: 'fourre' };   // talus couvert d'un fourré dense
 
@@ -70,7 +70,7 @@ export const SIDE_G = [
   [19307, 19465, F], [20534, 20900, { screen: 'muret', veg: 'platanes' }],
 ];
 export const MEDIAN_WIDE = [[5470, 5750], [12554, 12701], [20560, 20700]];
-export const LAMPS = [[7650, 8200, 'edgeY'], [11450, 11950, 'medY'], [18835, 18990, 'edgeY'], [19310, 19462, 'edgeY'], [20046, 20150, 'edgeY'], [22080, 22560, 'edgeY']];
+export const LAMPS = [[7650, 8200, 'edgeY'], [11450, 11950, 'medY'], [18835, 18990, 'edgeY'], [19310, 19462, 'edgeY'], [20046, 20150, 'edgeY'], [22080, 22560, 'edgeY'], [26361, 27165, 'edgeY']];
 
 const P = (name) => ({ kind: 'porte', name });
 const A10 = { kind: 'blue', text: 'BORDEAUX-NANTES', ref: 'A 10' };
@@ -229,6 +229,16 @@ export const FEATURES = [
   { type: 'rg', s: 25128, panels: [{ at: 0.6, lines: [{ kind: 'vers', ref: 'A 3-A 4-A 6' }, { kind: 'green', text: 'ORLY', plane: true }] }, { at: 2.4, lines: [P('Porte de la Villette')] }, { at: 'R', lines: [D('N 301', '150 m'), P("Porte d'Aubervilliers"), { kind: 'down', n: 2 }] }] },
   { type: 'rg', s: 25238, cant: true, panels: [{ at: 'R', lines: [D('N 301', null), P("Porte d'Aubervilliers"), { kind: 'down', n: 1 }] }] },
   { type: 'limit', s: 25290 }, { type: 'limit', s: 25318, median: true }, { type: 'noStop', s: 25672 },
+  // ---- v33 : approche et Porte de la Villette, canal de l'Ourcq — relevé Street View (juin/sept. 2026) ----
+  { type: 'rg', s: 25806, vmsAt: 1.6, panels: [{ at: 'R', lines: [D('N 2', '500 m'), P('Porte de la Villette')] }] }, { type: 'fuelSign', s: 25808, dist: '500 m' },
+  { type: 'danger', s: 25882 }, { type: 'sos', s: 25903 },
+  { type: 'rg', s: 26078, panels: [{ at: 1.0, lines: [P('Porte de Pantin')] }, { at: 'R', lines: [D('N 2', '200 m'), P('Porte de la Villette')] }] },
+  { type: 'limit', s: 26118 }, { type: 'limit', s: 26111, median: true },
+  { type: 'rg', s: 26250, cantR: true, panels: [{ at: 'R', lines: [D('N 2', null, true), P('Porte de la Villette')] }] }, { type: 'fuelSign', s: 26251, dist: '' },
+  { type: 'limit', s: 26345 }, { type: 'sos', s: 26422 }, { type: 'sosDist', s: 26440, dist: '100 m' }, { type: 'sos', s: 26880 }, { type: 'danger', s: 26985 },
+  { type: 'limit', s: 27085, median: true }, { type: 'limit', s: 27122 }, { type: 'sos', s: 27414 },
+  { type: 'board', s: 27432, lines: [D('N 3', '600 m'), P('Porte de Pantin')] },
+  { type: 'rg', s: 27722, vmsAt: .12, panels: [{ at: 2.3, lines: [P('Porte du Pré-Saint-Gervais')] }, { at: 'R', lines: [D('N 3', '250 m'), P('Porte de Pantin')] }] }, { type: 'noStop', s: 27724 },
 ];
 
 

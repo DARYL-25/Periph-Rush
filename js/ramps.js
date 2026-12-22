@@ -116,6 +116,7 @@ export class Ramps {
     if (o.parallel || o.g < 1.3 || o.room < 1.3) return false;
     const sv = this.track.survey ? this.track.survey.side(s, 1) : null;
     const inner = (list || this.at(s, hMain)).some((q) => q !== o && !q.parallel && q.gap < o.gap);
+    if (s > 25725 && s < 25871) return !inner;   // v33 : écran acoustique posé en bord de chaussée (Porte d'Aubervilliers)
     return !inner && o.hr - hMain > 1.5 && !!sv && sv.wall === 'talus';
   }
   // demi-épaisseur de la séparation (DBA / mur) entre chaussée et bretelle

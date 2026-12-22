@@ -1,7 +1,7 @@
 """v30 — textures « réalistes » du tronçon Porte d'Orléans → Porte Dauphine.
 Tout est synthétisé ici (aucune image Street View ni photo tierce) d'après les parements observés sur place :
 albédo 512² par couche, masque de vitrage 512², normales + rugosité 256². Façades : TOUJOURS 4 travées × 4 niveaux.
-Usage : python3 tools/real/textures.py [planche.jpg]   → assets/real/{a0..a4,g0,n0}.webp + js/real-layers.js
+Usage : python3 tools/real/textures.py [planche.jpg]   → assets/real/{a0..a5,g0,n0}.webp + js/real-layers.js
 """
 import cv2, numpy as np, os, sys, json
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -461,6 +461,34 @@ def f_lamesNoires():    # grandes lames horizontales noires devant un vitrage (f
     for k in range(32): t.rect(0, k * 32, N, k * 32 + 17, 0x2a2d30, h=3, rough=.55, glass=0); t.shade(0, k * 32 + 17, N, k * 32 + 27, .4, 1)
     return wear(t, 912, .1)
 @layer
+def f_multicolore():    # bureaux du canal Saint-Denis (Porte de la Villette) : bandes vitrées et panneaux prune, rose, ocre, bleu gris
+    t = Tex(0x8a3350, .55); r = np.random.RandomState(1001); P = [0x9c2f52, 0x7c2740, 0xb5476a, 0xd8a9ae, 0x8fb0bd, 0xc9a648, 0xc4c7c6, 0xa83a44, 0x6f8f9c]
+    for j in range(4):
+        x = 0
+        while x < N: w = [64, 128, 96, 160][r.randint(4)]; t.rect(x, j * C, min(N, x + w), j * C + C, P[r.randint(len(P))], h=.6, rough=.5); t.rect(x, j * C, x + 3, j * C + C, 0x4b2632, h=-.6); x += w
+    for i, j, x, y, s in cells():
+        o = [6, 14][(i + j) % 2]; window(t, x + o, y + 62, x + 256 - o - 14, y + 186, s, 0xd9dcdc, 6, 3, base=0x465a68, reveal=3)
+        if r.rand() < .45: t.rect(x + 96, y + 62, x + 118, y + 186, P[r.randint(len(P))], h=.5, glass=0)
+    for j in range(4): t.rect(0, j * C, N, j * C + 5, 0x55303c, h=-1, glass=0)
+    return wear(t, 1002, .06)
+@layer
+def f_finsTerracotta(): # bureaux du Millénaire : vitrage toute hauteur, lames verticales terre cuite et blanches, nez de dalle clair
+    t = curtainwall(0x54636c, 0x8b8f90, 1011, 2, None, mw=4, trans=6, var=.45); r = np.random.RandomState(1012)
+    for j in range(4):
+        t.rect(0, j * C, N, j * C + 26, 0xc9bdb0, h=2, rough=.7, glass=0); t.shade(0, j * C + 26, N, j * C + 60, .5, 1)
+        for k in range(16):
+            x = k * 64 + [0, 10, 4, 14][(k + j) % 4]; c = 0xa8482f if (k + j) % 2 == 0 else [0xd9cfc4, 0x9b4029][r.randint(2)]
+            t.rect(x, j * C + 26, x + 17, j * C + C, c, h=5, rough=.7, glass=0); t.shade(x + 17, j * C + 26, x + 27, j * C + C, .45, 1, False)
+    return wear(t, 1013, .06)
+@layer
+def f_tourVillette():   # tour de la Porte de la Villette : trame carrée de béton brun rosé, une baie par alvéole
+    t = concrete(0xa08a7c, 1021, .1, .15)
+    for i, j, x, y, s in cells():
+        t.rect(x + 26, y + 34, x + 230, y + 222, 0x7b685c, h=-1.5); t.shade(x + 26, y + 34, x + 230, y + 80, .55, 1); window(t, x + 46, y + 54, x + 210, y + 206, s, 0x5b5149, 7, 2, base=0x3e4d57, reveal=0)
+        t.rect(x, y + 236, x + C, y + 242, 0x6d5c51, h=-1)
+        t.rect(x, y, x + 5, y + C, 0x7d6b5f, h=-1)
+    return wear(t, 1022, .15)
+@layer
 def w_pierre():         # murs de pierre à bossage (Versailles, Plaine) : assises irrégulières gris-beige
     return stonewall(0xc6b89c, [3, 2, 3, 2.4, 3, 2, 3.2, 2.4, 3, 2], 401, 110, 260, 4, .26, .8, 0x7d7362, 0xd4c7aa, .25, .2)
 @layer
@@ -569,6 +597,52 @@ def w_betonPeint():     # murs de tranchée noircis, coulures de peinture (Porte
         m = np.clip(1 - dx / w, 0, 1) * (y > y0) * np.clip(1.3 - (y - y0) / 640, 0, 1) * np.clip(fbm(34, 963 + k, 4, fy=3) * 2.6 - .95, 0, 1); t.tint(c, m * .75)
     for i in range(3): t.rect(i * N // 3, 0, i * N // 3 + 5, N, 0x3a352d, h=-2)
     return t
+def etire(t, seed, n, big, cols, ay):
+    """graffitis dessinés sans déformation pour un panneau ay fois plus large que haut (la texture y est étirée)"""
+    A, B2 = Tex(0x000000), Tex(0xffffff); H2 = int(N / ay)
+    for q in (A, B2): tag(q, seed, n, big, cols)
+    al = np.clip(1 - (B2.a - A.a).mean(2), 0, 1); y0 = int(N * .62 - H2 / 2); al = cv2.resize(al[y0:y0 + H2], (N, N), interpolation=cv2.INTER_CUBIC)[..., None]; c = cv2.resize(A.a[y0:y0 + H2], (N, N), interpolation=cv2.INTER_CUBIC)
+    al = np.clip(al, 0, 1); t.a = t.a * (1 - al) + np.clip(c, 0, 1); return t
+def spirale(im, cx, cy, R, turns, a0, sg, w, c, ay=1.0):
+    q = []; n = int(turns * 40)
+    for k in range(n + 1): f = k / n; a = a0 + sg * f * turns * 6.283; rr = R * (1 - f) ** .8; q.append((cx + np.cos(a) * rr, (cy + np.sin(a) * rr * ay)))
+    for p0, p1 in zip(q[:-1], q[1:]): cv2.line(im, (int(p0[0]), int(p0[1])), (int(p1[0]), int(p1[1])), c, 1)
+    if ay > 1: K = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, int(w)), max(3, int(w * ay)))); im[:] = cv2.dilate(im, K)
+    else: im[:] = cv2.dilate(im, np.ones((w, w)))
+@layer
+def w_reliefNoir():     # écran de la Porte de la Villette : grands panneaux de béton noirci à volutes en relief (4 panneaux), graffitis argentés
+    t = concrete(0x4a4744, 1031, .25, .4); r = np.random.RandomState(1032); H = np.zeros((N, N), np.float32)
+    for i in range(4):
+        x0 = i * C
+        for k in range(11):
+            cx, cy, R = x0 + r.randint(20, 236), r.randint(140, 940), r.randint(34, 82); L0 = np.zeros((N, N), np.float32); spirale(L0, cx, cy, R, r.uniform(1.2, 2.2), r.uniform(0, 6.28), [-1, 1][k % 2], int(r.randint(8, 13)), 1.0, 5.6)
+            L0[:, :x0 + 8] = 0; L0[:, x0 + C - 8:] = 0; L0[:70] = 0; H = np.maximum(H * (1 - .55 * (cv2.dilate(L0, np.ones((31, 7))) > .1)), L0)
+    H = cv2.GaussianBlur(H, (0, 0), 1.6, sigmaY=8); t.h += H * 7; g = np.gradient(H); t.mul(np.clip(1 + (g[0] * 16 - g[1] * 2.6), .35, 1.9)); t.mul(.78 + H * .42)
+    big = np.clip(fbm(3, 1040, 3) * 3 - 1.45, 0, 1) * np.clip(np.linspace(0, 1, N)[:, None] * 3 - .7, 0, 1); t.tint(0xc3c6c8, big * (.25 + H * .5))
+    b0 = t.a.copy(); etire(t, 1034, 16, 1.0, (0xc9ccce, 0xb9bcc0, 0x17181a, 0x7a4a2a, 0x3f5d9c), 5.6); t.a = b0 * .25 + t.a * .75
+    for i in range(4): t.rect(i * C - 4, 0, i * C + 5, N, 0x151413, h=-4)
+    t.rect(0, 0, N, 60, 0x4d4a46, h=3); t.shade(0, 60, N, 96, .5, 1); t.rect(0, N - 46, N, N, 0x9a9285, h=2); t.ns = 1.4; t.r[:] = .8; return t
+@layer
+def w_lamesAcier():     # écran métallique de l'avenue de la Porte d'Aubervilliers : lames horizontales gris vert, bandeau translucide sombre
+    t = Tex(0x7d8984, .55); t.mul(1 + (fbm(4, 1041) - .5) * .25)
+    for k in range(9): y = 200 + k * 91; t.rect(0, y, N, y + 60, 0x87938d, h=3, k=1); t.shade(0, y, N, y + 60, 1.12, .92); t.rect(0, y + 60, N, y + 91, 0x5d6965, h=-2); t.shade(0, y + 60, N, y + 80, .5, 1)
+    t.mul(1 + (fbm(5, 1043) - .5) * .3); st = np.clip(fbm(26, 1044, 4, fy=2) * 1.6 - .75, 0, 1); t.tint(0x38372f, st * .5)
+    b0 = t.a.copy(); etire(t, 1045, 10, 1.7, (0xdfe1e2, 0x1d1e20, 0x9fb0bb, 0xa0423a, 0xe4e4e0), 3.0); m = np.clip(np.linspace(-1.2, 1.6, N)[:, None], 0, 1); t.a = b0 * (1 - m[..., None] * .85) + t.a * m[..., None] * .85
+    t.rect(0, 0, N, 172, 0x3f4649, h=1, rough=.25); t.shade(0, 0, N, 172, 1.25, .8); t.rect(0, 168, N, 200, 0x6e7874, h=4)
+    for i in range(4): t.rect(i * C, 0, i * C + 9, N, 0x5b6562, h=5)
+    return t
+@layer
+def w_fresque():        # muret-écran blanc de la Villette, côté banlieue : panneaux blancs, courbes noires peintes et oculi
+    t = concrete(0xd8d6cd, 1051, .12, .3); r = np.random.RandomState(1052)
+    for i in range(4):
+        x0 = i * C
+        if i % 2 == 0:
+            for k in range(7): im = np.zeros((N, N), np.float32); spirale(im, x0 + r.randint(30, 226), r.randint(250, 900), r.randint(26, 70), r.uniform(.35, .9), r.uniform(0, 6.28), [-1, 1][k % 2], int(r.randint(5, 12)), 1.0, 6.5); im[:, :x0 + 8] = 0; im[:, x0 + C - 8:] = 0; t.tint([0x1d1e1f, 0x1d1e1f, 0x5f9d9a][k % 3], im * .92)
+        else:
+            for e in (64, 192): cv2.ellipse(t.a, (x0 + e, 430), (17, 125), 0, 0, 360, (.16, .19, .2), -1, cv2.LINE_AA); cv2.ellipse(t.a, (x0 + e, 430), (20, 146), 0, 0, 360, (.62, .61, .57), 5, cv2.LINE_AA)
+            if i == 3: panneauxTag(t, 1056, x0 + 14, x0 + C - 14, 560, 980, 2)
+        t.rect(x0 - 4, 0, x0 + 6, N, 0x8d8b84, h=-3)
+    t.rect(0, 0, N, 60, 0xe4e2da, h=3); t.shade(0, 60, N, 100, .7, 1); return t
 @layer
 def w_dba():            # séparateurs et murets : béton brun-gris rugueux, tête claire, pied noirci
     t = concrete(0xb3a996, 531, .1, .34, .2); t.ns = .7; t.h += fbm(70, 3, 3) * .9; t.tint(0x4d463c, np.linspace(0, 1, N)[:, None] ** 3 * .45 * np.ones((N, N))); t.tint(0x6e6c4e, np.clip(fbm(9, 66, 5) * 2 - 1.15, 0, 1) * .22)
@@ -635,8 +709,8 @@ def normal(t):
     n = np.stack([-gx, gy, np.ones_like(gx)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); return n
 
 if __name__ == '__main__':
-    out = os.path.join(ROOT, 'assets', 'real'); os.makedirs(out, exist_ok=True); names = list(L); assert len(names) <= 80, len(names)
-    A = [np.zeros((2048, 2048, 3), np.uint8) for _ in range(5)]; NL = (len(names) + 7) // 8; G = np.zeros((NL * 512, 4096), np.uint8); NR = np.zeros((NL * 256, 2048, 3), np.uint8); avg = {}
+    out = os.path.join(ROOT, 'assets', 'real'); os.makedirs(out, exist_ok=True); names = list(L); assert len(names) <= 96, len(names)
+    A = [np.zeros((2048, 2048, 3), np.uint8) for _ in range(6)]; NL = (len(names) + 7) // 8; G = np.zeros((NL * 512, 4096), np.uint8); NR = np.zeros((NL * 256, 2048, 3), np.uint8); avg = {}
     for i, n in enumerate(names):
         t = L[n](); a = np.clip(cv2.resize(np.clip(t.a, 0, 1), (512, 512), interpolation=cv2.INTER_AREA), 0, 1); g = cv2.resize(t.g, (512, 512), interpolation=cv2.INTER_AREA); r = cv2.resize(t.r, (256, 256), interpolation=cv2.INTER_AREA)
         nn = normal(t); s, k = divmod(i, 16); y, x = divmod(k, 4); A[s][y * 512:y * 512 + 512, x * 512:x * 512 + 512] = (a * 255 + .5).astype(np.uint8)

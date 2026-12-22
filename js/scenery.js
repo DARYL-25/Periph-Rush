@@ -575,9 +575,8 @@ export function buildLandmarks(T, scene) {
   { const { x, z } = at(48.8196, 2.3466); frustum(x, z, 95, 88, 0, 20, 0xb9b6ae, 28); }
   // v12 — Zénith de Paris (La Villette) : chapiteau bleu et ses pylônes
   {
-    const { x, z } = at(48.8941, 2.3933);
-    frustum(x, z, 52, 46, 0, 9, 0x2e5fa6, 16); frustum(x, z, 46, 30, 9, 9, 0x3a6db5, 16); frustum(x, z, 30, 6, 18, 8, 0x4778bd, 16);
-    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; box(x + Math.cos(a) * 34, z + Math.sin(a) * 34, 1.2, 1.2, 0, 32, 0xc9ced3); }
+    const { x, z } = at(48.8941, 2.3933);   // v33 : le volume (toile argentée) vient de la BD TOPO ; ne restent que les mâts
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; box(x + Math.cos(a) * 34, z + Math.sin(a) * 34, 0.9, 0.9, 0, 30, 0xc9ced3); }
   }
   // v12 — centre de valorisation des déchets d'Ivry : deux cheminées
   {

@@ -1,4 +1,4 @@
-// v30 — génère js/real-data.js : tronçon réel Porte de Gentilly/Orléans → Porte de la Chapelle
+// v30 — génère js/real-data.js : tronçon réel Porte de Gentilly/Orléans → Porte de la Villette
 // Sources : IGN BD TOPO® et RGE ALTI® (Licence Ouverte Etalab 2.0), « Les arbres » Ville de Paris (ODbL).
 // L'axe OSM du jeu est l'axe de la CHAUSSÉE INTÉRIEURE ; le jeu le traite comme l'axe du TPC → tout est décalé
 // latéralement de shift(s) (≈ 6 à 9 m) pour que bâtiments, arbres et ponts tombent à leur vraie distance du bord.
@@ -6,12 +6,12 @@ import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { Track } = await import(path.join(ROOT, 'js/track.js'));
 const { Ramps } = await import(path.join(ROOT, 'js/ramps.js'));
-const S0 = 6200, S1 = 25700, M0 = S0 - 300, M1 = S1 + 200;
+const S0 = 6200, S1 = 27800, M0 = S0 - 300, M1 = S1 + 200;
 globalThis.__NO_REAL_ELEV = true;
 const t = new Track(); const ramps = new Ramps(t);
 const T = Object.fromEntries(fs.readFileSync(ROOT + '/data/real/ign_bdtopo_corridor.txt', 'utf8').split(/^##/m).map((s) => [s[0], s.split('\n').slice(1).filter(Boolean)]).filter((x) => x[1].length));
 const mk = ((a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let q = Math.imul(a ^ a >>> 15, 1 | a); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; });
-const rnd = mk(30), rnd0 = rnd, rndB = mk(31), rndC = mk(32);   // rndB : tronçon v31, pour ne rien changer au tirage du tronçon v30
+const rnd = mk(30), rnd0 = rnd, rndB = mk(31), rndC = mk(32), rndD = mk(33);   // rndB : tronçon v31, pour ne rien changer au tirage du tronçon v30
 const ax = [], p = {}; for (let s = M0 - 100; s < M1 + 100; s += 2) { t.pointAt(s, p); ax.push([s, p.x, p.z, p.rx, p.rz]); }
 function proj(x, z) { let b = 1e12, k = 0; for (let i = 0; i < ax.length; i += 5) { const d = (ax[i][1] - x) ** 2 + (ax[i][2] - z) ** 2; if (d < b) { b = d; k = i; } } for (let i = Math.max(0, k - 6); i < Math.min(ax.length, k + 7); i++) { const d = (ax[i][1] - x) ** 2 + (ax[i][2] - z) ** 2; if (d < b) { b = d; k = i; } } const a = ax[k], tx = a[4], tz = -a[3]; return [a[0] + (x - a[1]) * tx + (z - a[2]) * tz, (x - a[1]) * a[3] + (z - a[2]) * a[4]]; }
 const w2 = (s, la) => { t.pointAt(s, p); return [p.x + p.rx * la, p.z + p.rz * la]; };
@@ -40,7 +40,9 @@ let H = G.map((s, i) => { let h = zr[i] - gr[i]; const c = t.covers.find((q) => 
     // v31 : Maillot, Champerret, Asnières (tranchées), pont-rail de Clichy (au niveau du sol) puis viaduc jusqu'à Saint-Ouen
     [17230, -5.8], [17350, -5.6], [17440, -6.0], [17560, -6.8], [17620, -6.8], [17660, -6.1], [17740, -6.3], [17780, -6.8], [17845, -6.8], [17880, -6.4], [17918, -6.8], [18010, -6.8], [18050, -6.5], [18105, -6.8], [18155, -6.8], [18200, -6.4], [18300, -6.4], [18325, -6.7], [18440, -6.7], [18560, -6.8], [18775, -6.8], [18830, -6.2], [18920, -5.8], [18960, -6.2], [18998, -6.8], [19310, -6.8], [19340, -5.3], [19430, -5.3], [19462, -6.7], [19988, -6.8], [20030, -6.4], [20110, -6.0], [20150, -6.6], [20215, -6.6], [20270, -4.2], [20310, -2.8], [20360, -1.6], [20430, -0.9], [20540, -0.8], [20600, -0.2], [20700, 0.9], [20785, 2.4], [20850, 4.2], [20940, 6.0], [21020, 6.9], [21300, 7.0], [21480, 5.9], [21650, 5.2], [21900, 4.7], [22050, 4.7], [22160, 5.6], [22300, 6.0], [22560, 6.0], [22700, 5.9], [22850, 6.4], [23000, 6.6],
     // v32 : viaduc de Clignancourt et des voies ferrées du Nord, échangeur A 1, puis remblai et tranchée de la Porte d'Aubervilliers
-    [23100, 6.0], [23200, 5.8], [23400, 5.2], [23480, 5.6], [23600, 6.4], [23680, 5.0], [23780, 3.2], [23840, 3.2], [23920, 5.0], [24000, 6.8], [24100, 8.8], [24200, 10.6], [24300, 11.6], [24600, 11.6], [24700, 10.6], [24752, 9.4], [24800, 8.2], [24900, 6.6], [25000, 3.9], [25100, 2.4], [25200, 1.1], [25260, 0], [25300, -1.6], [25350, -3.6], [25400, -5.4], [25480, -6.8], [25625, -6.8], [25680, -3.6], [25740, -1.4], [25800, -0.2], [25900, 0]];
+    [23100, 6.0], [23200, 5.8], [23400, 5.2], [23480, 5.6], [23600, 6.4], [23680, 5.0], [23780, 3.2], [23840, 3.2], [23920, 5.0], [24000, 6.8], [24100, 8.8], [24200, 10.6], [24300, 11.6], [24600, 11.6], [24700, 10.6], [24752, 9.4], [24800, 8.2], [24900, 6.6], [25000, 3.9], [25100, 2.4], [25200, 1.1], [25260, 0], [25300, -1.6], [25350, -3.6], [25400, -5.4], [25480, -6.8], [25625, -6.8], [25680, -3.6], [25740, -1.4], [25800, -0.2], [25900, 0],
+    // v33 : remblai, canal Saint-Denis, viaduc de la Porte de la Villette, voies de l'Est, canal de l'Ourcq (le terrain du jeu est plat : hauteurs relatives aux abords)
+    [25950, .4], [26000, 1.6], [26050, 3.2], [26100, 4.5], [26200, 6.0], [26260, 6.9], [26360, 8.4], [26400, 9.5], [26450, 10.5], [26520, 11], [26700, 11], [26800, 10.2], [26900, 9.4], [27000, 8.8], [27060, 9.0], [27120, 10], [27200, 10.2], [27300, 10.4], [27420, 10.2], [27500, 9.8], [27600, 8.9], [27660, 8], [27720, 7.5], [27800, 7.2], [28000, 7.2]];
   const pl = (F, s) => { if (s < F[0][0] || s > F[F.length - 1][0]) return null; for (let i = 0; i < F.length - 1; i++) if (s <= F[i + 1][0]) return F[i][1] + (F[i + 1][1] - F[i][1]) * (s - F[i][0]) / (F[i + 1][0] - F[i][0]); };
   H = H.map((h, i) => { const s = G[i], a = pl(FIX, s) ?? pl(F2, s); return a != null ? a : s > 12345 && s < 13880 ? Math.max(-7.0, Math.min(h, -6.5)) : h; }); H = smooth(H, 3);
   for (let q = 0; q < 6; q++) { for (let i = 1; i < H.length; i++) H[i] = Math.max(H[i - 1] - .45, Math.min(H[i - 1] + .45, H[i])); for (let i = H.length - 2; i >= 0; i--) H[i] = Math.max(H[i + 1] - .45, Math.min(H[i + 1] + .45, H[i])); H = H.map((h, i) => (t.coverAt(G[i]) ? Math.min(h, -6.65) : h)); }
@@ -68,6 +70,14 @@ Object.assign(ST, {   // v31 — Maillot → Saint-Ouen, relevé Street View (ju
   2713: ['barreTerracotta', 2.85, 3.2, { k: [.2, .33, .55], t: [1.12, 1.1, 1.02] }], 2869: null, 2839: null, 2870: null, 2907: null, 2845: ['bardageBlanc', 11, 9, { h: 21, smooth: 1, t: [1.12, 1.13, 1.15] }], 2881: ['hotelOrange', 3, 3.3], 2882: ['hotelOrange', 3, 3.3], 2847: ['hbmJaune', 3, 3.1, { r: 1 }], 2861: ['hbmJaune', 3, 3.1, { r: 1 }],
   2918: ['vitreClaire', 3.6, 3.4, { smooth: 1 }], 2909: ['cadresBlancs', 3.5, 3.6], 2872: ['tourBeige', 2.8, 3.2], 2874: ['tourBeige', 2.8, 3.2], 2840: ['barreBeige', 2.8, 3.3],
 });
+Object.assign(ST, {   // v33 — Aubervilliers → la Villette → canal de l'Ourcq
+  2991: null, 2907: null, 3118: null, 3034: null, 3115: null, 3131: null, 3264: null, 2993: ['briqueBureau', 3.5, 3.4, { h: 23 }], 2994: ['grisLong', 3.4, 3.6], 2975: ['finsTerracotta', 3.8, 3.4, { h: 27, smooth: 1, t: [1.95, 1.5, 1.25] }], 2983: ['finsTerracotta', 3.8, 3.4, { smooth: 1, t: [1.95, 1.5, 1.25] }], 3000: ['bardageBlanc', 7, 7],
+  2979: ['cadresBlancs', 3.4, 3.4], 2995: ['cadresBlancs', 3.4, 3.4], 2998: ['blancPanneau', 3.4, 3.2, { t: [1, 1.02, 1.04] }], 2999: ['blancPanneau', 3, 3.2], 2996: ['enduit', 3, 3.2], 2972: ['multicolore', 3.5, 3.4, { smooth: 1 }], 2973: ['bandes', 3.5, 3.4], 2997: ['barreBlanche', 2.9, 3.3],
+  3065: ['tourVillette', 3.3, 3.0, { t: [1.55, 1.5, 1.45] }], 3052: ['barreBeige', 2.8, 3.3], 3045: ['barreBlanche', 2.8, 3.3, { t: [.92, .95, .97] }], 3048: ['barreBlanche', 2.8, 3.3, { t: [.92, .95, .97] }], 3049: ['barreBlanche', 2.8, 3.3], 3071: ['dauphine', 2.8, 3.2], 3072: ['dauphine', 2.8, 3.2], 3073: ['dauphine', 2.8, 3.2], 3074: ['dauphine', 2.8, 3.2], 3075: ['dauphine', 2.8, 3.2], 3066: ['dauphine', 2.8, 3.2], 3077: ['dauphine', 2.8, 3.2], 3078: ['dauphine', 2.8, 3.2], 3076: ['dauphine', 2.8, 3.2],
+  3091: ['barreBeige', 2.9, 3.3], 3053: ['briqueGrise', 3, 3.2], 3058: ['briqueGrise', 3, 3.2], 3059: ['briqueGrise', 3, 3.2], 3060: ['briqueGrise', 3, 3.2], 3069: ['briqueGrise', 3, 3.2, { h: 22 }], 3090: ['blancPanneau', 3, 3.1], 3093: ['bardageBlanc', 8, 8, { arch: 1 }], 3040: ['bardageBlanc', 6, 6], 3084: ['vitreClaire', 3.6, 3.4],
+  3198: ['hbmJaune', 3, 3, { r: 1 }], 3220: ['enduit', 3, 3, { m: 1 }], 3120: ['bandes', 3.4, 3.4], 3218: ['enduit', 3, 3, { r: 1 }], 3217: ['hbmJaune', 3, 3, { r: 1 }], 3216: ['enduit', 3, 3, { r: 1 }], 3215: ['rose', 3, 3, { r: 1 }], 3213: ['enduit', 3, 3, { r: 1 }], 3212: ['haussmann', 3, 3, { m: 1 }], 3211: ['hbmJaune', 3, 3, { r: 1 }], 3210: ['enduit', 3, 3, { m: 1 }], 3208: ['haussmann', 3, 3, { m: 1 }], 3207: ['hbmBrique', 3, 3, { r: 1 }], 3205: ['enduit', 3, 3, { r: 1 }], 3203: ['hbmJaune', 3, 3, { m: 1 }], 3204: ['enduit', 3, 3, { r: 1 }], 3206: ['pavMeuliere', 3, 3, { r: 1 }],
+  3128: ['bandes', 4.9, 4, { t: [1, 1, .98] }], 3125: ['pignon', 4, 4], 3260: ['trameOcre', 3.6, 3.6, { arch: 1 }], 3262: ['trameOcre', 3.6, 3.6, { arch: 1 }], 3261: ['briqueOrange', 3.6, 3.4, { m: 1 }], 3259: ['briqueOrange', 3.6, 3.4], 3105: ['briqueBureau', 4.4, 4, { h: 24, at: 27790 }], 3317: ['briqueBureau', 4.4, 4, { h: 21 }], 3127: ['bardageBlanc', 9, 9, { arch: 1, h: 15, t: [.86, .88, .9] }], 3113: ['bardageBrun', 5, 5, { t: [2.2, .55, .5] }],
+});
 const SKIP = [[13086, -82, 165], [13240, -114, 120], [12260, -143, 40]];          // modélisés à part : Parc des Princes, Jean-Bouin, tour TF1
 const pick = (a, r) => a[Math.floor(r * a.length) % a.length];
 function autoStyle(b, r) {
@@ -92,7 +102,7 @@ function addB(pts0, h, id, st) {
   for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const a = P[i], b = P[(i + 1) % n], x = a[0] + (b[0] - a[0]) * k / 4, z = a[1] + (b[1] - a[1]) * k / 4, [s, la] = proj(x, z), e = sg > 0 ? edgeR(s) + 1.9 : edgeL(s) + 2.4; push = Math.max(push, e - la * sg); }
   if (push > 9) { drop++; return; } if (push > 0) { moved++; t.pointAt(sm, p); const px = p.rx, pz = p.rz; P = P.map((q) => [q[0] + px * sg * push, q[1] + pz * sg * push]); m += push; }
   if (SKIP.some(([s, la, r]) => { const c = w2(s, la + 7); return P.some((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < r * .8); }) && h > 7) return;
-  B.push({ s: sm, m: m * sg, h, id, st, P }); obst.push(P);
+  B.push({ s: st[3]?.at ?? sm, m: m * sg, h, id, st, P }); obst.push(P);
 }
 T.B.forEach((l, id) => {
   const [h0, , , , mm, , us, na, , g] = l.split('|'); const v = g.split(' ').map(Number), P = []; for (let k = 0; k < v.length; k += 2) P.push([v[k] / 10, v[k + 1] / 10]);
@@ -100,8 +110,9 @@ T.B.forEach((l, id) => {
   if (s < M0 || s > M1) return; const sh = shift(s, la); t.pointAt(s, p); const dx = p.rx * sh, dz = p.rz * sh, Q = P.map((q) => [q[0] + dx, q[1] + dz]);
   let ar = 0; for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length]; ar += a[0] * b[1] - b[0] * a[1]; } const area = Math.abs(ar / 2);
   const st0 = ST[id]; let h = +h0; if (st0 && st0[3] && st0[3].h) h = st0[3].h; if (h < 2.5) { if (area < 90 || m < 22) return; h = us === 'Rés' ? 18 : 9; }
+  if ([2991, 2993, 2994].includes(id)) rndC();   // tirages de la v32 conservés
   if (st0 === null || (h < 4 && !st0)) return;
-  addB(Q, h, id, st0 || autoStyle({ h, mm: mm.padEnd(2, '0'), us, na, area }, s > 23200 || id >= 2696 ? rndC() : s > 17200 || id >= 1066 ? rndB() : rnd()));
+  addB(Q, h, id, st0 || autoStyle({ h, mm: mm.padEnd(2, '0'), us, na, area }, s > 25900 || id >= 3001 ? rndD() : s > 23200 || id >= 2696 ? rndC() : s > 17200 || id >= 1066 ? rndB() : rnd()));
 });
 { // second immeuble à panneaux striés, absent de la BD TOPO, relevé sur place
   const q0 = [[22626, 33], [22656, 33], [22656, 60], [22626, 60]].map(([s, la]) => w2(s, la)); addB(q0, 27, -2, ['vitreSombre', 3.6, 3.2]);   // cube vitré noir de la Porte de Saint-Ouen, postérieur à la BD TOPO
@@ -154,9 +165,15 @@ VEG.push(
   [25625, 25900, 1, 18, 5, 22, [1, 2, 4, 0, 5], 6, 14],
   [23040, 23260, -1, 11, 7, 20, [0, 1], 12, 16], [23262, 23450, -1, 16, 7, 20, [0, 0], 13, 17], [23450, 23760, -1, 12, 8, 20, [0, 1], 11, 15], [23836, 23985, -1, 17, 6, 16, [6, 0], 12, 16], [24010, 24190, -1, 8, 8, 18, [6, 0], 13, 16], [24752, 25110, -1, 22, 4, 22, [0, 0, 1], 11, 16], [25110, 25262, -1, 14, 5, 16, [0, 4, 0], 12, 17], [25262, 25495, -1, 14, 6, 13, [0], 12, 16], [25625, 25900, -1, 12, 7, 14, [0], 8, 11],
 );
-for (const [a, b, sd, dens, d0, d1, ks, h0, h1] of VEG) { const rnd = a >= 23000 ? rndC : a >= 17000 ? rndB : rnd0; const n = Math.round((b - a) * dens / 100); for (let i = 0; i < n; i++) { const s = a + (i + rnd()) * (b - a) / n, la = (sd > 0 ? edgeR(s) : edgeL(s)) + d0 + (d1 - d0) * Math.pow(rnd(), 1.15), k = ks[Math.floor(rnd() * ks.length)]; const h = k === 3 ? 1.1 + rnd() * 1.8 : h0 + (h1 - h0) * rnd(); addT(s, sd * la, k, h, k === 3 ? 1.1 : 3.2); } }
-for (const [a, b, w] of [[17270, 17436, .8], [17619, 17779, 1], [19310, 19462, .9], [25266, 25492, .9]]) for (let s = a; s < b; s += 1.15) for (const q of ramps.at(s, hAt(s))) { // v31 : végétation des talus entre chaussée et bretelles
-  if (q.parallel || q.g < 3.4 || (s > 23000 ? rndC : rndB)() > w) continue; const rndB0 = s > 23000 ? rndC : rndB; const u0 = t.mainEdgeAt(s) + q.ref + 1.9, u1 = t.mainEdgeAt(s) + q.gap - 1.5; if (u1 - u0 < .6) continue; const la = u0 + (u1 - u0) * rndB0(), big = rndB0() < .09 && u1 - u0 > 6, [x, z] = w2(s, la); TR.push([s, x, z, big ? 1 : 3, big ? 5 + rndB0() * 3 : 1 + rndB0() * 1.7, la]); }
+// v33 — la Villette
+VEG.push(
+  [25740, 25870, 1, 12, 6, 20, [0, 0], 12, 17], [25870, 25990, 1, 16, 5, 16, [1, 0, 1], 7, 12], [25990, 26262, 1, 34, 3.6, 12, [1, 1, 0, 5], 6, 10], [26300, 26361, 1, 18, 5, 22, [1, 0], 10, 14], [26361, 26515, 1, 10, 2.6, 7, [0, 1], 7, 10], [26361, 26515, 1, 9, 10, 24, [2, 2, 1], 14, 20],
+  [26519, 26700, 1, 14, 10, 40, [1, 0], 8, 12], [26640, 26680, 1, 12, 6, 12, [4, 1], 15, 18], [26700, 26920, 1, 30, 7, 45, [1, 0, 1, 2], 11, 15], [26920, 27160, 1, 14, 6, 24, [2, 0, 2, 1], 13, 18], [27490, 27585, 1, 26, 8, 40, [0, 1], 13, 18], [27180, 27600, 1, 17, 120, 240, [0, 1, 0], 13, 20], [27060, 27440, 1, 34, 225, 270, [0, 1, 0], 13, 20], [27420, 27590, 1, 12, 45, 120, [0, 1], 12, 18], [26700, 27160, 1, 10, 60, 170, [0, 1], 11, 16], [27660, 27800, 1, 26, 2.6, 8.6, [1, 1, 5, 4], 5, 9], [27660, 27800, 1, 8, 22, 30, [0], 10, 13],
+  [25700, 25770, -1, 14, 9, 20, [1, 3], 4, 7], [25890, 26010, -1, 14, 16, 30, [1, 5], 5, 8], [26020, 26200, -1, 12, 6, 13, [1, 5], 4, 7], [26340, 26520, -1, 12, 5, 14, [1, 0], 10, 15], [26560, 26920, -1, 12, 12, 40, [1, 0], 9, 13], [26960, 27160, -1, 14, 8, 26, [6, 1, 0], 13, 17], [27420, 27590, -1, 10, 10, 30, [6, 1], 11, 14], [27655, 27800, -1, 12, 3, 5, [0], 8, 11], [27655, 27800, -1, 9, 9, 13, [0], 8, 11],
+);
+for (const [a, b, sd, dens, d0, d1, ks, h0, h1] of VEG) { const rnd = a >= 25700 ? rndD : a >= 23000 ? rndC : a >= 17000 ? rndB : rnd0; const n = Math.round((b - a) * dens / 100); for (let i = 0; i < n; i++) { const s = a + (i + rnd()) * (b - a) / n, la = (sd > 0 ? edgeR(s) : edgeL(s)) + d0 + (d1 - d0) * Math.pow(rnd(), 1.15), k = ks[Math.floor(rnd() * ks.length)]; const h = k === 3 ? 1.1 + rnd() * 1.8 : h0 + (h1 - h0) * rnd(); addT(s, sd * la, k, h, k === 3 ? 1.1 : 3.2); } }
+for (const [a, b, w] of [[17270, 17436, .8], [17619, 17779, 1], [19310, 19462, .9], [25266, 25492, .9], [25880, 25925, .3], [26330, 26462, .8]]) for (let s = a; s < b; s += 1.15) for (const q of ramps.at(s, hAt(s))) { // v31 : végétation des talus entre chaussée et bretelles
+  if (q.parallel || q.g < 3.4 || (s > 25800 ? rndD : s > 23000 ? rndC : rndB)() > w) continue; const rndB0 = s > 25800 ? rndD : s > 23000 ? rndC : rndB; const u0 = t.mainEdgeAt(s) + q.ref + 1.9, u1 = t.mainEdgeAt(s) + q.gap - 1.5; if (u1 - u0 < .6) continue; const la = u0 + (u1 - u0) * rndB0(), big = rndB0() < .09 && u1 - u0 > 6, [x, z] = w2(s, la); TR.push([s, x, z, big ? 1 : 3, big ? 5 + rndB0() * 3 : 1 + rndB0() * 1.7, la]); }
 for (const l of T.V) { const f = l.split('|'); if (!/^zone|^haie/.test(f[0])) continue; const v = f[4].split(' ').map(Number), P = []; for (let k = 0; k < v.length; k += 2) P.push([v[k], v[k + 1]]); if (P.length < 4) continue; const xs = P.map((q) => q[0]), zs = P.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs); const step = /Haie/.test(f[1]) ? 5.5 : 9; for (let x = x0; x < x1; x += step) for (let z = z0; z < z1; z += step) { const X = x + rnd() * step, Z = z + rnd() * step; if (!pip(P, X, Z)) continue; const [s, la] = toGame(X, Z); if (Math.abs(la) > 85) continue; addT(s, la, pickK(rnd()), 7 + rnd() * 8, 4); } }
 function pickK(r) { return r < .5 ? 0 : r < .8 ? 1 : r < .9 ? 6 : 3; }
 for (let s = 12185; s < 12352; s += 27) { const [x, z] = w2(s, 0); TR.push([s, x, z, 0, 13, 0]); }      // platanes plantés dans le TPC (Porte de Saint-Cloud)

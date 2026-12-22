@@ -34,6 +34,7 @@ export const SKYLINE_ZONES = [
   { lat: 48.86790, lon: 2.41520, r: 70, name: 'Les Mercuriales' },
   { lat: 48.89150, lon: 2.39350, r: 85, name: 'Philharmonie' },
   { lat: 48.84306, lon: 2.25278, r: 85, name: 'Stade Jean-Bouin' },
+  { lat: 48.89415, lon: 2.39646, r: 30, name: 'Halle du boulevard périphérique, Pantin' },   // v33 : volume BD TOPO
   { lat: 48.89950, lon: 2.36130, r: 75, name: 'Adidas Arena' },
 ];
 

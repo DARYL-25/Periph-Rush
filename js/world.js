@@ -1855,7 +1855,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
           panels.sort((a, b) => a.lat - b.lat);
           for (let k = panels.length - 2; k >= 0; k--) { const a = panels[k], b = panels[k + 1]; const ov = a.lat + a.w / 2 + 0.25 - (b.lat - b.w / 2); if (ov > 0) a.lat -= ov; }
           if (f.vms) panels.push({ tex: f.vms.panel.tex, w: 6.4, h: 2.13, lat: CFG.INNER_EDGE + LW * f.vmsAt, vms: true });
-          this.gantry(ctx, f.s, Eo, panels, !!f.vms && !f.panels.length, { style: f.style || 'grey', cant: f.cant, light: f.light });
+          this.gantry(ctx, f.s, Eo, panels, !!f.vms && !f.panels.length, { style: f.style || 'grey', cant: f.cant, cantR: f.cantR, light: f.light });
           break;
         }
         case 'presign': {
@@ -2155,7 +2155,8 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
     const xs = [mh > 0.42 ? 0 : 0.0, Math.max(Eo + 0.75 + pw / 2, rv.post + (rv.trench ? -0.05 : 0.1))];
     // v28 : potence (montant unique sur le TPC, traverse en porte-à-faux jusqu'au dernier panneau)
     if (opts.cant) xs[1] = panels.reduce((m, p) => Math.max(m, p.lat + p.w / 2), 2) + 0.2;
-    for (const x of opts.cant ? [xs[0]] : xs) {
+    if (opts.cantR) xs[0] = panels.reduce((m, p) => Math.min(m, p.lat - p.w / 2), 99);   // v33 : montant unique en rive
+    for (const x of opts.cant ? [xs[0]] : opts.cantR ? [xs[1]] : xs) {
       const y0 = x < 2 ? r.h + (mh > 0.42 ? 0.1 : 0.82) : rv.postY;
       boxAt(PB, r, x, y0, pw, top - y0 + 0.1, pw, col);
       boxAt(PB, r, x, y0, pw + 0.3, 0.18, pw + 0.3, colD);
