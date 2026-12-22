@@ -1,2 +1,3 @@
 tools/snaps/
 __pycache__/
+build-tmp/

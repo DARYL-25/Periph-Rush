@@ -994,3 +994,10 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `sw.js` : installation de 4 fichiers seulement ; pages en réseau d'abord (4 s) ; cache interrogé 2,5 s max ; ménage et `navigate()` jamais attendus dans `activate` ; les 34 Mo d'assets sont mis en cache un par un après le démarrage (`postMessage('precache')`).
 - **Publication** : `PERIPH_V` + `style.css?v=` (index.html), `V` (sw.js), puis `tools/build.py`, commit de `dist/`.
 - Test WebKit : paquet `webkit2gtk-driver` + xvfb + selenium (`webdriver.WebKitGTK`, MiniBrowser `--automation`).
+
+## v38 — cause réelle du non-chargement sur iPhone (déc. 2026)
+- **Cause** : `RangeError: Maximum call stack size exceeded` dès la lecture du code (capture iPhone, `app-37.js:3894:81349`). JavaScriptCore réserve sur la pile la place des grands tableaux écrits en dur ; `REAL_BLD`/`REAL_TREES`/`REAL_ROADS` dépassaient la pile d'un iPhone (1 Mo, contre 8 sur ordinateur). Reproduit à l'identique avec `ulimit -s 1024; jsc …` et dans WebKitGTK.
+- **Correctif** : `tools/pack-data.mjs` (appelé par `tools/build.py`) convertit chaque gros tableau (`export const X = […]` sur UNE ligne) en `JSON.parse('…')`, avec contrôle d'égalité. Les sources `js/` restent inchangées et éditables.
+- **Garde-fou** : `build.py` lit le fichier final avec le moteur de Safari (`jsc`, paquet `webkit2gtk-driver`) et une pile de 256 Ko ; il échoue si la limite est dépassée. **Toujours l'avoir installé avant de publier un nouveau tronçon.**
+- 84 arbres sans coordonnées (NaN, s 13130-13199, jamais affichés) retirés de `REAL_TREES`.
+- En local sans `?bundle`, les modules bruts gardent le défaut sur un vrai iPhone : tester avec `?bundle`.

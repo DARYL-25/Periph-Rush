@@ -5,7 +5,7 @@
 // d'abord, cache interrogé avec délai maximal, gros fichiers mis en cache après le démarrage du jeu.
 // ============================================================
 
-const V = '37', CACHE = 'periph-v' + V;
+const V = '38', CACHE = 'periph-v' + V;
 const CORE = ['./', 'index.html', 'css/style.css', 'dist/app-' + V + '.js'];
 const ASSETS = [
   '.',
@@ -34,8 +34,8 @@ self.addEventListener('activate', (e) => {
     const old = keys.filter((k) => k !== CACHE);
     // ménage et relance NON attendus : tant que l'activation dure, toutes les requêtes de la page sont en attente
     old.forEach((k) => caches.delete(k));
-    // une seule fois : une page v32-v36 bloquée au chargement repart d'elle-même sur cette version
-    if (old.some((k) => /^periph-v3[2-6]$/.test(k))) setTimeout(() => self.clients.matchAll({ type: 'window' }).then((l) => l.forEach((w) => w.navigate(w.url).catch(() => {}))), 50);
+    // une seule fois : une page v32-v37 bloquée au chargement repart d'elle-même sur cette version
+    if (old.some((k) => /^periph-v3[2-7]$/.test(k))) setTimeout(() => self.clients.matchAll({ type: 'window' }).then((l) => l.forEach((w) => w.navigate(w.url).catch(() => {}))), 50);
     return self.clients.claim();
   }));
 });
