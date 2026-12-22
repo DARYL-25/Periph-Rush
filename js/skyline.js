@@ -637,7 +637,7 @@ export function buildSkyline(T, scene) {
   mercuriales(T, M);
   philharmonie(T, M);
   jeanBouin(T, M);
-  adidasArena(T, M);
+  // v32 : l'Arena de la Porte de la Chapelle vient de la BD TOPO
   montparnasse(T, M);
   laDefense(T, M);
   const group = new T.Group();

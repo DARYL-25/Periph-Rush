@@ -217,7 +217,7 @@ export class Track {
       for (let i = 1; i < m * 2; i++) { const a = (i - 1) % m, b = i % m; h[b] = clamp(h[b], h[a] - g, h[a] + g); }
       for (let i = m * 2; i > 0; i--) { const a = i % m, b = (i - 1) % m; h[b] = clamp(h[b], h[a] - g, h[a] + g); }
     }
-    // v30 : profil en long RÉEL (RGE ALTI / BD TOPO, IGN) entre la Porte de Gentilly et la Porte de Saint-Ouen
+    // v30 : profil en long RÉEL (RGE ALTI / BD TOPO, IGN) entre la Porte de Gentilly et la Porte de la Chapelle
     if (!globalThis.__NO_REAL_ELEV) {
       const E = REAL_ELEV, e0 = E.s0, e1 = E.s0 + (E.h.length - 1) * E.step;
       for (let i = 0; i < m; i++) {

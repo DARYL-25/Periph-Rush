@@ -9,8 +9,8 @@
 // 19850-20350 (Asnières nord).
 // ============================================================
 
-export const SECTORS = [[3100, 4250], [4600, 23000]];
-export const SECTOR = [3100, 23000];
+export const SECTORS = [[3100, 4250], [4600, 25700]];
+export const SECTOR = [3100, 25700];
 export const inSector = (s) => SECTORS.some(([a, b]) => s >= a && s < b);
 const F = { wall: 'talus', screen: 'talus', veg: 'fourre' };   // talus couvert d'un fourré dense
 
@@ -79,6 +79,7 @@ const ORLY = { kind: 'blue', text: 'ORLY-RUNGIS', plane: true };
 const A13 = { kind: 'green', text: 'ROUEN', ref: 'A 13' };
 const VERS = { kind: 'vers', ref: 'A 14-A 15-A 1' };
 const CDG = { kind: 'green', text: 'CH. DE GAULLE', plane: true };
+const BCDG = { kind: 'blue', text: 'CH. DE GAULLE', plane: true };
 const D = (ref, dist, arrow = false) => ({ kind: 'ref', ref, dist, arrow });
 
 // équipements relevés (at = position latérale en largeurs de voie depuis le TPC ; 'R' = au-dessus de la sortie)
@@ -215,6 +216,19 @@ export const FEATURES = [
   { type: 'rg', s: 21468, vmsAt: 1.0, panels: [{ at: 'R', lines: [D('D 111', '600 m'), P('Porte de Saint-Ouen')] }] }, { type: 'fuelSign', s: 21470, dist: '600 m' },
   { type: 'rg', s: 22008, cant: true, panels: [{ at: 'R', lines: [D('D 111', null, true), P('Porte de Saint-Ouen')] }] }, { type: 'fuelSign', s: 22010, dist: '' },
   { type: 'noStop', s: 22130 }, { type: 'sos', s: 22652 }, { type: 'limit', s: 22872 }, { type: 'limit', s: 22874, median: true },
+  // ---- v32 : Montmartre, Clignancourt, la Chapelle, approche d'Aubervilliers — relevé Street View (juin/sept. 2026) ----
+  { type: 'sos', s: 22928 }, { type: 'noStop', s: 23236 },
+  { type: 'rg', s: 23250, vmsAt: 1.0, panels: [{ at: 2.35, lines: [{ kind: 'vers', ref: 'A 1' }, CDG] }, { at: 3.4, lines: [D('N 14', '100 m'), { kind: 'vers', ref: 'A 15' }, { kind: 'green', text: 'CERGY-PONTOISE' }, P('Porte de Clignancourt')] }] },
+  { type: 'rg', s: 23358, cant: true, panels: [{ at: 'R', lines: [D('N 14', null, true), P('Porte de Clignancourt')] }] },
+  { type: 'limit', s: 23412 }, { type: 'sos', s: 23484 }, { type: 'limit', s: 23600, median: true },
+  { type: 'sos', s: 23922 }, { type: 'rg', s: 23935, cant: true, panels: [{ at: 'R', lines: [D('A 1', '500 m'), { kind: 'blue', text: 'ST-DENIS' }, BCDG, { kind: 'blue', text: 'LILLE-BRUXELLES' }, P('Porte de la Chapelle')] }] },
+  { type: 'rg', s: 24118, vmsAt: 0.95, panels: [{ at: 2.35, lines: [{ kind: 'vers', ref: 'A 3-A 4-A 6' }, { kind: 'green', text: 'ORLY', plane: true }, P("Porte d'Aubervilliers")] }, { at: 'R', lines: [D('A 1', '400 m'), { kind: 'blue', text: 'LILLE' }, BCDG, { kind: 'blue', text: 'ST-DENIS' }, P('Porte de la Chapelle')] }] }, { type: 'fuelSign', s: 24120, dist: '400 m' },
+  { type: 'rg', s: 24432, cant: true, panels: [{ at: 'R', lines: [D('A 1', null, true), { kind: 'blue', text: 'LILLE' }, BCDG, { kind: 'blue', text: 'ST-DENIS' }, P('Porte de la Chapelle')] }] }, { type: 'limit', s: 24440 },
+  { type: 'hov', s: 24752 }, { type: 'rg', s: 24818, cant: true, panels: [{ at: 'R', lines: [D('N 301', '400 m'), P("Porte d'Aubervilliers")] }] },
+  { type: 'noStop', s: 24905 }, { type: 'limit', s: 24960, median: true },
+  { type: 'rg', s: 25128, panels: [{ at: 0.6, lines: [{ kind: 'vers', ref: 'A 3-A 4-A 6' }, { kind: 'green', text: 'ORLY', plane: true }] }, { at: 2.4, lines: [P('Porte de la Villette')] }, { at: 'R', lines: [D('N 301', '150 m'), P("Porte d'Aubervilliers"), { kind: 'down', n: 2 }] }] },
+  { type: 'rg', s: 25238, cant: true, panels: [{ at: 'R', lines: [D('N 301', null), P("Porte d'Aubervilliers"), { kind: 'down', n: 1 }] }] },
+  { type: 'limit', s: 25290 }, { type: 'limit', s: 25318, median: true }, { type: 'noStop', s: 25672 },
 ];
 
 

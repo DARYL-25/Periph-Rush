@@ -1,6 +1,6 @@
 // ============================================================
-// Périph' Rush — v30 : moteur de décor RÉALISTE du tronçon Porte d'Orléans → Porte de Saint-Ouen
-//  • matériau PBR unique à tableau de textures (71 couches : façades, parements, sols) avec normales,
+// Périph' Rush — v30 : moteur de décor RÉALISTE du tronçon Porte d'Orléans → Porte de la Chapelle
+//  • matériau PBR unique à tableau de textures (76 couches : façades, parements, sols) avec normales,
 //    rugosité et vitrages qui reflètent le ciel ; fenêtres allumées la nuit
 //  • ~1 000 bâtiments réels (emprises + hauteurs IGN) : façade attribuée une par une au premier rang
 //  • ~11 800 arbres (positions/essences Ville de Paris + alignements relevés), feuillage photographique
@@ -198,7 +198,11 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     seg((r) => slope(r) && pf(r).back, V.dba, (r) => [sTop(r) - .46, pf(r).back[1]], (r) => [sTop(r), pf(r).back[1]], 5, 2.4, cl);
     // extrémités d'un talus (contre un mur ou une couverture) : tympan maçonné, jamais de jour sous le terrain
     for (let i = 0; i < rows.length - 1; i++) {
-      const a = rows[i], b = rows[i + 1], sa = slope(a), sb = slope(b); if (sa === sb) continue;
+      const a = rows[i], b = rows[i + 1], sa = slope(a), sb = slope(b);
+      if (sa === sb) { // décrochement d'un mur de tranchée (retrait différent) : retour d'équerre
+        if (sa || a.s < 17000 || !open(a) || !open(b)) continue; const k = Object.assign(Object.create(b), { [key]: pf(a) }), x0 = wx(k), x1 = wx(b); if (Math.abs(x0 - x1) < .6) continue;
+        const q = [[x0, H(b)], [x1, H(b)], [x1, topY(b)], [x0, topY(b)]].map(([x, y]) => P(b, X(x), y)), vw = V[pf(a).wall || 'lisse'] || V.lisse, L = Math.abs(x1 - x0) / 6, T2 = (topY(b) - H(b)) / 6; vw.quad(vw.v(...q[0], 0, 0, W1), vw.v(...q[1], L, 0, W1), vw.v(...q[2], L, T2, W1), vw.v(...q[3], 0, T2, W1)); continue;
+      }
       const k = sa ? Object.assign(Object.create(b), { [key]: pf(a), cover: false }) : b, H0 = H(k) - .3, q = [[E(k) + .9, H0], [sTop(k) + .6, H0], [sTop(k) + .6, .02], [E(k) + .9, .02]].map(([x, y]) => P(b, X(x), y)), vw = V[pf(sa ? b : a).wall || 'lisse'] || V.lisse, L = (sTop(k) - E(k)) / 6;
       vw.quad(vw.v(...q[0], 0, 0, W1), vw.v(...q[1], L, 0, W1), vw.v(...q[2], L, -H0 / 6, W1), vw.v(...q[3], 0, -H0 / 6, W1));
     }
@@ -218,9 +222,10 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     seg(via, V.lisse, (r) => [px(r) + .45, H(r) + .74], (r) => [px(r) + .45, H(r) - 1.7], 6, 6);
     // écran antibruit posé sur la longrine (Saint-Ouen)
     const scr = (r) => via(r) && pf(r).scr, sx1 = (r) => px(r) + .22;
-    seg(scr, (r) => V[pf(r).scr[0]], (r) => [sx1(r), H(r) + .74], (r) => [sx1(r) + .12, H(r) + .74 + pf(r).scr[1]], (r) => (pf(r).scr[0] === 'acoustique' ? 12 : 8), (r) => pf(r).scr[1]);
+    seg(scr, (r) => V[pf(r).scr[0]], (r) => [sx1(r), H(r) + .74], (r) => [sx1(r) + .12, H(r) + .74 + pf(r).scr[1]], (r) => (({ acoustique: 12, mosaique: 13, cadres: 12 })[pf(r).scr[0]] || 8), (r) => pf(r).scr[1]);
     seg(scr, V.dba, (r) => [sx1(r), H(r) + .74 + pf(r).scr[1]], (r) => [sx1(r) + .3, H(r) + .74 + pf(r).scr[1]], 5, 2.4, cl);
     seg(scr, V.lisse, (r) => [sx1(r) + .3, H(r) + .74 + pf(r).scr[1]], (r) => [sx1(r) + .3, H(r) + .7], 6, 6, cd);
+    for (const r of rows) if (scr(r) && pf(r).scr[0] === 'mosaique') for (const o of [0, 2.5]) { const q = w.rowAt(r.s + o), g = P(q, X(sx1(r) + .1), 0); cylinder(B.metal, g[0], H(r) + .74, g[2], .21, .21, pf(r).scr[1] + .28, 7, rgb(0x9b8f7c)); }   // pilastres ronds
     // trottoir de la ville en encorbellement au-dessus de la voie de droite (Champerret)
     const cq = (r) => open(r) && pf(r).casq, ci = (r) => wx(r) - pf(r).casq;
     seg(cq, V.plafond, (r) => [wx(r) + .1, -1.15], (r) => [ci(r), -.85], 8, 8, shade(W1, 1.9)); seg(cq, V.dba, (r) => [ci(r), -.85], (r) => [ci(r), .5], 5, 2.4, shade(W1, 1.05)); seg(cq, V.dba, (r) => [ci(r), .5], (r) => [ci(r) + .4, .5], 5, 2.4, cl); seg(cq, V.trottoir, (r) => [ci(r) + .4, .06], (r) => [wx(r) + .5, .06], 6, 6, cd); seg(cq, V.dba, (r) => [ci(r) + .4, .5], (r) => [ci(r) + .4, .05], 5, 2.4, cd);
@@ -236,7 +241,7 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
       if (open(r) && cr(r) === 'solide' && Math.round(r.s) % 10 === 0) boxAt(V.dba, r, X(wx(r) + .16), topY(r) - .1, .62, 1.3, .9, cl, 4);
     }
     const bars = (on, x, y, col, h = 1.05) => w.railBand(B.bars, rows, on, (r) => X(x(r)), y, h, col, 2);
-    bars((r) => via(r) && pf(r).rail === 'bars', (r) => px(r) + .25, (r) => H(r) + .74, rgb(0x86a88f)); bars((r) => open(r) && cr(r) === 'bars' && !pf(r).casq, (r) => wx(r) + .15, topY, rgb(0x86a88f));
+    for (const [on, c] of [[(r) => r.s < 24190, 0x86a88f], [(r) => r.s >= 24190, 0xc2dcb4]]) bars((r) => via(r) && pf(r).rail === 'bars' && on(r), (r) => px(r) + .25, (r) => H(r) + .74, rgb(c)); bars((r) => open(r) && cr(r) === 'bars' && !pf(r).casq, (r) => wx(r) + .15, topY, rgb(0x86a88f));
     bars(cq, (r) => ci(r) + .2, () => .5, rgb(0x86a88f)); bars((r) => mur(r) && !r.cover && pf(r).rbar, (r) => E(r) + .84, (r) => H(r) + MH(r), rgb(0xa8a08c), .95);
     bars((r) => flat(r) && ext(r) && ext(r)[3], (r) => E(r) + ext(r)[0] + .8, (r) => H(r) + .3, rgb(0x15181a), 2.0); bars((r) => slope(r) && pf(r).back === undefined && pf(r).topRail, (r) => sTop(r) - .2, () => 0, rgb(0x7fa38b), 1.1);
     for (const [on, x, y, h] of [[(r) => slope(r) && pf(r).fence, (r) => E(r) + 1.62, (r) => H(r) + foot(r), 1.05], [(r) => flat(r) && pf(r).fence, (r) => E(r) + 1.6, (r) => H(r) + .1, 1.8], [(r) => via(r) && pf(r).fence, (r) => px(r) + .5, (r) => H(r) + .74, 1.7]]) { w.railBand(B.chain, rows, on, (r) => X(x(r)), y, h, railF, 2.2); for (const r of rows) if (on(r) && Math.round(r.s) % 5 === 0) boxAt(B.metal, r, X(x(r)), y(r), .06, h + .06, .06, railF); }
@@ -289,7 +294,24 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
         for (let i = 0; i <= m; i++) for (let k = 1; k <= n; k++) { const la = o.la0 + (o.la1 - o.la0) * i / m; w.tube(B.metal, P(w.rowAt(o.s0), la, k * o.h / n), P(w.rowAt(o.s1), la, k * o.h / n), .18, col); }
         continue;
       }
-      if (!inn(o)) continue; const r = w.rowAt(o.s), la = o.la, g = P(r, la, 0);
+      if (o.k === 'voies') { // faisceau ferré du Nord, à la verticale sous le viaduc
+        for (let s = Math.max(o.s0, Math.ceil(ctx.s0 / 6) * 6); s < Math.min(o.s1, s1); s += 6) { const r = w.rowAt(s), W = 330; boxAt(V.gravier, r, 0, .02, W, .12, 3.4, shade(W1, .62), 6); for (const e of [-.72, .72]) boxAt(B.metal, w.rowAt(s + e), 0, .14, W, .14, .08, rgb(0x6b5a4c)); }
+        continue;
+      }
+      if (!inn(o)) continue; const r = w.rowAt(o.s), la = o.la, g = o.la == null ? null : P(r, la, 0);
+      if (o.k === 'passe') { // passerelle technique métallique au-dessus de la chaussée extérieure
+        const E = t.mainEdgeAt(o.s), c = rgb(0xb9bdbb), y = r.h + 5.3; for (const x of [-.4, -(E + 1.5)]) boxAt(B.metal, r, x, r.h, .4, 5.4, .4, c);
+        for (const e of [-.7, .7]) { const q = w.rowAt(o.s + e); for (const yy of [0, 1.15]) boxAt(B.metal, q, -(E + 2) / 2, y + yy, E + 2.4, .12, .12, c); for (let x = .4; x < E + 1; x += 1.5) boxAt(B.metal, q, -x, y, .08, 1.15, .08, c); } boxAt(B.metal, r, -(E + 2) / 2, y, E + 2.4, .08, 1.4, rgb(0x8f9493)); for (let x = 2; x < E; x += 2.4) boxAt(B.metal, r, -x, y + 1.3, .5, .4, .4, rgb(0x33373a));
+        continue;
+      }
+      if (o.k === 'rayures') { // pignon rayé jaune, orange et noir
+        const n = 26, C3 = [rgb(0xe0b72c), rgb(0x1f2123), rgb(0xd9732a), rgb(0x1f2123)]; for (let k = 0; k < n; k++) boxAt(B.metal, r, (o.la0 + o.la1) / 2, k * o.h / n, o.la1 - o.la0, o.h / n, .5, C3[k % 4]);
+        continue;
+      }
+      if (o.k === 'catv') { // portique caténaire du faisceau, parallèle au viaduc
+        const c = rgb(0x7f8786); for (const e of [-13, 0, 13]) boxAt(B.metal, w.rowAt(o.s + e), la, 0, .35, 8.6, .35, c); for (const yy of [7.2, 8.2]) w.tube(B.metal, P(w.rowAt(o.s - 13), la, yy), P(w.rowAt(o.s + 13), la, yy), .14, c); for (let e = -10; e <= 10; e += 5) { w.tube(B.metal, P(w.rowAt(o.s + e), la, 7.2), P(w.rowAt(o.s + e), la, 5.9), .08, c); w.tube(B.metal, P(w.rowAt(o.s + e), la - 60, 5.9), P(w.rowAt(o.s + e), la + 60, 5.9), .04, rgb(0x2b2c2e)); }
+        continue;
+      }
       if (o.k === 'hmast') { // mât d'éclairage de grande hauteur à couronne mobile
         const y0 = Math.min(0, r.h), h = o.h || 30; cylinderAt(B.metal, g, y0, .34, .14, h - y0, gris);
         for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283, x = Math.cos(a) * 1.7, z = Math.sin(a) * 1.7; w.tube(B.metal, [g[0], h - .2, g[2]], [g[0] + x, h - .2, g[2] + z], .09, gris); boxWorldAt(B.metal, g[0] + x, h - .75, g[2] + z, .75, .45, .75, rgb(0x5f6364)); boxWorldAt(B.lamp, g[0] + x, h - .8, g[2] + z, .5, .06, .5, [1, 1, 1]); if (k % 3 === 0) ctx.glow.push(g[0] + x, h - .9, g[2] + z); }

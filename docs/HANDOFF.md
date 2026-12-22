@@ -945,3 +945,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - Tribunal et Palais des Congrès viennent désormais de la BD TOPO (retirés de `skyline.js`) ; Hyatt recalé.
 - **Limites** : enseignes et publicités réelles non reproduites ; second rang en façade automatique ; bâtiments absents ou sans hauteur dans la BD TOPO estimés à vue ; tunnels de Champerret/Courcelles peu lisibles sur Street View.
 - Cache SW `periph-v31`, `?v=31`.
+
+## v32 — tronçon réaliste prolongé jusqu'à la Porte de la Chapelle (déc. 2026)
+- `REAL_ZONE` = 6200 → 25700 : Montmartre, Clignancourt, viaduc des voies ferrées du Nord, échangeur A 1, remblai, tranchée et couverture de la Porte d'Aubervilliers. Identifiants BD TOPO ≥ 2696 ajoutés à la suite ; tirage `rndC` (les tronçons v30-v31 sont inchangés).
+- **5 couches** (76) : hotelOrange, lamesNoires, mosaique (pilastres ronds en géométrie), cadres, betonPeint.
+- **REAL_PROPS** : `voies` et `catv` (faisceau ferré), `passe` (passerelle technique), `rayures` (pignon rayé). Retours d'équerre entre murs de retraits différents (s > 17000). Houppiers tenus hors chaussée (s > 23040).
+- Adidas Arena : BD TOPO (retirée de `skyline.js`). Station-service (`SPOTS` fuel) déplacée à 7800, hors zone.
+- **Limites** : texte du portique s 23250 en partie illisible sur Street View ; bretelles de l'A 1 simplifiées (géométrie générique du jeu) ; enseignes non reproduites.
+- Cache SW `periph-v32`, `?v=32`.
