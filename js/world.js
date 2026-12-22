@@ -1253,7 +1253,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
       boxAt(B.lamp, r, tipLat + dir * 0.25, y0 + h + R * 0.7 - 0.15, 0.7, 0.04, 0.3, [1, 1, 1]);
       const g = P(r, tipLat + dir * 0.25, y0 + h + R * 0.7 - 0.3);
       glow.push(g[0], g[1], g[2]);
-      this.groundQuad(B.pool, r, tipLat + dir * 2.5, r.h + 0.04, 13, 22);
+      this.roadPool(B.pool, r, tipLat + dir * 2.5, 13, 22);
     }
   }
 
@@ -1287,6 +1287,15 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
   }
 
   // quad horizontal (halo lumineux au sol) centré sur (lat), w = largeur, l = longueur
+  // v43 : tache de lumière en 6 bandes qui épousent la pente et la courbe (à plat, elle s'enfonçait dans la chaussée)
+  roadPool(B, r, lat, w, l) {
+    const t = this.track, c = [1, 1, 1], n = 6, dy = r.h - t.pointAt(((r.s % t.length) + t.length) % t.length, {}).y; let q = null;
+    for (let i = 0; i <= n; i++) {
+      const p = t.pointAt((((r.s + l * (i / n - .5)) % t.length) + t.length) % t.length, {}), y = p.y + dy + 0.045, L = lat - w / 2, R = lat + w / 2;
+      const k = [B.v(p.x + p.rx * L, y, p.z + p.rz * L, 0, i / n, c), B.v(p.x + p.rx * R, y, p.z + p.rz * R, 1, i / n, c)];
+      if (q) B.quad(q[0], q[1], k[1], k[0]); q = k;
+    }
+  }
   groundQuad(B, r, lat, y, w, l) {
     const c = [1, 1, 1], cx = r.x + r.rx * lat, cz = r.z + r.rz * lat;
     const ax = r.rx * w / 2, az = r.rz * w / 2, tx = r.tx * l / 2, tz = r.tz * l / 2;

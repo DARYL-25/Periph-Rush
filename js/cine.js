@@ -147,7 +147,7 @@ export class CineEnv {
 vec3 dec(vec3 v) { return v * v * v * 8.0; }
 void main() { vec3 n = normalize(vP); vec2 uv = vec2(fract((atan(n.z, n.x) - az) * .15915494 + .5), acos(clamp(-n.y, -1.0, 1.0)) * .31830989);
   vec3 q = dec(textureLod(a, uv, 0.0).rgb) * w.x + dec(textureLod(b, uv, 0.0).rgb) * w.y + dec(textureLod(c, uv, 0.0).rgb) * w.z + dec(textureLod(d, uv, 0.0).rgb) * w.w;
-  q = mix(vec3(dot(q, vec3(.2126, .7152, .0722))), q, 1.0 - .45 * w.x); q *= mix(vec3(1.0), tint, smoothstep(-.02, .12, n.y)); q = mix(q, gnd, smoothstep(.02, -.25, n.y) * .75);
+  q = mix(vec3(dot(q, vec3(.2126, .7152, .0722))), q, 1.0 - .78 * min(1.0, w.x * 1.8)); q *= mix(vec3(1.0), tint, smoothstep(-.02, .12, n.y)); q = mix(q, gnd, smoothstep(.02, -.25, n.y) * .75);
   gl_FragColor = vec4(q * k, 1.0); }`,
     });
     const m = new T.Mesh(new T.SphereGeometry(50, 32, 20), this.mat); m.frustumCulled = false; this.scene.add(m);
@@ -249,7 +249,7 @@ void main() { vec3 a = texture(tC, vUv).rgb * .25; for (int i = 0; i < 4; i++) {
   // rayons de soleil : ciel visible étiré depuis la position du soleil à l'écran
   rays: `uniform sampler2D tC, tV; uniform vec2 uSp; uniform float uFr;
 void main() { vec2 st = (uSp - vUv) / 22.0; vec2 p = vUv + st * ign(gl_FragCoord.xy + uFr * 5.588238); float s = 0.0, w = 1.0; for (int i = 0; i < 22; i++) { float sk = step(3000.0, texture(tV, p).z); vec2 e = (p - uSp) * vec2(1.6, 1.0); s += sk * w * exp(-dot(e, e) * 9.0); w *= .955; p += st; } o = vec4(vec3(s / 14.0), 1.0); }`,
-  lum: `uniform sampler2D tC, tP; uniform float uA, uReset; void main() { float s = 0.0, w = 0.0; for (int y = 0; y < 5; y++) for (int x = 0; x < 7; x++) { vec2 q = (vec2(x, y) + .5) / vec2(7.0, 5.0); float k = 1.0 - .6 * length(q - vec2(.5, .42)); s += log(max(lum(texture(tC, q).rgb), 1e-4)) * k; w += k; } s /= w; float p = texture(tP, vec2(.5)).r; o = vec4(uReset > .5 ? s : mix(p, s, uA), 0.0, 0.0, 1.0); }`,
+  lum: `uniform sampler2D tC, tP; uniform float uA, uReset; void main() { float s = 0.0, w = 0.0; for (int y = 0; y < 5; y++) for (int x = 0; x < 7; x++) { vec2 q = (vec2(x, y) + .5) / vec2(7.0, 5.0); float k = 1.0 - .6 * length(q - vec2(.5, .42)); s += log(clamp(lum(texture(tC, q).rgb), 1e-4, 1.2)) * k; w += k; } s /= w; float p = texture(tP, vec2(.5)).r; o = vec4(uReset > .5 ? s : mix(p, s, uA), 0.0, 0.0, 1.0); }`,
   // sortie : flou de mouvement, halo, exposition, ACES, étalonnage, netteté, grain
   fin: `uniform sampler2D tC, tV, tB, tL, tR; uniform vec2 uPx; uniform vec3 uRay; uniform float uMb, uExp, uFr, uBloom, uSharp, uVig, uNight;
 vec3 aces(vec3 c) { c *= uExp / .6; const mat3 A = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777), B = mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602); c = A * c; vec3 a = c * (c + .0245786) - .000090537, b = c * (.983729 * c + .4329510) + .238081; return clamp(B * (a / b), 0.0, 1.0); }
@@ -260,7 +260,7 @@ void main() { vec3 c = texture(tC, vUv).rgb, vz = texture(tV, vUv).xyz; vec2 v =
   else { vec3 a = tm(texture(tC, vUv + vec2(uPx.x, 0.0)).rgb), b = tm(texture(tC, vUv - vec2(uPx.x, 0.0)).rgb), d = tm(texture(tC, vUv + vec2(0.0, uPx.y)).rgb), e = tm(texture(tC, vUv - vec2(0.0, uPx.y)).rgb), m = tm(c); vec3 lo = min(m, min(min(a, b), min(d, e))), hi = max(m, max(max(a, b), max(d, e))); vec3 r = clamp(m + (m * 4.0 - a - b - d - e) * uSharp, lo - (hi - lo) * .08, hi + (hi - lo) * .08); r = max(r, 0.0); c = r / max(.02, 1.0 - lum(r)); }
   c = mix(c, texture(tB, vUv).rgb, uBloom); c += uRay * texture(tR, vUv).r;
   c = aces(c * exp(texture(tL, vec2(.5)).g)); vec2 q = vUv - .5; c *= 1.0 - uVig * smoothstep(.25, .95, dot(q, q) * 2.0);
-  float l = lum(c); c = mix(vec3(l), c, 1.10); c = mix(c, c * c * (3.0 - 2.0 * c), .34); c += (vec3(-.006, 0.0, .010) * (1.0 - l) + vec3(.012, .004, -.010) * l) * smoothstep(.0, .12, l);
+  float l = lum(c); c = mix(vec3(l), c, 1.06); { float l1 = mix(l, l * l * (3.0 - 2.0 * l), .34); vec3 k1 = c * (l1 / max(l, 1e-3)), k2 = mix(c, c * c * (3.0 - 2.0 * c), .34); c = min(mix(k1, k2, .4), 1.0); } c += (vec3(-.006, 0.0, .010) * (1.0 - l) + vec3(.012, .004, -.010) * l) * smoothstep(.0, .12, l);
   c = clamp(c, 0.0, 1.0); c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - .055, step(.0031308, c)); c += (n - .5) * mix(.016, .028, uNight) * (1.0 - l * .6); o = vec4(c, 1.0); }`,
   expo: `uniform sampler2D tC; uniform float uKey, uMin, uMax, uPw; void main() { float a = texture(tC, vec2(.5)).r; float e = (log(uKey) - a) * uPw; o = vec4(a, clamp(e, log(uMin), log(uMax)), 0.0, 1.0); }`,
   copy: `uniform sampler2D tC; void main() { o = texture(tC, vUv); }`,

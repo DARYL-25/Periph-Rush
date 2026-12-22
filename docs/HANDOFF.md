@@ -1032,7 +1032,7 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **Dans le jeu** : Réglages → Rendu → « Classique » (même code de rendu que la v41).
 - **Code source** : commit `2405074` (`git checkout 2405074 -- .` puis nouvelle version et build pour revenir complètement). Les branches et étiquettes sont refusées par l'accès GitHub de la session.
 
-## v42 — rendu « Cinéma » (déc. 2026) — `js/cine.js`
+## v42-v43 — rendu « Cinéma » (déc. 2026) — `js/cine.js`
 - Réglage `settings.render` : `cine` (défaut) | `classic`, relu au démarrage (rechargement de la page). `?rendu=classique` / `?rendu=cinema` pour les tests. Deux démarrages avortés → classique d'office pour cette version (`periph-cine-off`). WebGL sans rendu 16 bits → classique.
 - `cineThree()` : tous les modules reçoivent un `THREE` dont les matériaux sont physiques (Lambert/Phong → Standard) avec micro-relief, rugosité, mouillage. Les `onBeforeCompile` du jeu s'appliquent avant les nôtres. `cineKind` : `surf` | `road` ; `cineLite` : sans reflet (feuillages).
 - `CineEnv` : HDRI Poly Haven (CC0, via @pmndrs/assets) dans `assets/hdri/` (racine cubique, ×8) ; « day » = ciel nuageux + immeubles réels du HDRI « city ».

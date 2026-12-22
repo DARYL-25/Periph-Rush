@@ -394,7 +394,7 @@ export class Ambience {
       H.lampMat.color.multiplyScalar((1 + c.lamps * 1.2) * (this.cine ? 1 + c.lamps * 13 : 1));
     }
     if (H.buildingMats) for (const bm of H.buildingMats) bm.emissiveIntensity = c.windows;
-    if (H.lampGlowMat) H.lampGlowMat.opacity = c.lamps * (this.cine ? 0.025 : 0.85);
+    if (H.lampGlowMat) { H.lampGlowMat.opacity = c.lamps * 0.85; if (this.cine) H.lampGlowMat.color.setScalar(0.03); }   // l'opacité sert aussi de signal « nuit » ailleurs
     if (H.roadMat && H.roadMat.isMeshStandardMaterial) { // v30 : enrobé PBR — sec et mat, ou mouillé et miroitant
       const sc = c.snowCover || 0; H.roadMat.roughness = lerp(.94, .20, c.wet); H.roadMat.color.setScalar(1 - c.wet * .48); H.roadMat.envMapIntensity = .9 + c.wet * .5; H.roadMat.normalScale.setScalar(.45 - c.wet * .25);
       if (sc > .01) H.roadMat.color.lerp(this._snowC || (this._snowC = new T.Color(2.2, 2.25, 2.35)), sc * .75);
