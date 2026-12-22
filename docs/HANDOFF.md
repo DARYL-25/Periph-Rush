@@ -1011,3 +1011,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **Suite** : Porte de Charenton → Bercy → Ivry → Italie → Gentilly, s 0 → 6200. `REAL_ZONE` est un intervalle unique : il faudra gérer un second intervalle (ou un `s` déroulé au-delà de 34 951) dans `real.js`, `world.js` (`inReal`), `survey.js` et `track.js`.
 - **Limites** : terrain plat ; bretelle de l'ancienne station simplifiée ; enseignes et tags réels non copiés ; façades de second rang automatiques.
 
+
+## v40 — boucle complète : Porte Dorée → Bercy → Ivry → Italie → Gentilly (déc. 2026)
+- `REAL_ZONE` = 0 → 35000 : **toute la boucle est relevée**, un seul intervalle suffit. Identifiants BD TOPO ≥ 5198 ; tirage `rndH` ; styles `ST40` ; lignes d'altimétrie `##Y` (s 0 → 6150) dans `ign_bdtopo_corridor.txt`.
+- **REAL_PROPS** : `hauban` (mâts de Masséna), `percee` (tour percée entre les silos), `chem` (cheminées d'Ivry), `clocher` (Gentilly), `galerie` et `rampe` (encorbellements d'Italie), `panneaux` avec `tole` et `tr` (écrans de tôle bleue à treillis). Texture des tours Duo assombrie et bleutée.
+- `catv` : les fils s'arrêtent à 27 m de l'axe pour s < 6200 (ils coupaient la chaussée du viaduc à s 1140-1160).
+- Bouclage vérifié en conduite (34 939 → 45) sous WebKit avec une pile de 1 Mo, sans erreur.
+- **Aucune couche ajoutée** (96/96). Tirage automatique : environ 16 façades de second rang ont changé entre s 33500 et 35000.
+- **Limites** : 82 emprises de bâtiments approchées ou retirées (coordonnées masquées à la lecture : 73 reconstruites avec les sommets restants, 9 abandonnées) ; terrain plat ; échangeur A4 simplifié ; enseignes et tags réels non copiés ; fluidité non mesurée sur un vrai iPhone.

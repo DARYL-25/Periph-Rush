@@ -221,9 +221,9 @@ export class Track {
     if (!globalThis.__NO_REAL_ELEV) {
       const E = REAL_ELEV, e0 = E.s0, e1 = E.s0 + (E.h.length - 1) * E.step;
       for (let i = 0; i < m; i++) {
-        const s = i * eg; if (s <= e0 || s >= e1) continue;
+        const s = i * eg; if (s < e0 || s >= e1) continue;
         const f = (s - e0) / E.step, k = Math.min(E.h.length - 2, Math.floor(f)), v = lerp(E.h[k], E.h[k + 1], f - k);
-        h[i] = lerp(h[i], v, smoothstep(e0, e0 + 220, s) * smoothstep(e1, e1 - 150, s));
+        h[i] = lerp(h[i], v, (e0 <= 0 ? 1 : smoothstep(e0, e0 + 220, s)) * smoothstep(e1, e1 - 150, s));
       }
       for (let i = 0; i * eg < 60; i++) h[i] = lerp(-6.6, h[i], i * eg / 60);   // v39 : raccord sans bosse au passage du bouclage (Porte Dorée)
     }

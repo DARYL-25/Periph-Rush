@@ -260,7 +260,7 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
       if (open(r) && cr(r) === 'solide' && Math.round(r.s) % 10 === 0) boxAt(V.dba, r, X(wx(r) + .16), topY(r) - .1, .62, 1.3, .9, cl, 4);
     }
     const bars = (on, x, y, col, h = 1.05) => w.railBand(B.bars, rows, on, (r) => X(x(r)), y, h, col, 2);
-    for (const [on, c] of [[(r) => r.s < 24190, 0x86a88f], [(r) => r.s >= 24190, 0xc2dcb4]]) bars((r) => via(r) && pf(r).rail === 'bars' && on(r), (r) => px(r) + .25, (r) => H(r) + .74, rgb(c)); bars((r) => open(r) && cr(r) === 'bars' && !pf(r).casq, (r) => wx(r) + .15, topY, rgb(0x86a88f));
+    for (const [on, c] of [[(r) => r.s < 1700, 0x8fbdb4], [(r) => r.s >= 1700 && r.s < 2000, 0x74b083], [(r) => r.s >= 2000 && r.s < 24190, 0x86a88f], [(r) => r.s >= 24190, 0xc2dcb4]]) bars((r) => via(r) && pf(r).rail === 'bars' && on(r), (r) => px(r) + .25, (r) => H(r) + .74, rgb(c)); bars((r) => open(r) && cr(r) === 'bars' && !pf(r).casq, (r) => wx(r) + .15, topY, rgb(0x86a88f));
     bars(cq, (r) => ci(r) + .2, () => .5, rgb(0x86a88f)); bars((r) => mur(r) && !r.cover && pf(r).rbar, (r) => E(r) + .84, (r) => H(r) + MH(r), rgb(0xa8a08c), .95);
     bars((r) => flat(r) && ext(r) && ext(r)[3], (r) => E(r) + ext(r)[0] + .8, (r) => H(r) + .3, rgb(0x15181a), 2.0); bars((r) => slope(r) && pf(r).back === undefined && pf(r).topRail, (r) => sTop(r) - .2, () => 0, rgb(0x7fa38b), 1.1);
     for (const [on, x, y, h] of [[(r) => slope(r) && pf(r).fence, (r) => E(r) + 1.62, (r) => H(r) + foot(r), 1.05], [(r) => open(r) && pf(r).topF, (r) => wx(r) + .2, topY, 1.15], [(r) => flat(r) && pf(r).fence, (r) => E(r) + 1.6, (r) => H(r) + .1, 1.8], [(r) => via(r) && pf(r).fence, (r) => px(r) + .5, (r) => H(r) + .74, 1.7]]) { w.railBand(B.chain, rows, on, (r) => X(x(r)), y, h, railF, 2.2); for (const r of rows) if (on(r) && Math.round(r.s) % 5 === 0) boxAt(B.metal, r, X(x(r)), y(r), .06, h + .06, .06, railF); }
@@ -297,6 +297,19 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     if (o.k === 'potence') { const E = (o.sd > 0 ? w.ramps.outerEdge(o.s, r.h) : t.mainEdgeAt(o.s)) + o.d, sd = o.sd; boxAt(V.pignon, r, sd * E, r.h, .85, 3.4, .62, cb, 6); boxAt(V.pignon, r, sd * (E - .06), r.h + 3.4, .7, 3.5, .6, cb, 6); boxAt(V.pignon, r, sd * (E - 2.6), r.h + 6.3, 5.6, .55, .55, cb, 6); for (const x of [3.6, 4.9]) boxAt(B.metal, r, sd * (E - x), r.h + 6.1, .16, 1.15, .16, rgb(0x8d8a80)); return; }
     if (o.k === 'blocs') { for (let i = 0; i < o.n; i++) { const q = w.rowAt(o.s + i * 2.15), a = w.ramps.outerEdge(q.s, q.h) + 1.7; boxAt(V.blanc, q, a, q.h + .1, .55, .3, 2.0, [.92, .68, .12], 8); boxAt(V.blanc, q, a, q.h + .4, .42, .55, 2.0, [.92, .92, .9], 8); } return; }
     if (o.k === 'dos') { const E = t.mainEdgeAt(o.s) + 1.25, y = r.h + 6.35; boxAt(V.pignon, r, -E, r.h, .55, 7.0, .5, cb, 6); boxAt(V.pignon, r, 0, r.h, .5, 7.0, .5, cb, 6); boxAt(V.pignon, r, -E / 2, y, E + .5, .5, .5, cb, 6); for (const [x, wd, h] of o.p) { boxAt(V.blanc, w.rowAt(o.s - .45), x, y - .35, wd, h, .08, [.5, .52, .52], 8); for (let k = 0; k <= 4; k++) boxAt(B.metal, w.rowAt(o.s - .55), x - wd / 2 + wd * k / 4, y - .35, .09, h, .1, rgb(0x6d7274)); } return; }
+    if (o.k === 'hauban') { // pylône d'acier vert pâle dans l'axe, deux nappes de haubans de chaque côté (viaduc de Masséna)
+      const c = rgb(0xb9cfc3), c2 = rgb(0x8fb3a2), y = r.h; for (let k = 0; k < 11; k++) boxAt(B.metal, r, 0, y + k * 3, 1.5 - k * .055, 3.02, 2.0 - k * .07, k % 2 ? c : shade(c, .965)); boxAt(B.metal, r, 0, y + 33, 1.05, .3, 1.35, c2);
+      for (const [h, d] of [[30.5, 76], [20, 44]]) for (const e of [-1, 1]) { const m = w.rowAt(o.s + e * .9), q = w.rowAt(o.s + e * d); w.tube(B.metal, P(m, 0, y + h), P(q, 0, q.h + .7), .46, c2); boxAt(B.metal, m, 0, y + h - .6, 1.7, 1.2, .5, c); boxAt(B.metal, q, 0, q.h, .8, 1.3, 1.6, c); }
+      return; }
+    if (o.k === 'percee') { // tour de béton percée de trous irréguliers, entre les deux silos
+      const g = P(r, o.la, 0), v = V.pignon, D = V.blanc, n = 8, R2 = 4.6, k1 = [.95, .94, .92], dk = [.07, .07, .08], A = (i, y, q = R2) => [g[0] + Math.cos(i / n * 6.2832) * q, y, g[2] + Math.sin(i / n * 6.2832) * q];
+      for (let i = 0; i < n; i++) { v.quad(v.v(...A(i, 0), i * .6, 0, k1), v.v(...A(i + 1, 0), i * .6 + .6, 0, k1), v.v(...A(i + 1, o.h), i * .6 + .6, 7, k1), v.v(...A(i, o.h), i * .6, 7, k1)); for (let j = 0; j < 7; j++) { const f = Math.sin(i * 7.3 + j * 3.1) * .5 + .5; if (f < .3) continue; const y = 12 + j * 4.4 + f * 1.6, h = .9 + f * 1.5, a = .18 + f * .12, b = .84 - f * .16, F = (z, yy) => { const p = A(i, yy, R2 * 1.02), q = A(i + 1, yy, R2 * 1.02); return [p[0] + (q[0] - p[0]) * z, yy, p[2] + (q[2] - p[2]) * z]; }; D.quad(D.v(...F(a, y), 0, 0, dk), D.v(...F((a + b) / 2, y - h * .5), .5, 0, dk), D.v(...F(b, y + h * .4), 1, 1, dk), D.v(...F((a + b) / 2, y + h), 0, 1, dk)); } }
+      return; }
+    if (o.k === 'chem') { const [x, z] = o.p, c = [.8, .8, .78]; cylinderAt(V.blanc, [x, 0, z], 0, 2.9, 2.2, o.h, c); cylinderAt(V.blanc, [x, 0, z], o.h - 9, 2.32, 2.28, 3.2, [.7, .16, .13]); boxWorldAt(B.metal, x, o.h, z, 1.2, 1.4, 1.2, rgb(0x55595c)); return; }
+    if (o.k === 'clocher') { // clocher de béton du Sacré-Cœur de Gentilly
+      const q = { ...r, x: r.x + r.rx * o.la, z: r.z + r.rz * o.la }, v = V.beigeBrut, c = [1.02, .98, .9], n = 6; for (let k = 0; k < n; k++) boxAt(v, q, 0, k * 7, 8.4 - k * .28, 7.02, 8.4 - k * .28, shade(c, k % 2 ? 1 : .97), 8);
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const m = w.rowAt(o.s + b * 3.1), z = { ...m, x: m.x + m.rx * o.la, z: m.z + m.rz * o.la }; boxAt(v, z, a * 3.1, 42, 1.3, 9, 1.3, c, 8); boxAt(B.metal, z, a * 3.5, 48.5, 1.1, 4.6, 1.1, rgb(0x5d8a72)); }
+      boxAt(v, q, 0, 42, 4.6, 9, 4.6, shade(c, .55), 8); for (let k = 0; k < 6; k++) boxAt(v, q, 0, 51 + k * 2.3, 6.2 - k * .95, 2.32, 6.2 - k * .95, c, 8); boxAt(B.metal, q, 0, 64.6, .35, 3.2, .35, rgb(0x6d7274)); return; }
     if (o.k === 'tete') { // tête du pont de l'avenue Daumesnil (la couverture commence au premier mètre de la boucle)
       const a = -(t.mainEdgeAt(o.s) + 2.4), b = w.ramps.outerEdge(o.s, r.h) + 2.5, m = (a + b) / 2, W = b - a, x0 = t.mainEdgeAt(o.s) + 1.1, q = (x, y) => P(r, x, y), v = V.pierre;
       boxAt(V.lisse, r, m, -1.45, W, 1.3, .5, shade(W1, 1.35), 6); boxAt(V.dba, r, m, -.15, W, .28, .8, shade(W1, 1.35), 5);
@@ -348,7 +361,16 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
           const Q = (g, x0, x1, ya0, ya1, yb0, yb1, uu, k, col) => g.quad(g.v(...P(r, a + x0, Y(r, ya0)), uu[0], 0, col), g.v(...P(q, b + x0, Y(q, yb0)), uu[1], 0, col), g.v(...P(q, b + x1, Y(q, yb1)), uu[1], k, col), g.v(...P(r, a + x1, Y(r, ya1)), uu[0], k, col));
           Q(v, 0, 0, -.1, o.h, -.1, o.h, [u0, u1], o.v === 'coffre' ? o.h / 5 : 1, c); Q(v, bk, bk, -.1, o.h, -.1, o.h, [u0, u1], 1, shade(c, .7)); Q(V.dba, 0, bk, o.h, o.h, o.h, o.h, [0, 1], .1, shade(W1, 1.15));
           if (!o.np) for (const z of [s, s + 2.5]) if (z < o.s1) { const [m, n] = Lt(z); boxAt(B.metal, m, n - o.sd * .05, m.h + y0 - .1, .16, o.h + .25, .14, rgb(0xaeb3b3)); }
+          if (o.tr) { // v40 : poutre treillis légère au-dessus des tôles (Gentilly)
+            const c2 = rgb(0x7ea08e), M = (z, x, k) => P(z, x, z.h + y0 + k), am = (a + b) / 2, m = w.rowAt((s + e) / 2); for (const [x, k] of [[.15, o.h + .35], [.9, o.h + .35], [.5, o.h + .95]]) w.tube(B.metal, M(r, a + o.sd * x, k), M(q, b + o.sd * x, k), .1, c2); w.tube(B.metal, M(r, a + o.sd * .15, o.h + .35), M(m, am + o.sd * .5, o.h + .95), .07, c2); w.tube(B.metal, M(m, am + o.sd * .5, o.h + .95), M(q, b + o.sd * .15, o.h + .35), .07, c2);
+            if (Math.round(s) % 20 === 0) boxAt(B.metal, r, a + o.sd * .35, r.h + y0 - .2, .42, o.h + 2.6, .42, rgb(0x8fa7b0)); }
           if (o.iv) { const f = (x) => Math.min(o.h, o.iv * (.35 + .9 * Math.abs(Math.sin(x * .23) * Math.sin(x * .071 + 1)))); Q(V.lierre, -o.sd * .07, -o.sd * .05, o.h - f(s), o.h + .22, o.h - f(e), o.h + .22, [s / 2.6, e / 2.6], o.iv / 2.6, [.92, .84, .72]); } }
+        continue;
+      }
+      if (o.k === 'galerie') { // v40 : bretelle en encorbellement sur piles au-dessus de la contre-allée (Porte d'Italie)
+        for (let s = Math.max(o.s0, ctx.s0); s < Math.min(o.s1, s1) - .5; s += 5) { const r = w.rowAt(s), q = w.rowAt(Math.min(s + 5, o.s1)), E = (z) => o.sd * (t.mainEdgeAt(z.s ?? s) + 1.5), a = E(r), b = E(q), dk = shade(W1, .45), cq = shade(W1, 1.1), Q = (g, x0, y0, x1, y1, c, k) => g.quad(g.v(...P(r, a + o.sd * x0, y0), s / 6, 0, c), g.v(...P(q, b + o.sd * x0, y0), (s + 5) / 6, 0, c), g.v(...P(q, b + o.sd * x1, y1), (s + 5) / 6, k, c), g.v(...P(r, a + o.sd * x1, y1), s / 6, k, c));
+          Q(V.dba, 0, -1.5, 0, .75, cq, 1); Q(V.dba, 0, .75, .35, .75, shade(W1, 1.3), .15); Q(V.dba, .35, .75, .35, .1, cq, .3); Q(V.plafond, 0, -1.5, 6.2, -1.5, dk, 1); Q(V.rue, .35, .1, 6.2, .1, W1, 1.2);
+          if (Math.round(s - o.s0) % 10 === 0) { boxAt(V.lisse, r, a + o.sd * .55, r.h, .9, -1.5 - r.h, .75, cq, 6); boxAt(V.dba, r, a + o.sd * 3.1, -2.05, 6, .55, .5, shade(W1, .7), 5); } }
         continue;
       }
       if (o.k === 'stock') { // séparateurs béton et glissières entreposés sur la contre-allée
@@ -356,7 +378,7 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
         continue;
       }
       if (!inn(o)) continue;
-      if (o.k === 'potence' || o.k === 'blocs' || o.k === 'helice' || o.k === 'dos' || o.k === 'tete') { this.props39(o, ctx, s1); continue; }
+      if (o.k === 'potence' || o.k === 'blocs' || o.k === 'helice' || o.k === 'dos' || o.k === 'tete' || o.k === 'hauban' || o.k === 'percee' || o.k === 'chem' || o.k === 'clocher') { this.props39(o, ctx, s1); continue; }
       const r = w.rowAt(o.s), la = o.la, g = o.la == null ? null : P(r, la, 0);
       if (o.k === 'passe') { // passerelle technique métallique au-dessus de la chaussée extérieure
         const E = t.mainEdgeAt(o.s), c = rgb(0xb9bdbb), y = r.h + 5.3; for (const x of [-.4, -(E + 1.5)]) boxAt(B.metal, r, x, r.h, .4, 5.4, .4, c);
@@ -445,7 +467,7 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
         continue;
       }
       if (o.k === 'catv') { // portique caténaire du faisceau, parallèle au viaduc
-        const c = rgb(0x7f8786); for (const e of [-13, 0, 13]) boxAt(B.metal, w.rowAt(o.s + e), la, 0, .35, 8.6, .35, c); for (const yy of [7.2, 8.2]) w.tube(B.metal, P(w.rowAt(o.s - 13), la, yy), P(w.rowAt(o.s + 13), la, yy), .14, c); for (let e = -10; e <= 10; e += 5) { w.tube(B.metal, P(w.rowAt(o.s + e), la, 7.2), P(w.rowAt(o.s + e), la, 5.9), .08, c); w.tube(B.metal, P(w.rowAt(o.s + e), la - 60, 5.9), P(w.rowAt(o.s + e), la + 60, 5.9), .04, rgb(0x2b2c2e)); }
+        const c = rgb(0x7f8786); for (const e of [-13, 0, 13]) boxAt(B.metal, w.rowAt(o.s + e), la, 0, .35, 8.6, .35, c); for (const yy of [7.2, 8.2]) w.tube(B.metal, P(w.rowAt(o.s - 13), la, yy), P(w.rowAt(o.s + 13), la, yy), .14, c); for (let e = -10; e <= 10; e += 5) { w.tube(B.metal, P(w.rowAt(o.s + e), la, 7.2), P(w.rowAt(o.s + e), la, 5.9), .08, c); w.tube(B.metal, P(w.rowAt(o.s + e), o.s < 6200 && la > 0 ? Math.max(la - 60, 27) : la - 60, 5.9), P(w.rowAt(o.s + e), o.s < 6200 && la < 0 ? Math.min(la + 60, -27) : la + 60, 5.9), .04, rgb(0x2b2c2e)); }
         continue;
       }
       if (o.k === 'hmast') { // mât d'éclairage de grande hauteur à couronne mobile

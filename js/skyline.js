@@ -76,7 +76,7 @@ function makeTextures(T) {
     const cols = 24, rows = 8, cw = W / cols, rh = H / rows;
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
       const q = r();
-      const base = q < 0.34 ? [206, 216, 224] : q < 0.62 ? [150, 168, 184] : q < 0.86 ? [104, 124, 142] : [70, 86, 102];
+      const base = q < 0.10 ? [176, 198, 220] : q < 0.42 ? [112, 142, 182] : q < 0.86 ? [82, 112, 156] : [54, 78, 116];   // v40 : verre bleu, trame plus unie (Street View oct. 2026)
       const k = 0.92 + r() * 0.16;
       c.fillStyle = `rgb(${base.map((v) => Math.min(255, Math.round(v * k))).join(',')})`;
       c.fillRect(i * cw, j * rh, cw, rh);

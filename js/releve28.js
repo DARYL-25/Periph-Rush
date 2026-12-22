@@ -9,8 +9,8 @@
 // 19850-20350 (Asnières nord).
 // ============================================================
 
-export const SECTORS = [[3100, 4250], [4600, 35000]];
-export const SECTOR = [3100, 35000];
+export const SECTORS = [[0, 35000]];
+export const SECTOR = [0, 35000];
 export const inSector = (s) => SECTORS.some(([a, b]) => s >= a && s < b);
 const F = { wall: 'talus', screen: 'talus', veg: 'fourre' };   // talus couvert d'un fourré dense
 
@@ -84,38 +84,28 @@ const D = (ref, dist, arrow = false) => ({ kind: 'ref', ref, dist, arrow });
 
 // équipements relevés (at = position latérale en largeurs de voie depuis le TPC ; 'R' = au-dessus de la sortie)
 export const FEATURES = [
-  { type: 'obridge', s: 3140, len: 20, parapet: 'balustrade' },                       // pont de la Porte d'Ivry
-  { type: 'danger', s: 3162 },
-  { type: 'rg', s: 3300, vmsAt: 1.0, panels: [{ at: 3.45, lines: [{ kind: 'ref', ref: 'D 7', dist: '300 m' }, P("Porte d'Italie")] }] },
-  { type: 'limit', s: 3292 },
-  { type: 'sos', s: 3350 }, { type: 'cctv', s: 3354 },
-  { type: 'rg', s: 3438, vmsAt: 1.3, panels: [] },                                    // PMV accolé au pont
-  { type: 'obridge', s: 3455, len: 18, parapet: 'rail', piers: 'round' },             // pont de la Porte de Choisy
-  { type: 'rg', s: 3690, panels: [
-    { at: 1.0, lines: [{ kind: 'ref', ref: 'A 6b' }, A10, LYON, ORLY] },
-    { at: 'R', lines: [{ kind: 'ref', ref: 'D 7' }, P("Porte d'Italie"), { kind: 'down', n: 2 }] }] },
-  { type: 'rg', s: 3905, light: true, panels: [{ sig: true, at: 0.5 }, { sig: true, at: 1.5 }, { sig: true, at: 2.5 }, { sig: true, at: 3.5 }] },
-  { type: 'obridge', s: 3962, len: 30, parapet: 'rail' },                             // pont de l'avenue d'Italie
-  { type: 'rg', s: 3996, panels: [
-    { at: 0.95, lines: [{ kind: 'vers', ref: 'A 6a' }, { kind: 'green', text: 'ROUEN', ref: 'A 13' }, P('Porte de Gentilly'), P("Porte d'Orléans")] },
-    { at: 'R', lines: [{ kind: 'ref', ref: 'A 6b' }, A10, LYON, ORLY] }] },
-  { type: 'noStop', s: 4004 },
-  { type: 'sos', s: 4125 }, { type: 'limit', s: 4135 },
-  { type: 'limit', s: 4612 },
-  { type: 'noStop', s: 4688 },
-  { type: 'rg', s: 4700, style: 'beige', vmsAt: 1.0, panels: [{ at: 'R', lines: [{ kind: 'ref', ref: 'D 920', dist: '600 m' }, P('Porte de Gentilly'), P("Porte d'Orléans")] }] },
-  { type: 'sosDist', s: 4736, dist: '200 m' },
-  { type: 'rg', s: 5070, cant: true, panels: [
-    { at: 0.8, lines: [{ kind: 'ref', ref: 'A 6a', dist: '600 m' }, A10, LYON, ORLY] },
-    { at: 2.5, lines: [{ kind: 'ref', ref: 'D 920', dist: '300 m' }, P('Porte de Gentilly'), P("Porte d'Orléans")] }] },
-  { type: 'sos', s: 5130 },
-  { type: 'noStop', s: 5250 },
-  { type: 'presign', s: 5292, lines: [{ kind: 'ref', ref: 'D 920', arrow: true }, P('Porte de Gentilly'), P("Porte d'Orléans")] },
-  { type: 'rg', s: 5462, cant: true, panels: [
-    { at: 0.75, lines: [{ kind: 'green', text: 'ROUEN', ref: 'A 13' }, P('Porte de Châtillon'), P('Porte de Montrouge')] },
-    { at: 2.35, lines: [{ kind: 'ref', ref: 'A 6a' }, A10, LYON, ORLY, { kind: 'down', n: 1 }] }] },
-  { type: 'sos', s: 5560 },
-  { type: 'noStop', s: 5642 },
+  // ---- v40 : Porte Dorée → Gentilly, relu sur Street View (sept./oct. 2026) et calé sur la BD TOPO ----
+  { type: 'limit', s: 226 }, { type: 'sos', s: 300 }, { type: 'rg', s: 398, vmsAt: 1.2, panels: [] }, { type: 'sos', s: 655 }, { type: 'limit', s: 640 },
+  { type: 'rg', s: 805, panels: [{ at: 2.3, lines: [D('A 4', '700 m'), { kind: 'blue', text: 'TROYES', ref: 'A 5' }, { kind: 'blue', text: 'METZ-NANCY' }, { kind: 'blue', text: 'MARNE-LA-VALLÉE' }, { kind: 'blue', text: 'CRÉTEIL' }] }, { at: 3.6, lines: [D(null, '600 m'), { kind: 'green', text: 'PARIS-CENTRE' }, P('Porte de Bercy')] }] },
+  { type: 'rg', s: 1058, panels: [{ at: .7, lines: [{ kind: 'vers', ref: 'A 6 (A 10)' }, { kind: 'green', text: 'ORLY', plane: true }] }, { at: 1.75, lines: [P("Quai d'Ivry")] }, { at: 2.75, lines: [D('A 4', '400 m'), { kind: 'blue', text: 'TROYES', ref: 'A 5' }, { kind: 'blue', text: 'METZ-NANCY' }, { kind: 'blue', text: 'MARNE-LA-VALLÉE' }, { kind: 'blue', text: 'CRÉTEIL' }] }, { at: 3.85, lines: [D(null, '300 m'), { kind: 'green', text: 'PARIS-CENTRE' }, P('Porte de Bercy')] }] },
+  { type: 'sosDist', s: 1346, dist: '100 m' }, { type: 'rg', s: 1385, cantR: true, panels: [{ at: 'R', lines: [D(null, null, true), { kind: 'green', text: 'PARIS-CENTRE' }, P('Porte de Bercy')] }] },
+  { type: 'rg', s: 1476, cantR: true, panels: [{ at: 'R', lines: [D('A 4', null, true), { kind: 'blue', text: 'TROYES', ref: 'A 5' }, { kind: 'blue', text: 'METZ-NANCY' }, { kind: 'blue', text: 'MARNE-LA-VALLÉE' }, { kind: 'blue', text: 'CRÉTEIL' }] }] },
+  { type: 'noStop', s: 1690 }, { type: 'rg', s: 1916, cantR: true, panels: [{ at: 'R', lines: [D('D 19', null, true), P("Quai d'Ivry")] }] }, { type: 'danger', s: 2128 }, { type: 'rg', s: 2150, vmsAt: 2.2, panels: [] }, { type: 'limit', s: 2222 }, { type: 'sos', s: 2520 },
+  { type: 'rg', s: 2735, cantR: true, panels: [{ at: 'R', lines: [D(null, '200 m'), P("Porte d'Ivry")] }] }, { type: 'limit', s: 2896 }, { type: 'rg', s: 2930, cantR: true, panels: [{ at: 'R', lines: [D(null, null, true), P("Porte d'Ivry")] }] },
+  { type: 'danger', s: 3150 }, { type: 'obridge', s: 3237, len: 32, parapet: 'balustrade' },                                                  // avenue de la Porte d'Ivry
+  { type: 'rg', s: 3462, vmsAt: 1.0, panels: [{ at: 3.45, lines: [D('D 7', '300 m'), P("Porte d'Italie")] }] }, { type: 'limit', s: 3456 }, { type: 'sos', s: 3524 }, { type: 'cctv', s: 3530 },
+  { type: 'rg', s: 3690, vmsAt: .9, panels: [{ at: 2.35, lines: [D('A 6b', null), A10, LYON, ORLY] }, { at: 'R', lines: [D('D 7', '100 m'), P("Porte d'Italie")] }] },
+  { type: 'obridge', s: 3757, len: 26, parapet: 'balustrade', piers: 'round' },                                                              // avenue de la Porte de Choisy
+  { type: 'rg', s: 3792, cantR: true, panels: [{ at: 'R', lines: [D('D 7', null, true), P("Porte d'Italie")] }] },
+  { type: 'obridge', s: 3962, len: 11, parapet: 'rail', dark: 1 },                                                                           // bretelle
+  { type: 'rg', s: 4024, panels: [{ at: .95, lines: [{ kind: 'vers', ref: 'A 6a' }, { kind: 'green', text: 'ROUEN', ref: 'A 13' }, P('Porte de Gentilly'), P("Porte d'Orléans")] }, { at: 'R', lines: [D('A 6b', null), A10, LYON, ORLY] }] }, { type: 'noStop', s: 4030 }, { type: 'sos', s: 4146 },
+  { type: 'obridge', s: 4220, len: 22, parapet: 'balustrade' }, { type: 'obridge', s: 4268, len: 46, parapet: 'balustrade' },                  // avenue de la Porte d'Italie
+  { type: 'limit', s: 4575 }, { type: 'noStop', s: 4688 },
+  { type: 'rg', s: 4768, style: 'beige', vmsAt: 1.0, panels: [{ at: 'R', lines: [D('D 920', '600 m'), P('Porte de Gentilly'), P("Porte d'Orléans")] }] }, { type: 'sosDist', s: 4880, dist: '200 m' },
+  { type: 'rg', s: 5070, cant: true, panels: [{ at: 0.8, lines: [D('A 6a', '600 m'), A10, LYON, ORLY] }, { at: 2.5, lines: [D('D 920', '300 m'), P('Porte de Gentilly'), P("Porte d'Orléans")] }] },
+  { type: 'sos', s: 5130 }, { type: 'noStop', s: 5250 }, { type: 'presign', s: 5292, lines: [D('D 920', null, true), P('Porte de Gentilly'), P("Porte d'Orléans")] },
+  { type: 'rg', s: 5462, cant: true, panels: [{ at: 0.75, lines: [{ kind: 'green', text: 'ROUEN', ref: 'A 13' }, P('Porte de Châtillon'), P('Porte de Montrouge')] }, { at: 2.35, lines: [D('A 6a', null), A10, LYON, ORLY, { kind: 'down', n: 1 }] }] },
+  { type: 'sos', s: 5600 }, { type: 'noStop', s: 5642 }, { type: 'rg', s: 5790, cantR: true, panels: [{ at: 'R', lines: [D('A 6a', null), A10, LYON, ORLY, { kind: 'down', n: 2 }] }] }, { type: 'obridge', s: 6088, len: 9, parapet: 'cage' },   // passerelle plantée de Gentilly
   // ---- Gentilly → Orléans → Châtillon ----
   { type: 'textPanel', s: 5810, lines: ['ALLUMEZ VOS', 'CODES'] },
   // v30 : positions et textes relus sur Street View (sept. 2026), ponts calés sur la BD TOPO
