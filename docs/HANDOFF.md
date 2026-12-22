@@ -978,3 +978,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `skyline.js` : Mercuriales refaites sur les emprises BD TOPO.
 - **Limites** : terrain du jeu plat ; bretelles de l'A 3 simplifiées ; hauteurs estimées à vue pour les immeubles en chantier ; enseignes, publicités et tags non copiés ; petites marches (≤ 0,3 m) aux musoirs des bretelles.
 - Cache SW `periph-v35`, `?v=35`.
+
+## v36 — correctif de chargement (déc. 2026)
+- **Symptôme signalé** : « le jeu ne charge pas du tout » après la v35. Aucune erreur JavaScript reproduite sur ordinateur ; cause la plus probable : mémoire. Pic mesuré du processus de rendu (Chromium, 390×844 @2x) : v31 948 Mo, v34 1 098 Mo, v35 1 141 Mo, **v36 735 Mo**. Non confirmé sur iPhone réel.
+- `loadReal(T, renderer, light)` : couches envoyées une par une (`texSubImage3D`), planches libérées (`close()`), plus de grand tableau côté processeur. Rendu identique.
+- `localStorage` : `periph-boot` (chargements non aboutis) ; à deux échecs consécutifs, `periph-light` = version → textures 256² (mode allégé, pour cette version seulement).
+- `sw.js` : précache avec `?v=N` (constante `V`, **à incrémenter avec `CACHE`**), contrôle de version avant remplacement ; relance unique des pages v32-v35 (ne jamais attendre `navigate()` dans `activate` : interblocage).
+- `index.html` : script de secours (vide le cache du jeu et relance une fois si un module ne se charge pas ; bouton « Réparer et relancer » après 90 s). La progression n'est jamais effacée.
+- Cache SW `periph-v36`, `?v=36`.

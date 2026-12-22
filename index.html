@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="icon" type="image/png" href="icons/icon-180.png">
   <link rel="preload" href="assets/fonts/barlow-condensed-latin-900-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=35">
+  <link rel="stylesheet" href="css/style.css?v=36">
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -285,6 +285,31 @@
     <div id="loading-txt">Construction du périphérique…</div>
   </div>
 
-  <script type="module" src="js/main.js?v=35"></script>
+  <!-- v36 : filet de sécurité — mise à jour mal installée : on vide le cache du jeu (jamais la progression) et on relance une fois -->
+  <script>
+    (function () {
+      var done = false;
+      function repair() {
+        var go = function () { location.reload(); };
+        try { sessionStorage.setItem('periph-repair', '1'); } catch (e) {}
+        var a = 'caches' in window ? caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf('periph-') === 0; }).map(function (n) { return caches.delete(n); })); }) : Promise.resolve();
+        a.then(function () { return navigator.serviceWorker ? navigator.serviceWorker.getRegistration() : null; }).then(function (r) { return r && r.unregister(); }).then(go, go);
+      }
+      function loading() { var l = document.getElementById('loading'); return l && getComputedStyle(l).display !== 'none' && !window.__periph; }
+      function offer(msg) {
+        if (done || !loading()) return; done = true;
+        document.getElementById('loading-txt').textContent = msg;
+        var b = document.createElement('button'); b.className = 'btn'; b.textContent = 'RÉPARER ET RELANCER'; b.style.marginTop = '18px'; b.onclick = repair; document.getElementById('loading').appendChild(b);
+      }
+      window.addEventListener('error', function (e) {
+        var s = e.target && e.target.tagName === 'SCRIPT', m = e.message || '';
+        if (!s && !/import|export|module/i.test(m)) return;
+        var tried = false; try { tried = !!sessionStorage.getItem('periph-repair'); } catch (x) { tried = true; }
+        if (!tried && loading()) repair(); else offer('Le jeu n\u2019a pas pu se charger.');
+      }, true);
+      setTimeout(function () { offer('Chargement anormalement long\u2026'); }, 90000);
+    })();
+  </script>
+  <script type="module" src="js/main.js?v=36"></script>
 </body>
 </html>

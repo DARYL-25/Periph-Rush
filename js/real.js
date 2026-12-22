@@ -17,26 +17,39 @@ import { rng, clamp, smoothstep } from './utils.js';
 import { enseigneTexture, deviationTexture, interFilesTexture } from './signs.js';
 
 const img = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error(src)); i.src = src; });
-const pixels = (im, w = im.width, h = im.height) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); const d = g.getImageData(0, 0, w, h); c.width = c.height = 1; return d.data; };
+const bitmap = async (src) => { if (typeof createImageBitmap === 'function') { try { const r = await fetch(src); if (r.ok) return await createImageBitmap(await r.blob()); } catch (e) { /* repli sur <img> */ } } return img(src); };
+const pause = () => new Promise((r) => setTimeout(r, 0));
 
-export async function loadReal(T, base = 'assets/real/') {
-  const n = Object.keys(LID).length, S = 512, Q = 256;
-  const A = new Uint8Array(n * S * S * 4), N = new Uint8Array(n * Q * Q * 4);
-  const [g0, n0, leaves, bark, noise, road, roadN, ...sheets] = await Promise.all(['g0', 'n0', 'leaves', 'bark', 'noise', 'road', 'roadn', ...[0, 1, 2, 3, 4, 5].slice(0, Math.ceil(n / 16)).map((i) => 'a' + i)].map((f) => img(base + f + '.webp')));
-  sheets.forEach((im, k) => {                     // couches stockées bas → haut (v = 0 en pied de façade)
-    const d = pixels(im);
+// v36 : les couches sont envoyées une à une au GPU. Avant, tout le tableau (≈ 125 Mo) plus toutes les planches décodées
+// tenaient en mémoire en même temps : le pic au chargement faisait fermer la page sur iPhone.
+export async function loadReal(T, renderer, light = false, base = 'assets/real/') {
+  const n = Object.keys(LID).length, S = light ? 256 : 512, Q = light ? 128 : 256, gl = renderer.getContext();
+  const make = (s, srgb) => { const t = new T.DataArrayTexture(null, s, s, n); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; if (srgb) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.source.dataReady = false; t.needsUpdate = true; renderer.initTexture(t); return t; };
+  const bind = (t) => { renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(t).__webglTexture); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); };
+  const cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
+  const size = (s) => { cv.width = cv.height = s; g.setTransform(1, 0, 0, -1, 0, s); };   // couches stockées bas → haut (v = 0 en pied de façade)
+  const cell = (im, cx, cy, c, s) => { g.drawImage(im, cx, cy, c, c, 0, 0, s, s); return g.getImageData(0, 0, s, s).data; };
+  const put = (t, s, i, d) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, s, s, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(d.buffer, d.byteOffset, d.byteLength));
+  const H = S >> 1, glass = new Uint8Array(n * H * H);                                     // masque de vitrage → alpha de l'albédo
+  { const im = await bitmap(base + 'g0.webp'); size(H); for (let i = 0; i < n; i++) { const d = cell(im, (i % 8) * 256, (i >> 3) * 256, 256, H); for (let k = 0; k < H * H; k++) glass[i * H * H + k] = d[k * 4]; } im.close?.(); }
+  await pause();
+  const A = make(S, true);
+  for (let k = 0; k < Math.ceil(n / 16); k++) {
+    const im = await bitmap(base + 'a' + k + '.webp'); size(S); bind(A);
     for (let i = k * 16; i < Math.min(n, k * 16 + 16); i++) {
-      const cx = (i % 4) * S, cy = ((i % 16) >> 2) * S;
-      for (let y = 0; y < S; y++) { const o = ((cy + S - 1 - y) * 2048 + cx) * 4; A.set(d.subarray(o, o + S * 4), (i * S * S + y * S) * 4); }
+      const d = cell(im, (i % 4) * 512, ((i % 16) >> 2) * 512, 512, S);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) d[(y * S + x) * 4 + 3] = glass[i * H * H + (y >> 1) * H + (x >> 1)];
+      put(A, S, i, d);
     }
-  });
-  { const d = pixels(g0);                         // masque de vitrage (256² par couche) → alpha, interpolé ×2
-    for (let i = 0; i < n; i++) { const cx = (i % 8) * Q, cy = (i >> 3) * Q; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) A[(i * S * S + y * S + x) * 4 + 3] = d[((cy + ((S - 1 - y) >> 1)) * 2048 + cx + (x >> 1)) * 4]; } }
-  { const d = pixels(n0);
-    for (let i = 0; i < n; i++) { const cx = (i % 8) * Q, cy = (i >> 3) * Q; for (let y = 0; y < Q; y++) { const o = ((cy + Q - 1 - y) * 2048 + cx) * 4; N.set(d.subarray(o, o + Q * 4), (i * Q * Q + y * Q) * 4); } } }
-  const arr = (data, s, srgb) => { const t = new T.DataArrayTexture(data, s, s, n); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; if (srgb) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t; };
+    im.close?.(); await pause();
+  }
+  bind(A); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  const N = make(Q, false);
+  { const im = await bitmap(base + 'n0.webp'); size(Q); bind(N); for (let i = 0; i < n; i++) put(N, Q, i, cell(im, (i % 8) * 256, (i >> 3) * 256, 256, Q)); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); im.close?.(); }
+  renderer.state.unbindTexture(); cv.width = cv.height = 1;
+  const [leaves, bark, noise, road, roadN] = await Promise.all(['leaves', 'bark', 'noise', 'road', 'roadn'].map((f) => img(base + f + '.webp')));
   const tex = (im, srgb, rep) => { const t = new T.Texture(im); if (srgb) t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; };
-  return { A: arr(A, S, true), N: arr(N, Q, false), leaves: tex(leaves, true), bark: tex(bark, true, true), noise: tex(noise, false, true), road: tex(road, true, true), roadN: tex(roadN, false, true) };
+  return { A, N, leaves: tex(leaves, true), bark: tex(bark, true, true), noise: tex(noise, false, true), road: tex(road, true, true), roadN: tex(roadN, false, true) };
 }
 
 // ---------- accumulateur de sommets : position / uv / couleur / couche ----------

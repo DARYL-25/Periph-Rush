@@ -28,7 +28,15 @@ import { Game } from './game.js';
 const canvas = document.getElementById('gl');
 
 // ---------- boot asynchrone avec barre de progression ----------
+// v36 : si les deux derniers chargements n'ont pas abouti (page fermée par le téléphone, faute de mémoire),
+// on passe en textures allégées pour cette version ; le compteur est remis à zéro dès que le jeu tourne.
+const BOOT = 'periph-boot', LIGHT = 'periph-light', VER = new URL(import.meta.url).search;
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } } };
 async function boot() {
+  const fails = +(store.get(BOOT) || 0); store.set(BOOT, String(fails + 1));
+  if (fails >= 2) store.set(LIGHT, VER);
+  const light = store.get(LIGHT) === VER;
+  addEventListener('pagehide', () => store.set(BOOT, null));   // fermeture volontaire : ce n'est pas un échec
   const prog = new Progression();
   const audio = new GameAudio();
   const ui = new UI(prog, audio);
@@ -126,7 +134,7 @@ async function boot() {
   await step(62, 'Béton, bitume et panneaux…');
   await loadSignFont();
   let realTex = null;
-  try { realTex = await loadReal(THREE); } catch (e) { console.warn('Textures réalistes indisponibles', e); }
+  try { realTex = await loadReal(THREE, renderer, light); } catch (e) { console.warn('Textures réalistes indisponibles', e); }
   const world = new World(THREE, scene, track, realTex);
   const ambience = new Ambience(THREE, scene, camera);
   ambience.register(world.ambienceHooks());
@@ -414,6 +422,7 @@ async function boot() {
     }
   };
   renderer.setAnimationLoop(tick);
+  setTimeout(() => store.set(BOOT, null), 4000);
 
   // hook de debug/tests (console)
   window.__periph = {
@@ -447,7 +456,7 @@ async function boot() {
 
   // ---------- service worker (pas en local) ----------
   if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});   // v36 : recherche de mise à jour explicite
   }
 }
 

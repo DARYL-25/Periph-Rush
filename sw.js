@@ -4,7 +4,7 @@
 // Les requêtes matchent en ignoreSearch (les ?v=N de index.html).
 // ============================================================
 
-const CACHE = 'periph-v35';
+const CACHE = 'periph-v36', V = '36';
 const ASSETS = [
   '.',
   'index.html',
@@ -33,16 +33,23 @@ const ASSETS = [
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE).then((c) =>
-      c.addAll(ASSETS.map((a) => new Request(a, { cache: 'reload' })))
+      // v36 : ?v= pour ne jamais mélanger deux versions servies par le CDN, puis contrôle avant de remplacer l'ancienne
+      c.addAll(ASSETS.map((a) => new Request(a + '?v=' + V, { cache: 'reload' })))
+        .then(() => c.match('index.html', { ignoreSearch: true })).then((r) => r.text())
+        .then((t) => { if (!t.includes('main.js?v=' + V)) return caches.delete(CACHE).then(() => { throw new Error('version incomplète'); }); })
     ).then(() => self.skipWaiting())
   );
 });
 
+let old = false;
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) =>
+    caches.keys().then((keys) => { old = keys.some((k) => /^periph-v3[2-5]$/.test(k)); return keys; }).then((keys) =>
       Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
+      // v36 (une seule fois) : une page v32-v35 restée bloquée au chargement repart d'elle-même sur la version corrigée
+      // (sans attendre navigate() : la page rechargée attend elle-même la fin de l'activation)
+      .then(() => { if (old) self.clients.matchAll({ type: 'window' }).then((l) => l.forEach((w) => { w.navigate(w.url).catch(() => {}); })); })
   );
 });
 
