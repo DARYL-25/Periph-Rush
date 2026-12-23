@@ -376,7 +376,7 @@ async function boot() {
   let dynDpr = null;
   // v42 (cinéma) : l'affichage reste net (densité 2) ; c'est l'image de travail du TAA qui s'adapte
   const setRes = (v) => { if (!pipe) { renderer.setPixelRatio(v); return; } const full = Math.min(devicePixelRatio, 2); if (Math.abs(renderer.getPixelRatio() - full) > .001) renderer.setPixelRatio(full); pipe.scale = Math.min(1, v / full); };
-  function tierCap(tier) { if (pipe) return Math.min(devicePixelRatio, tier === 'high' ? 1.6 : tier === 'med' ? 1.3 : 1.05); return Math.min(devicePixelRatio, tier === 'high' ? 2 : tier === 'med' ? 1.6 : 1.2); }
+  function tierCap(tier) { if (pipe) return Math.min(devicePixelRatio, tier === 'high' ? 1.8 : tier === 'med' ? 1.5 : 1.25); return Math.min(devicePixelRatio, tier === 'high' ? 2 : tier === 'med' ? 1.6 : 1.2); }
   function applyQuality(q) {
     autoQuality = q === 'auto';
     const tier = autoQuality ? qualityTier : q;
@@ -397,7 +397,7 @@ async function boot() {
     qualityTimer += dt;
     if (qualityTimer < 1.2) return;
     qualityTimer = 0;
-    const cap = tierCap(qualityTier), floor = Math.min(cap, pipe ? 0.75 : 0.9);
+    const cap = tierCap(qualityTier), floor = Math.min(cap, pipe ? (qualityTier === 'high' ? 1.45 : qualityTier === 'med' ? 1.25 : 1.05) : 0.9);   // v44 : on allège les effets avant de perdre en netteté
     if (fpsEMA < 52) {
       lowT++; highT = 0;
       if (dynDpr > floor + 0.01) { dynDpr = Math.max(floor, dynDpr - 0.12); setRes(dynDpr); }

@@ -1039,3 +1039,8 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `CoverMap` : vue de dessus (512², 330 m, refaite tous les 24 m) → visibilité du ciel par pixel (tunnels, ponts), pas de pluie sous les ouvrages.
 - `CinePipeline` : AO + ombres de contact (demi-déf.), ombre sous les véhicules, SSR (chaussée mouillée), perspective atmosphérique, vélocité (caméra + boîtes des véhicules), TAA, flou de mouvement, halo, rayons, exposition automatique, ACES. Brouillard des matériaux retiré (fait en post) ; alpha 2 = matériau `haze`, déjà brumeux.
 - Paliers high/med/low (`TIERS`) + échelle interne `pipe.scale` pilotés par la qualité adaptative.
+
+## v44 — netteté à grande vitesse (déc. 2026)
+- **Flou de mouvement retiré à la demande de Daryl** (`pipe.opts.mb = 0`) : ne pas le remettre sans qu'il le demande. La vélocité reste calculée pour le TAA.
+- TAA : poids de l'image courante jusqu'à 0,42 en mouvement ; netteté finale 0,24 ; résolution interne plancher 1,45 / 1,25 / 1,05 selon le palier (on allège les effets d'abord).
+- Mesure (variance du laplacien, 140 km/h, s 6900) : mur 268 → 2333, chaussée 85 → 1002 (classique : 2256 / 596).

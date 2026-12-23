@@ -239,8 +239,8 @@ void main() { vec3 c = texture(tC, vUv).rgb; if (uReset > .5) { o = vec4(c, 1.0)
   for (int i = 0; i < 8; i++) { vec2 q = i < 4 ? vec2((i & 1) * 2 - 1, (i >> 1) * 2 - 1) : i == 4 ? vec2(1, 0) : i == 5 ? vec2(-1, 0) : i == 6 ? vec2(0, 1) : vec2(0, -1); vec3 s = yc(tm(texture(tC, vUv + q * uPx).rgb)); m += s; m2 += s * s; }
   m /= 9.0; vec3 sg = sqrt(max(vec3(0.0), m2 / 9.0 - m * m)); float sp = length(v.xy / uPx);
   if (h.x < 0.0 || h.y < 0.0 || h.x > 1.0 || h.y > 1.0) { o = vec4(it(cy(mix(y, m, .5))), 1.0); return; }
-  vec3 H = yc(tm(hist(h))), e = sg * mix(1.35, .95, clamp(sp / 24.0, 0.0, 1.0)) + 1e-4, r = H - m, ma = abs(r / e); float mx = max(ma.x, max(ma.y, ma.z)); if (mx > 1.0) H = m + r / mx;
-  float a = mix(.075, .16, clamp(sp / 30.0, 0.0, 1.0)); a = mix(a, .3, clamp((mx - 2.0) * .12, 0.0, 1.0)); o = vec4(max(it(cy(mix(H, y, a))), 0.0), 1.0); }`,
+  vec3 H = yc(tm(hist(h))), e = sg * mix(1.35, .75, clamp(sp / 12.0, 0.0, 1.0)) + 1e-4, r = H - m, ma = abs(r / e); float mx = max(ma.x, max(ma.y, ma.z)); if (mx > 1.0) H = m + r / mx;
+  float a = mix(.075, .42, clamp((sp - 1.0) / 9.0, 0.0, 1.0)); a = mix(a, .3, clamp((mx - 2.0) * .12, 0.0, 1.0)); o = vec4(max(it(cy(mix(H, y, a))), 0.0), 1.0); }`,
   down: `uniform sampler2D tC; uniform vec2 uPx; uniform float uFirst;
 vec3 s(vec2 q) { vec3 c = texture(tC, vUv + q * uPx).rgb; return uFirst > .5 ? c / (1.0 + lum(c) * .12) : c; }
 void main() { vec3 a = s(vec2(0.0)) * .25 + (s(vec2(-1, -1)) + s(vec2(1, -1)) + s(vec2(-1, 1)) + s(vec2(1, 1))) * .125 + (s(vec2(-2, 0)) + s(vec2(2, 0)) + s(vec2(0, -2)) + s(vec2(0, 2))) * .0625; o = vec4(a, 1.0); }`,
@@ -288,7 +288,8 @@ export class CinePipeline {
     const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, null); gl.deleteFramebuffer(f); gl.deleteTexture(t); return ok;
   }
   constructor(T, renderer) {
-    this.T = T; this.r = renderer; this.scale = 1; this.tier = TIERS.high; this.fr = 0; this.reset = true; this.opts = { taa: 1, mb: 1, bloom: 1, ao: 1, ssr: 1 };
+    this.T = T; this.r = renderer; this.scale = 1; this.tier = TIERS.high; this.fr = 0; this.reset = true; this.opts = { taa: 1, mb: 0,   // v44 : flou de mouvement retiré (demande de Daryl)
+      bloom: 1, ao: 1, ssr: 1 };
     this.cam = new T.Camera(); this.fs = new T.Scene(); const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3)); this.tri = new T.Mesh(g); this.tri.frustumCulled = false; this.fs.add(this.tri);
     this.pv = new T.Matrix4(); this.boxes = []; this.mat = {};
     const mk = (n, u, defs = {}) => (this.mat[n] = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: 'precision highp float;\n' + VS, fragmentShader: HEAD + FS[n], uniforms: u, defines: defs, depthTest: false, depthWrite: false, blending: T.NoBlending }));
@@ -376,7 +377,7 @@ export class CinePipeline {
     // rayons de soleil
     let ray = 0; if (amb && sunK > .15 && sun.z < -.05 && tier !== TIERS.low) { const x = sun.x / (-sun.z * this.D.uTan.value.x) * .5 + .5, y = sun.y / (-sun.z * this.D.uTan.value.y) * .5 + .5; if (x > -.35 && x < 1.35 && y > -.3 && y < 1.5) { ray = sunK * .16 * Math.min(1, (x + .35) * 4, (1.35 - x) * 4, (1.5 - y) * 3); this.pass('rays', this.ray, { tC: img.texture, tV: this.v.texture, uSp: [x, y] }); } }
     const fu = M.fin.uniforms; if (amb) fu.uRay.value.copy(amb.sun.color).multiplyScalar(ray);
-    this.pass('fin', null, { tC: img.texture, tV: this.v.texture, tB: (u || img).texture, tL: this.lE.texture, tR: ray ? this.ray.texture : this.black, uPx: [1 / W, 1 / H], uMb: O.mb && !this.reset ? Math.min(1.1, (1 / 170) / Math.max(dt, .004)) : 0, uExp: env.exposure ?? 1, uBloom: O.bloom ? env.bloom ?? .055 : 0, uSharp: O.taa ? .17 : 0, uNight: env.night || 0 });
+    this.pass('fin', null, { tC: img.texture, tV: this.v.texture, tB: (u || img).texture, tL: this.lE.texture, tR: ray ? this.ray.texture : this.black, uPx: [1 / W, 1 / H], uMb: O.mb && !this.reset ? Math.min(1.1, (1 / 170) / Math.max(dt, .004)) : 0, uExp: env.exposure ?? 1, uBloom: O.bloom ? env.bloom ?? .055 : 0, uSharp: O.taa ? .24 : 0, uNight: env.night || 0 });
     this.pv.copy(pvNow); this.reset = false; r.autoClear = auto; void tone;
   }
 }
