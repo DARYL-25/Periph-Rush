@@ -1084,6 +1084,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `js/vegetation.js` : arbres (6 essences × 3 variantes × 3 niveaux), touffes, vigne vierge. Au-delà de 20 m du bord, un arbre n'a jamais le niveau le plus fin (`by2` dans `vegetation()`), sinon on dépasse 750 k triangles.
 - Nouveaux champs de profil : `trot` (trottoir sans muret), `ouie` (fentes au pied du muret), `bc` (couleur du garde-corps), `bush` (densité de buissons), `fo` (largeur de la bande plate devant le talus).
 
+## v54 — sept voitures jouables neuves
+- `tools/cars/jouables.py` : Azur, Garance, Onyx, Tornade, Foudre, Zéphyr, Alizé. `gabarit()` cale un profil de base sur des cotes réelles (L, l sans rétros, h, empattement, porte-à-faux) ; `COTES` = cibles. Faces et signatures lumineuses originales, aucun nom, logo ni face de modèle existant.
+- Générer : `cd tools/cars && python3 cars.py azur,… /tmp/cars 02` → copier `_hi` et `_far` dans `assets/cars45/`. `_far` (≈ 190 Ko) sert de version de base au chargement, `_hi` (≈ 2,1 Mo) arrive à la demande. Garage seulement (`w: 0`).
+- `NEW54` ouvre le garage ; `prog.v54` bascule une fois la Lutèce par défaut vers l'Azur. `v8: true` → couche moteur `car8`. Voiture du joueur : toujours une plaque française. Garage plus lumineux, feux allumés.
+
 ## v53 — la route : chaque entrée et chaque sortie relevée
 - `js/bretelles53.js` : relevé des 72 bretelles sur l'orthophoto IGN 20 cm déroulée le long de la piste (pointe du musoir n, nez du muret b, largeur g, début/fin o, tirets serrés d, ligne continue c, tirets larges t, dessin z, bande hachurée h, changement de file S), `LANE_STEPS` (nombre de voies), `WEAVE`, `ARROWS`, `RAMP_ARROWS`, `JOINTS`, `TAPIS` (teinte des enrobés). Sous couverture (vis: 0) : d'après le tracé IGN seulement.
 - `js/bretelles-prof.js` : GÉNÉRÉ par `node tools/real/bretelles.mjs` (écart, largeur, montée ; données `data/real/bretelles_ign.json`). À relancer si le relevé change.

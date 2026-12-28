@@ -105,10 +105,11 @@ async function boot() {
   {
     const { GLTFLoader } = await import('../vendor/GLTFLoader.js');
     // v45 : modèles neufs (tools/cars) ; les autres restent dans assets/fleet
-    const V45 = new Set(['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'taxi', 'auto_ecole', 'tramontane', 'meridien', 'comete', 'police_pn', 'smur_vl', 'crs_van', 'samu_umh', 'patrol_van', 'livr_bleu', 'livr_expr', 'master_b', 'pro_btp', 'pro_loc', 'pro_demen', 'pro_plomb', 'pro_elec', 'pro_charge',
+    const V45 = new Set(['azur', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize', 'lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'taxi', 'auto_ecole', 'tramontane', 'meridien', 'comete', 'police_pn', 'smur_vl', 'crs_van', 'samu_umh', 'patrol_van', 'livr_bleu', 'livr_expr', 'master_b', 'pro_btp', 'pro_loc', 'pro_demen', 'pro_plomb', 'pro_elec', 'pro_charge',
       'taxi_b', 'vtc', 'bus', 'bus_noct', 'semi', 'semi_frigo', 'semi_cit', 'semi_pv', 'convoi', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'pompiers', 'laveuse', 'm_maxi', 'm_scoot', 'm_road', 'm_trail', 'm_livreur', 'm_police']);
     const dirOf = (f) => (V45.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars45/' : 'assets/fleet/');
     const FLEET = [['lutece', 'lutece_hi'], ['lutece_t', 'lutece'], ['mistral'], ['aurore'], ['concorde'], ['taxi'], ['riviera'], ['atlas'], ['odyssee'], ['cargo'], ['furia'], ['tramontane'], ['meridien'], ['comete'],
+      ['azur', 'azur_far'], ['garance', 'garance_far'], ['onyx', 'onyx_far'], ['tornade', 'tornade_far'], ['foudre', 'foudre_far'], ['zephyr', 'zephyr_far'], ['alize', 'alize_far'],   // v54 : version légère en attendant _hi
       ['m_maxi'], ['m_scoot'], ['m_road'], ['m_trail'], ['m_livreur'], ['police_pn'], ['crs_van'], ['w_heavy'], ['m_police'], ['patrol_van'],
       ['smur_vl'], ['samu_umh'], ['livr_bleu'], ['livr_expr'], ['pro_plomb'], ['pro_elec'], ['pro_btp'], ['pro_loc'], ['pro_demen'], ['auto_ecole'], ['master_b'], ['pro_charge'],
       ['taxi_b'], ['vtc'], ['bus'], ['bus_noct'], ['semi'], ['semi_frigo'], ['semi_cit'], ['semi_pv'], ['convoi'], ['fourgon'], ['livraison'], ['depanneuse'], ['municipal'], ['pompiers'], ['laveuse']];
@@ -218,16 +219,19 @@ async function boot() {
 
   // ---------- garage (showroom séparé) ----------
   const garageScene = new THREE.Scene();
-  garageScene.background = new THREE.Color(0x11161f);
-  garageScene.fog = new THREE.Fog(0x11161f, 18, 42);
+  garageScene.background = new THREE.Color(0x1d242f);
+  garageScene.fog = new THREE.Fog(0x1d242f, 18, 42);
   {
     const hemi = new THREE.HemisphereLight(0xcdd8e6, 0x20242c, 1.0);
     const key = new THREE.DirectionalLight(0xfff2dd, 2.2);
     key.position.set(4, 7, 6);
     const rim = new THREE.DirectionalLight(0x88b4ff, 1.4);
     rim.position.set(-6, 4, -7);
-    if (cine) { hemi.intensity = .3; key.intensity = 3.2; rim.intensity = 2; }
-    garageScene.add(hemi, key, rim);
+    if (cine) { hemi.intensity = .75; key.intensity = 3.2; rim.intensity = 2.6; }
+    // v54 : appoint doux côté calandre et côté porte, pour lire les volumes des teintes sombres
+    const fill = new THREE.DirectionalLight(0xe8f0ff, cine ? 1.9 : .9); fill.position.set(7, 2.6, 1.5);
+    const nose = new THREE.DirectionalLight(0xffffff, cine ? 1.3 : .6); nose.position.set(-3, 1.8, 8);
+    garageScene.add(hemi, key, rim, fill, nose);
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(9, 40).rotateX(-Math.PI / 2),
       new THREE.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.62, metalness: 0.15 }),
@@ -474,7 +478,10 @@ async function boot() {
       garageCam.position.set(Math.sin(a) * r, 1.75, Math.cos(a) * r);
       garageCam.lookAt(0, 0.62, 0);
       { const w = 1000 * garageCam.aspect, h = 1000; garageCam.setViewOffset(w, h, land ? w * .155 : 0, land ? 0 : h * .17, w, h); }
+      // v54 : signatures lumineuses allumées au garage
+      const lf = factory.lensFMat, lr = factory.lensRMat, kf = lf.emissiveIntensity, kr = lr.emissiveIntensity; lf.emissiveIntensity = 1.8; lr.emissiveIntensity = .9;
       present(garageScene, garageCam, { dt: rawDt });
+      lf.emissiveIntensity = kf; lr.emissiveIntensity = kr;
     } else if (state === 'photo') {
       const c = player.bundle.group.position, yawCar = player.bundle.group.rotation.y;
       const a = yawCar + photo.yaw, cp = Math.cos(photo.pitch);

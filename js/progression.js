@@ -17,7 +17,7 @@ const DEFAULT = {
   bestScore: 0, bestDistance: 0, bestLaps: 0, bestCombo: 0,
   unlocked: ['lutece', ...NEW46],
   purchased: [],
-  selected: 'lutece',
+  selected: 'azur', v54: true,
   colors: {},
   challenges: null,
   settings: { audio: true, haptics: true, autoThrottle: false, sensitivity: 1.0, quality: 'auto', render: 'cine', traffic: 1, startPorte: "Porte d'Ivry", weather: 'auto', startHour: 'auto', radio: true, camera: 'chase' },
@@ -49,6 +49,8 @@ export class Progression {
         if (!out.v28Ivry) { out.v28Ivry = true; out.settings.startPorte = "Porte d'Ivry"; }
         // v46 : les nouveaux modèles sont offerts
         for (const id of NEW46) if (!out.unlocked.includes(id)) out.unlocked.push(id);
+        // v54 : les sept nouvelles voitures ouvrent le garage ; qui n'avait pas changé de voiture part en Azur
+        if (!d.v54) { out.v54 = true; if (out.selected === 'lutece') out.selected = 'azur'; }
         // v47 : anciennes voitures retirées du garage — pièces dépensées rendues, sélection reportée sur la Lutèce
         for (const id of out.purchased || []) if (!CATALOG[id]) out.coins += OLD_PRICES[id] || 0;
         out.purchased = (out.purchased || []).filter((id) => CATALOG[id]);

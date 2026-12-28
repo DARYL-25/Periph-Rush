@@ -110,7 +110,7 @@ export class Game {
     this.rules.radarsOn = set.radars !== false;
     this.police.enabled = set.jumelles !== false;
     const ps = this.player.spec;
-    this.audio.setVehicle?.(ps.kind === 'moto' ? (ps.moto === 'scooter' ? 'scoot1' : 'moto2') : 'car4');
+    this.audio.setVehicle?.(ps.kind === 'moto' ? (ps.moto === 'scooter' ? 'scoot1' : 'moto2') : ps.v8 ? 'car8' : 'car4');
     this.hitCooldown = 0;
     this.radioT = 20;
     this.player.v = MS(LV.startV);

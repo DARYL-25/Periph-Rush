@@ -173,6 +173,8 @@ export class GameAudio {
     const ctx = this.ctx, sr = ctx.sampleRate;
     const T = {
       car4: { cyl: [0, 0.25, 0.5, 0.75], amp: [1, 0.86, 0.95, 0.9], f1: 105, f2: 330, f3: 920, tau1: 0.016, noise: 0.25 },
+      // v54 : V8 à vilebrequin en croix — huit allumages par cycle, bancs inégaux d'où le grondement irrégulier
+      car8: { cyl: [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875], amp: [1, 0.62, 0.9, 0.98, 0.58, 1, 0.66, 0.88], f1: 72, f2: 235, f3: 760, tau1: 0.021, noise: 0.3 },
       moto2: { cyl: [0, 0.375], amp: [1, 0.92], f1: 140, f2: 420, f3: 1300, tau1: 0.012, noise: 0.35 },
       scoot1: { cyl: [0], amp: [1], f1: 190, f2: 560, f3: 1700, tau1: 0.008, noise: 0.45 },
     }[type];
@@ -230,7 +232,7 @@ export class GameAudio {
       src.start(t + Math.random() * 0.05);
       return { src, g, rpm };
     });
-    this.engBody.frequency.value = type === 'car4' ? 140 : 220;
+    this.engBody.frequency.value = type === 'car4' ? 140 : type === 'car8' ? 95 : 220;
   }
 
   // v, vmax en m/s · throttle 0..1
@@ -279,7 +281,7 @@ export class GameAudio {
     // sous charge : plus de grave et d'aigu ; en décélération : son creux et étouffé
     this.engFilter.frequency.setTargetAtTime((ck ? 900 : 1300) + load * (ck ? 1600 : 3200) + rpm * 0.12, t, 0.06);
     this.engBody.gain.setTargetAtTime(2 + load * 4, t, 0.1);
-    this.engGain.gain.setTargetAtTime((0.05 + 0.12 * load + (rpm / 7000) * 0.05) * (ck ? 1.2 : 1) * (scooter ? 0.8 : 1), t, 0.05);
+    this.engGain.gain.setTargetAtTime((0.05 + 0.12 * load + (rpm / 7000) * 0.05) * (ck ? 1.2 : 1) * (scooter ? 0.8 : this.vehType === 'car8' ? 1.25 : 1), t, 0.05);
     this.intakeF.frequency.setTargetAtTime(300 + rpm * 0.25, t, 0.05);
     this.intakeG.gain.setTargetAtTime(load * (rpm / 7000) * 0.05 * (ck ? 1.4 : 0.6), t, 0.05);
     // roulement + vent

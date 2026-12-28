@@ -38,7 +38,10 @@ def flank(m, S):
     for a in S['ax']: r = np.hypot(x - a, P[:, 1] - S['wr']); d += g('aile', .022) * np.exp(-(np.clip(r - S['wr'] - .05, 0, 9) / .075) ** 2) * (P[:, 1] > S['wr'] - .3)
     yc = g('yc', .735) + g('sc', .030) * t; e = y - yc
     d += g('ar', .010) * np.where(e > 0, np.exp(-(e / .022) ** 2), np.exp(-(e / .07) ** 2)) * sm(a1 - .5, a1 - .1, x) * (1 - sm(a0 - .1, a0 + .35, x))
-    m.P = P + N * (d * side)[:, None]; m.normals()
+    m.P = P + N * (d * side)[:, None]
+    if g('bosse', 0):                                                    # capot bombé : deux nervures
+        z = np.abs(P[:, 2]) / S['ks']; k = sm(S['cowl'] + .25, S['cowl'] + .55, x) * (1 - sm(S['xf'] - .45, S['xf'] - .15, x)) * sm(.6, .85, N[:, 1]); m.P[:, 1] += g('bosse', 0) * k * np.exp(-((z - .30) / .085) ** 2)
+    m.normals()
 
 def build(S):
     lod = S['lod']; m = body_surface(S, 330 if lod < 2 else 200); m.lod = lod; m.yinv, m.xinv, m.ks = S['Yi'], S['Xi'], S['ks']; flank(m, S); hw = S['hw']; wr = S['wr']; a0, a1 = S['ax']
@@ -352,7 +355,7 @@ def make(name, out, levels='0123'):
         S = shape(MODELS[name](sys.modules[__name__])); S['lod'] = lv; S['hero'] = lv == 0; C = build(S); dx = (S['xf'] + S['xr']) / 2; C.parts = [(*q[:2], q[2] - [dx, 0, 0], *q[3:]) for q in C.parts]; f = f'{out}/{name}{sfx}.glb'; n = C.export(f, body, ratio, lv); res.append((sfx, n, os.path.getsize(f) // 1024))
     print(name, res)
 
-JOUEUR = ('lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'tramontane', 'meridien')   # conduisibles : version _hi avec habitacle
+JOUEUR = ('lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'tramontane', 'meridien', 'azur', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize')   # conduisibles : version _hi avec habitacle
 
 if __name__ == '__main__':
     out = sys.argv[2] if len(sys.argv) > 2 else '/tmp/cars'

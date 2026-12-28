@@ -58,6 +58,21 @@ export const CATALOG = {
     cols: [P.orange, P.blancNacre, P.bleuNuit, ...commonCols, P.grisBleu], w: 7 },
   meridien: { name: 'Méridien', kind: 'suv', dims: [4.51, 1.87, 1.58], wb: 2.8, wr: 0.352, plateR: 0.57, plateF: 0.47, brakeY: 0.92,
     cols: [P.bleuNuit, P.blancNacre, P.grisNardo, ...commonCols, P.kaki], w: 4.5 },
+  // ——— v54 : sept voitures jouables au dessin original, gabarits réels de leur catégorie (tools/cars/jouables.py) ———
+  azur: { name: 'Azur', kind: 'hatch', dims: [4.05, 1.798, 1.44], wb: 2.583, wr: 0.318, plateR: 0.535, plateF: 0.535, brakeY: 0.83,
+    cols: [P.bleu, P.orange, P.blancNacre, P.rougeVif, P.grisF, P.noir, P.argent, P.bleuNuit], w: 0 },
+  garance: { name: 'Garance', kind: 'hatch', dims: [4.359, 1.814, 1.447], wb: 2.669, wr: 0.325, plateR: 0.505, plateF: 0.404, brakeY: 0.83,
+    cols: [P.rouge, P.argent, P.bleuNuit, P.blancNacre, P.grisF, P.noir, P.grisBleu], w: 0 },
+  onyx: { name: 'Onyx', kind: 'hatch', dims: [4.343, 1.816, 1.43], wb: 2.636, wr: 0.322, plateR: 0.5, plateF: 0.4, brakeY: 0.83,
+    cols: [P.grisNardo, P.noir, P.bleuSport, P.blancNacre, P.rougeSport, P.argent, P.jaune], w: 0 },
+  tornade: { name: 'Tornade', kind: 'hatch', dims: [4.319, 1.799, 1.434], wb: 2.67, wr: 0.322, plateR: 0.5, plateF: 0.4, brakeY: 0.82,
+    cols: [P.rougeSport, P.bleuSport, P.blancNacre, P.noir, P.grisF, P.argent, P.orange], w: 0 },
+  foudre: { name: 'Foudre', kind: 'sedan', dims: [4.756, 1.839, 1.426], wb: 2.84, wr: 0.334, plateR: 0.591, plateF: 0.394, brakeY: 0.82, v8: true,
+    cols: [P.grisF, P.noir, P.blancNacre, P.argent, P.bleuNuit, P.rougeSport, P.grisNardo], w: 0 },
+  zephyr: { name: 'Zéphyr', kind: 'hatch', dims: [4.284, 1.789, 1.456], wb: 2.619, wr: 0.318, plateR: 0.545, plateF: 0.545, brakeY: 0.81,
+    cols: [P.blancNacre, P.grisF, P.bleu, P.rougeVif, P.noir, P.argent, P.jaune, P.vertF], w: 0 },
+  alize: { name: 'Alizé', kind: 'hatch', dims: [4.37, 1.79, 1.435], wb: 2.64, wr: 0.322, plateR: 0.4925, plateF: 0.394, brakeY: 0.84,
+    cols: [P.bordeaux, P.blancNacre, P.bleuNuit, P.argent, P.grisF, P.noir, P.rougeVif], w: 0 },
   furia: { name: 'Furia', kind: 'fastback', dims: [4.74, 1.9, 1.37], wb: 2.88, wr: 0.35, plateR: 0.52, plateF: 0.36, brakeY: 0.78, sport: 1,
     cols: [P.noir, P.argent, P.rougeVif, P.bleuNuit], w: 0.45 },
   gs: { glbId: 'm_trail', name: 'Grande routière', kind: 'moto', dims: [2.24, 1.0, 1.5], wb: 1.53, wr: 0.33, plateR: 0.64, plateX: -1.085, moto: 'adv',
@@ -193,10 +208,11 @@ for (const id of Object.keys(CATALOG)) {
 }
 
 // alias « <id>_hi » (non énumérables : ni trafic, ni garage)
-for (const id of ['mistral', 'tramontane', 'aurore', 'meridien', 'atlas', 'riviera', 'concorde', 'odyssee', 'cargo', 'furia']) Object.defineProperty(CATALOG, id + '_hi', { value: CATALOG[id], enumerable: false });
+for (const id of ['azur', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize', 'mistral', 'tramontane', 'aurore', 'meridien', 'atlas', 'riviera', 'concorde', 'odyssee', 'cargo', 'furia']) Object.defineProperty(CATALOG, id + '_hi', { value: CATALOG[id], enumerable: false });
 export const TRAFFIC_IDS = Object.keys(CATALOG).filter((id) => (CATALOG[id].w || 0) > 0);
 // v46 : modèles neufs conduisibles (version _hi avec habitacle, chargée à la demande)
 const PERF46 = {
+  azur: [180, 0.50, 0.77, 0.60], garance: [200, 0.60, 0.72, 0.68], onyx: [215, 0.68, 0.75, 0.74], tornade: [220, 0.72, 0.84, 0.76], foudre: [250, 1.0, 0.80, 0.92], zephyr: [205, 0.62, 0.76, 0.70], alize: [185, 0.56, 0.74, 0.68],
   mistral: [150, 0.42, 0.78, 0.55], tramontane: [175, 0.52, 0.66, 0.62], aurore: [195, 0.64, 0.74, 0.70], meridien: [185, 0.70, 0.62, 0.70],
   atlas: [185, 0.56, 0.58, 0.64], riviera: [205, 0.62, 0.66, 0.70], concorde: [215, 0.68, 0.68, 0.74], odyssee: [180, 0.48, 0.52, 0.60], cargo: [155, 0.34, 0.42, 0.48], furia: [240, 0.94, 0.78, 0.86],
 };
@@ -204,7 +220,8 @@ for (const id in PERF46) { const [vmax, acc, man, frein] = PERF46[id]; CATALOG[i
 export const isLocal = (id, m) => !!(m.emergency || m.municipal || m.taxi || /^(pro_|livr|vtc|auto_ecole|patrouilleur|police|bus|depanneuse|scooter_liv)/.test(id));
 export const NEW46 = Object.keys(PERF46);
 // v47 : le garage ne propose plus que les modèles neufs (les anciennes voitures nommées ont été retirées à la demande de Daryl)
-export const PLAYER_IDS = ['lutece', ...NEW46];
+export const NEW54 = ['azur', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize'];   // v54 : en tête du garage
+export const PLAYER_IDS = [...NEW54, 'lutece', ...NEW46.filter((id) => !NEW54.includes(id))];
 
 // ============================================================
 //            OUTILS GÉOMÉTRIQUES DU LOFT
@@ -1204,7 +1221,7 @@ export class VehicleFactory {
     } else group.add(mesh);
 
     // plaques
-    const plate = this.plates.get(false, isLocal(id, m));
+    const plate = this.plates.get(false, forPlayer || isLocal(id, m));
     const rearPlate = new T.Mesh(this.plateGeom, plate.mat);
     // plaque arrière sur le hayon (Clio 3…) ou sur le bouclier selon le modèle
     rearPlate.position.set(0, m.plateR ?? (m.plateHigh ? ud.H * 0.37 : ud.yBot + 0.26), -ud.L / 2 - 0.02);
