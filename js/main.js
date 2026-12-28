@@ -111,9 +111,9 @@ async function boot() {
   {
     const { GLTFLoader } = await import('../vendor/GLTFLoader.js');
     // v45 : modèles neufs (tools/cars) ; les autres restent dans assets/fleet
-    const V45 = new Set(['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'taxi', 'auto_ecole']);
+    const V45 = new Set(['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'taxi', 'auto_ecole', 'tramontane', 'meridien', 'police_pn', 'smur_vl', 'crs_van', 'samu_umh', 'patrol_van', 'livr_bleu', 'livr_expr', 'master_b', 'pro_btp', 'pro_loc', 'pro_demen', 'pro_plomb', 'pro_elec', 'pro_charge']);
     const dirOf = (f) => (V45.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars45/' : 'assets/fleet/');
-    const FLEET = [['lutece', 'lutece_hi'], ['lutece_t', 'lutece'], ['mistral'], ['aurore'], ['concorde'], ['taxi'], ['riviera'], ['atlas'], ['odyssee'], ['cargo'], ['furia'],
+    const FLEET = [['lutece', 'lutece_hi'], ['lutece_t', 'lutece'], ['mistral'], ['aurore'], ['concorde'], ['taxi'], ['riviera'], ['atlas'], ['odyssee'], ['cargo'], ['furia'], ['tramontane'], ['meridien'],
       ['m_maxi'], ['m_scoot'], ['m_road'], ['m_trail'], ['m_livreur'], ['police_pn'], ['crs_van'], ['w_heavy'], ['m_police'], ['patrol_van'],
       ['smur_vl'], ['samu_umh'], ['livr_bleu'], ['livr_expr'], ['pro_plomb'], ['pro_elec'], ['pro_btp'], ['pro_loc'], ['pro_demen'], ['auto_ecole'], ['master_b'], ['pro_charge']];
     await Promise.all(FLEET.map(async ([id, file]) => {
@@ -121,7 +121,7 @@ async function boot() {
       catch (e) { console.warn('GLB ' + id + ' indisponible — repli procédural', e); }
     }));
     // LOD lointains (≈ 1/3 des triangles) pour le trafic dense
-    const FAR = ['lutece', 'mistral', 'aurore', 'concorde', 'taxi', 'riviera', 'atlas', 'odyssee', 'cargo', 'furia', 'm_maxi', 'm_scoot', 'm_road', 'm_trail', 'm_livreur', 'police_pn', 'crs_van', 'm_police', 'patrol_van',
+    const FAR = ['lutece', 'mistral', 'aurore', 'concorde', 'taxi', 'riviera', 'atlas', 'odyssee', 'cargo', 'furia', 'tramontane', 'meridien', 'm_maxi', 'm_scoot', 'm_road', 'm_trail', 'm_livreur', 'police_pn', 'crs_van', 'm_police', 'patrol_van',
       'smur_vl', 'samu_umh', 'livr_bleu', 'livr_expr', 'pro_plomb', 'pro_elec', 'pro_btp', 'pro_loc', 'pro_demen', 'auto_ecole', 'master_b', 'pro_charge'];
     // la variante « lutece_t » du trafic partage les LOD de la Lutèce
     for (const [id, file] of [['lutece_t_far', 'lutece_far'], ['lutece_t_ufar', 'lutece_ufar']]) {
@@ -201,6 +201,10 @@ async function boot() {
       : { key: 'garage', dt: extra.dt, exposure: 1.05, eMin: .9, eMax: 1.3, bloom: .06 });
   }
 
+  // v46 : voiture détaillée à la demande (≈ 2 Mo)
+  const loadHi = async (id) => { const { GLTFLoader } = await import('../vendor/GLTFLoader.js'); return factory.loadHi(id, GLTFLoader); };
+  await Promise.race([loadHi(prog.data.selected).catch(() => false), new Promise((r) => setTimeout(r, 8000))]);
+
   await step(78, 'Ouverture de la Porte Maillot…');
   ui.setTrack(track);
   {
@@ -229,7 +233,7 @@ async function boot() {
     garageScene.add(hemi, key, rim);
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(9, 40).rotateX(-Math.PI / 2),
-      new THREE.MeshStandardMaterial({ color: 0x272d38, roughness: 0.35, metalness: 0.4 }),
+      new THREE.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.62, metalness: 0.15 }),
     );
     garageScene.add(floor);
     const ring = new THREE.Mesh(
@@ -256,6 +260,9 @@ async function boot() {
     garageBundle.group.position.set(0, 0, 0);
     garageScene.add(garageBundle.group);
     garageScene.environment = studioEnv || scene.environment;
+    // v46 : la version détaillée arrive en tâche de fond, puis remplace la première
+    const req = (showGarageCar.n = (showGarageCar.n || 0) + 1);
+    if (!factory.glb?.has(id + '_hi')) loadHi(id).then((ok) => { if (ok && req === showGarageCar.n && state === 'garage') showGarageCar(id, colorIdx); });
   }
 
   // ---------- machine à états ----------
@@ -464,9 +471,12 @@ async function boot() {
       drawScene();
     } else if (state === 'garage') {
       attractT += rawDt;
-      const r = 9.2 + Math.max(0, (garageBundle?.ud.L ?? 4) - 4) * 1.1;
-      garageCam.position.set(Math.sin(attractT * 0.35) * r, 2.9, Math.cos(attractT * 0.35) * r);
-      garageCam.lookAt(0, 0.55, 0);
+      // v46 : voiture dégagée du panneau (panneau à droite en paysage, en bas en portrait)
+      const land = garageCam.aspect > 1.15, L = garageBundle?.ud.L ?? 4;
+      const r = (land ? 7.4 : 9.6 * Math.max(1, .7 / garageCam.aspect)) + Math.max(0, L - 4) * 1.3, a = .62 + attractT * 0.3;
+      garageCam.position.set(Math.sin(a) * r, 1.75, Math.cos(a) * r);
+      garageCam.lookAt(0, 0.62, 0);
+      { const w = 1000 * garageCam.aspect, h = 1000; garageCam.setViewOffset(w, h, land ? w * .155 : 0, land ? 0 : h * .17, w, h); }
       present(garageScene, garageCam, { dt: rawDt });
     } else if (state === 'photo') {
       const c = player.bundle.group.position, yawCar = player.bundle.group.rotation.y;

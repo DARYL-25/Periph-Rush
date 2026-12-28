@@ -61,7 +61,9 @@ def build(S):
         R = wr + ga; t = np.linspace(.02, np.pi - .02, 26); p = np.stack([a + R * np.cos(t), wr + R * np.sin(t)], 1)
         q = np.vstack([[a, wr, .42], np.c_[p, np.full(len(p), .42)]]); F = np.array([[0, i, i + 1] for i in range(1, len(p))]); n = smooth(q, F, 60); n = n if n[1][0, 2] > 0 else (n[0], -n[1], n[2][:, ::-1]); C.add('det', n, DK, mirror=True, lod=1)
     yb = S['Y'][0]; C.add('det', rbox(((S['xf'] + S['xr']) / 2, yb + .05, 0), (S['xf'] - S['xr'] - 1.0, .05, 1.16), .02, 1), DK, lod=1)
-    wheels(C, S); details(C, S, m); return C
+    wheels(C, S); details(C, S, m)
+    if S.get('marquage'): S['marquage'](C, S, m)
+    return C
 
 def wheels(C, S):
     R, w = S['wr'], S['tw']; rr = S['rim']; h = w / 2; lod = S['lod']; sg = (56, 34, 18, 12)[lod]; st = S.get('jante', {}); sw = st.get('w', .036); ns = st.get('n', 5); tw = st.get('twin', .16); cb = st.get('courbe', 0.); ev = st.get('evase', .30)
@@ -97,11 +99,12 @@ def vitrage(m, S):
     if S.get('jonc'): zone(m, 'sideA', lambda Q: np.minimum(.0055 - np.abs(sd_poly(Q, dlo, .012) - .006), .02 + bl(np.clip(Q[:, 0], -2, 1)) + .03 - Q[:, 1]), 8, only=(10,), mask=side)
     ws = S['ws']; zone(m, 'zy', ws, 10, r=.03, mask=fr); zone(m, 'zy', lambda Q: sd_poly(Q, ws, .03) - .018, 1, only=(10,), mask=fr)
     if S.get('rw'): rw = S['rw']; zone(m, 'zy', rw, 10, r=.03, mask=re); zone(m, 'zy', lambda Q: sd_poly(Q, rw, .03) - .020, 1, only=(10,), mask=re)
+    if S.get('montant'): a, b = S['montant']; zone(m, 'sideA', lambda Q: np.minimum(np.minimum(Q[:, 0] - a, b - Q[:, 0] + (Q[:, 1] - 1.2) * .3), Q[:, 1] - bl(np.clip(Q[:, 0], -2.3, 1)) - .02), 10, mask=lambda m: np.minimum(m.N[:, 2] - .2, .72 - m.N[:, 1]))
     if S.get('toit'): zone(m, 'sideA', lambda Q: Q[:, 1] - e(np.clip(Q[:, 0], *[S['edge_pts'][i][0] for i in (0, -1)])) - .006, S['toit'], mask=lambda m: np.minimum(m.N[:, 1] - .3, S['g'][3][0] + .02 - m.P[:, 0]))
 
 def flancs(m, S):
     b = S.get('bas', .285); zone(m, 'side', lambda Q: np.minimum(b - Q[:, 1], 1.1 - np.abs(Q[:, 0] + .05)), 2)
-    g = .0055; sd = lambda m: np.minimum(m.N[:, 2] - .30, m.yinv(m.P[:, 1]) - .20); yt = .955; l = lambda pts, how, mask=None: line(pts, how, g, m, 3, only=(0, 2, 18, 19, 20), mask=mask)
+    g = .0055; sd = lambda m: np.minimum(m.N[:, 2] - .30, m.yinv(m.P[:, 1]) - .20); yt = .955; l = lambda pts, how, mask=None: line(pts, how, g, m, 3, only=(0, 2, 30, 31, 32, 33), mask=mask)
     l([(.76, .22), (.80, .40), (.815, .60), (.79, .80), (.70, .94)], 'side', sd); l([(-.345, .22), (-.345, yt)], 'side', sd); l([(-.62, b - .02), (.768, b - .02)], 'side', sd)
     if S.get('panneau'): l([(-1.10, .60), (-.345, .60)], 'side', sd); l([(-1.02, .62), (-.99, yt)], 'side', sd)
     else: l([(-.62, .22), (-.74, .33)] + [tuple(q) for q in curve([(-.74, .33), (-.86, .56), (-1.03, .73), (-1.17, .84), (-1.235, .97)], 24)], 'side', sd)
@@ -161,11 +164,46 @@ def av_suv(m, S):
     zone(m, 'front', [(-1, .300), (.66, .300), (.72, .35), (.66, .410), (-1, .410)], 7, r=.015); bouclier(m, .36); zone(m, 'front', [(-1, .200), (.42, .200), (.50, .262), (-1, .262)], 17, only=(2,), r=.01)
     zone(m, 'front', lambda Q: seg(Q, .355, .008, -1, .8), 14, only=(7,))
 
+def av_ruban(m, S):
+    """électrique : nez plein, ruban lumineux continu, blocs optiques bas en bout de bouclier, fentes d'air"""
+    B = [(-1, .690), (.60, .700), (1.06, .748), (1.08, .722), (.62, .660), (-1, .652)]; zone(m, 'front', B, 4, r=.008); zone(m, 'front', lambda Q: np.minimum(sd_poly(Q, B, .008) - .0135, 1.03 - Q[:, 0]), 5, only=(4,))
+    P = [(.60, .470), (.58, .565), (.90, .600), (.94, .520), (.88, .470)]; zone(m, 'front', P, 4, r=.018); modules(m, (.63, .71, .79), .497, .046, .058)
+    zone(m, 'front', [(-1, .290), (.60, .290), (.68, .335), (.62, .400), (-1, .400)], 7, r=.015)
+    for i in range(9): zone(m, 'front', lambda Q, x=.035 + i * .072: np.minimum(.006 - np.abs(Q[:, 0] - x), np.minimum(Q[:, 1] - .30, .39 - Q[:, 1])), 14, only=(7,))
+    zone(m, 'front', [(.95, .33), (1.00, .33), (1.02, .58), (.985, .58)], 7, r=.010); bouclier(m, .278); line([(-1, .625), (1.05, .690)], 'front', .0055, m, 3)
+
+def av_masque(m, S):
+    """petit crossover : masque noir pleine largeur, optiques à trois traits, sabot"""
+    M = [(-1, .575), (.40, .580), (.52, .560), (.98, .590), (1.08, .700), (1.04, .745), (.62, .725), (.40, .700), (-1, .690)]; zone(m, 'front', M, 4, r=.015)
+    for i in range(3): zone(m, 'front', lambda Q, y=.610 + i * .036: np.minimum(.0062 - np.abs(Q[:, 1] - y - (Q[:, 0] - .6) * .07), .165 - np.abs(Q[:, 0] - .79 + i * .02)), 5, only=(4,))
+    for k in range(6): zone(m, 'front', lambda Q, x=.04 + k * .078: np.minimum(.0045 - np.abs(Q[:, 0] - x - (Q[:, 1] - .635) * .5), .032 - np.abs(Q[:, 1] - .635)), 15, only=(4,))
+    zone(m, 'front', [(-1, .310), (.52, .310), (.62, .37), (.56, .470), (-1, .470)], 7, r=.02); bouclier(m, .33); zone(m, 'front', [(-1, .205), (.40, .205), (.48, .275), (-1, .275)], 17, only=(2,), r=.01)
+    for y in (.350, .390, .430): zone(m, 'front', lambda Q: seg(Q, y, .008, -1, .8), 14, only=(7,))
+    zone(m, 'front', [(.76, .36), (.92, .37), (.92, .45), (.78, .44)], 7, r=.015); zone(m, 'front', lambda Q: .022 - np.hypot(Q[:, 0] - .845, Q[:, 1] - .405), 5, only=(7,))
+
+def av_fourgon(m, S):
+    """grand fourgon : grille noire haute, optiques verticales, gros bouclier"""
+    G = [(-1, .520), (.50, .530), (.56, .60), (.54, .735), (-1, .750)]; zone(m, 'front', G, 7, r=.02)
+    for i in range(4): zone(m, 'front', lambda Q, y=.560 + i * .050: np.minimum(.013 - np.abs(Q[:, 1] - y - Q[:, 0] * .01), .7 - Q[:, 0]), 14, only=(7,))
+    P = [(.62, .555), (.61, .790), (.74, .850), (.92, .885), (.95, .83), (.88, .62), (.80, .555)]; zone(m, 'front', P, 4, r=.025); zone(m, 'front', lambda Q: np.minimum(.0065 - np.abs(sd_poly(Q, P, .025) - .016), np.maximum(.66 - Q[:, 0], .60 - Q[:, 1])), 5, only=(4,)); modules(m, (.69,), .640, .062, .085); modules(m, (.71,), .725, .050, .080)
+    bouclier(m, .50); zone(m, 'front', [(-1, .29), (.50, .29), (.55, .40), (-1, .40)], 7, only=(2,), r=.02); zone(m, 'front', lambda Q: seg(Q, .345, .010, -1, .8), 14, only=(7,)); zone(m, 'front', [(.70, .33), (.86, .34), (.86, .41), (.70, .40)], 7, only=(2,), r=.02); zone(m, 'front', lambda Q: .024 - np.hypot(Q[:, 0] - .78, Q[:, 1] - .370), 5, only=(7,))
+
 # ---------- faces arrière
+def ar_ruban(m, S):
+    """ruban fin pleine largeur souligné de pavés"""
+    B = [(-1, .800), (1.10, .800), (1.14, .826), (1.10, .852), (-1, .852)]; zone(m, 'rear', B, 13, r=.010); zone(m, 'rear', lambda Q: np.minimum(.0085 - np.abs(Q[:, 1] - .836), 1.08 - Q[:, 0]), 6, only=(13,))
+    for k in range(7): x = .50 + k * .082; zone(m, 'rear', [(x, .806), (x + .062, .806), (x + .062, .822), (x, .822)], 6, only=(13,), r=.003)
+    bas_ar(m, .42); hayon(m, .58, .58, .795)
+
+def ar_masque(m, S):
+    M = [(-1, .745), (.42, .745), (.52, .715), (.98, .730), (1.08, .800), (1.04, .855), (.55, .860), (-1, .835)]; zone(m, 'rear', M, 13, r=.012)
+    for i in range(3): zone(m, 'rear', lambda Q, y=.745 + i * .040: np.minimum(.0125 - np.abs(Q[:, 1] - y), np.minimum(sd_poly(Q, M, .012) - .006, Q[:, 0] - .56 - i * .03)), 6, only=(13,))
+    bas_ar(m, .47); zone(m, 'rear', [(-1, .27), (.42, .27), (.48, .35), (-1, .35)], 17, only=(2,), r=.01); hayon(m, .58, .60, .73)
+
 def bas_ar(m, y=.425, cata=True):
     if cata: zone(m, 'rear', [(.62, .465), (.86, .468), (.86, .490), (.62, .485)], 12, r=.004)
     zone(m, 'rear', lambda Q: np.minimum(y - Q[:, 1], 1.35 - Q[:, 0]), 2)
-def hayon(m, x0=.62, y0=.60, haut=.80): line([(x0, .40), (x0 + .025, .60), (x0 + .04, haut)], 'rear', .0055, m, 3, only=(0, 2, 18, 19, 20)); line([(-1, y0), (x0 + .025, y0)], 'rear', .0055, m, 3, only=(0, 2, 18, 19, 20))
+def hayon(m, x0=.62, y0=.60, haut=.80): line([(x0, .40), (x0 + .025, .60), (x0 + .04, haut)], 'rear', .0055, m, 3, only=(0, 2, 30, 31, 32, 33)); line([(-1, y0), (x0 + .025, y0)], 'rear', .0055, m, 3, only=(0, 2, 30, 31, 32, 33))
 
 def ar_lame(m, S):
     tl = [(.50, .905), (.52, .815), (.78, .800), (1.12, .835), (1.17, .880), (1.02, .925), (.78, .925)]; zone(m, 'rear', tl, 13, r=.012)
@@ -247,15 +285,15 @@ def interior(C, m, S):
         f = simplify(m.P, m.N, m.F[m.R == zn], 500); q = np.array([1, 1, -1.]); P = m.P - m.N * d; C.add('det', (P, m.N, f), col); C.add('det', (P * q, m.N * q, f[:, ::-1]), col)
     c = m.P[m.F].mean(1); k = np.isin(m.R, (0, 2, 10)) & (c[:, 1] > .45) & (c[:, 0] < 1.05); f = simplify(m.P, m.N, m.F[k], 1800, wn=.1)
     for q in (1, -1): P = (m.P - m.N * .022) * [1, 1, q]; C.add('det', (P, -m.N * [1, 1, q], f[:, ::-1] if q > 0 else f), (.05, .05, .054))
-    sx, h = S.get('seat', (-.10, .0)); g = (.030, .031, .035); g2 = (.055, .056, .062)
+    sx, h = S.get('seat', (S['cowl'] - .70, float(S['belt'](S['cowl'])) - .915)); g = (.030, .031, .035); g2 = (.055, .056, .062)
     def back(P): t = P[:, 1] / .32; P = P.copy(); P[:, 2] *= 1 - .22 * np.clip(t, 0, 1) ** 2; P[:, 0] += .035 * (P[:, 2] / .24) ** 2; return P
-    for x, w in ((sx, .50), (sx - .86, .50)):
+    for x, w in (((sx, .50),) if S.get('panneau') else ((sx, .50), (sx - .86, .50))):
         for z in (.36, -.36):
             C.add('det', outw(rbox((x - .27, .86 + h, z), (.13, .62, w), .05, 3, rot('z', 14), back)), g); C.add('det', outw(rbox((x - .27 - .045, .86 + h, z), (.06, .50, w * .55), .03, 2, rot('z', 14), None)), g2)
             C.add('det', outw(rbox((x, .56 + h, z), (.52, .16, w), .05, 2, rot('z', 5))), g); C.add('det', outw(rbox((x - .375, 1.235 + h, z), (.09, .17, .25), .04, 3, rot('z', 12))), g)
-    d = S.get('dash', (.62, .86)); C.add('det', outw(rbox((d[0] + .10, d[1], 0), (.62, .14, 1.32), .05, 3)), (.020, .021, .023)); C.add('det', outw(rbox((d[0] - .16, d[1] + .11, -.37), (.03, .11, .28), .01, 2, rot('z', 12))), (.012, .013, .016)); C.add('det', outw(rbox((d[0] - .18, d[1] + .09, 0), (.02, .15, .26), .01, 2, rot('z', 12))), (.02, .03, .045))
+    d = S.get('dash', (S['cowl'] + .02, float(S['belt'](S['cowl'])) - .055)); C.add('det', outw(rbox((d[0] + .10, d[1], 0), (.62, .14, 1.32), .05, 3)), (.020, .021, .023)); C.add('det', outw(rbox((d[0] - .16, d[1] + .11, -.37), (.03, .11, .28), .01, 2, rot('z', 12))), (.012, .013, .016)); C.add('det', outw(rbox((d[0] - .18, d[1] + .09, 0), (.02, .15, .26), .01, 2, rot('z', 12))), (.02, .03, .045))
     t = np.linspace(0, 2 * np.pi, 28, endpoint=False); R = rot('z', 24); C.add('det', tube(np.stack([0 * t, .18 * np.sin(t), .185 * np.cos(t)], 1) @ R.T + [d[0] - .34, d[1] + .05, -.37], .014, 8, True), (.015, .015, .016)); C.add('det', outw(rbox((d[0] - .33, d[1] + .05, -.37), (.04, .10, .34), .015, 2, R)), (.02, .02, .022))
-    C.add('det', outw(rbox((.33, 1.28 + h, 0), (.03, .06, .22), .012, 2)), (.015, .015, .016))
+    C.add('det', outw(rbox((S['g'][3][0] + .26, float(S['roofy'](S['g'][3][0])) - .145, 0), (.03, .06, .22), .012, 2)), (.015, .015, .016))
 
 from modeles import MODELS                                              # noqa : proportions de chaque modèle
 
@@ -266,6 +304,9 @@ def make(name, out, levels='0123'):
         S = shape(MODELS[name](sys.modules[__name__])); S['lod'] = lv; S['hero'] = lv == 0; C = build(S); dx = (S['xf'] + S['xr']) / 2; C.parts = [(*q[:2], q[2] - [dx, 0, 0], *q[3:]) for q in C.parts]; f = f'{out}/{name}{sfx}.glb'; n = C.export(f, body, ratio, lv); res.append((sfx, n, os.path.getsize(f) // 1024))
     print(name, res)
 
+JOUEUR = ('lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'tramontane', 'meridien')   # conduisibles : version _hi avec habitacle
+
 if __name__ == '__main__':
     out = sys.argv[2] if len(sys.argv) > 2 else '/tmp/cars'
-    for n in (MODELS if sys.argv[1] == 'all' else sys.argv[1].split(',')): make(n, out, sys.argv[3] if len(sys.argv) > 3 else ('0123' if n == 'lutece' else '123'))
+    from modeles import MODELS
+    for n in ([q for q in MODELS if q != 'fourgon'] if sys.argv[1] == 'all' else sys.argv[1].split(',')): make(n, out, sys.argv[3] if len(sys.argv) > 3 else ('0123' if n in JOUEUR else '123'))

@@ -116,5 +116,5 @@ Tour complet du périphérique (≈ 35 km). Emprises et hauteurs des bâtiments,
 Réglages → Rendu : « Cinéma (HDR) » ou « Classique ». La v41 complète reste jouable, figée, à l'adresse `/v41/`.
 HDRI : [Poly Haven](https://polyhaven.com/hdris) (CC0), via `@pmndrs/assets`.
 
-## Voitures (v45)
-Onze modèles originaux de style français / européen, sans marque, générés par `tools/cars/` (`python3 tools/cars/cars.py all assets/cars45`).
+## Voitures (v45-v46)
+Plus de vingt modèles originaux de style français / européen, sans marque, générés par `tools/cars/` (`python3 tools/cars/cars.py all assets/cars45`).

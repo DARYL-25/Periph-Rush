@@ -62,6 +62,10 @@ export const CATALOG = {
     cols: [P.argent, P.bleuNuit, P.beige, ...commonCols], w: 4 },
   cargo: { name: 'Cargo', kind: 'van', dims: [4.98, 1.92, 1.94], wb: 3.1, wr: 0.345, plateR: 0.56, plateF: 0.62, brakeY: 1.06,
     cols: [P.blancVan, P.blancVan, P.blancVan, P.grisF, P.jaune], w: 4.5 },
+  tramontane: { name: 'Tramontane', kind: 'suv', dims: [4.19, 1.8, 1.55], wb: 2.62, wr: 0.338, plateR: 0.62, plateF: 0.52, brakeY: 0.94,
+    cols: [P.orange, P.blancNacre, P.bleuNuit, ...commonCols, P.grisBleu], w: 7 },
+  meridien: { name: 'Méridien', kind: 'suv', dims: [4.51, 1.87, 1.58], wb: 2.8, wr: 0.352, plateR: 0.57, plateF: 0.47, brakeY: 0.92,
+    cols: [P.bleuNuit, P.blancNacre, P.grisNardo, ...commonCols, P.kaki], w: 4.5 },
   furia: { name: 'Furia', kind: 'fastback', dims: [4.74, 1.9, 1.37], wb: 2.88, wr: 0.35, plateR: 0.52, plateF: 0.36, brakeY: 0.78, sport: 1,
     cols: [P.noir, P.argent, P.rougeVif, P.bleuNuit], w: 0.45 },
   clio4:  { name: 'Clio 4', kind: 'hatch', dims: [4.06, 1.73, 1.45], wb: 2.59, wr: 0.30,
@@ -240,7 +244,7 @@ export const CATALOG = {
   convoi: { name: 'Convoi exceptionnel', kind: 'semi', trailer: 'convoi', dims: [22, 4.3, 4.3], wb: 3.8, wr: 0.5, cols: [P.blanc, P.jaune], w: 0,
     beacon: { x: 9.8, y: 3.95, z: 0.8 } },
   pilote: { name: 'Voiture pilote', glbId: 'cargo', kind: 'van', dims: [5.0, 1.92, 1.95], wb: 3.1, wr: 0.33, cols: [0xf2f3f4], w: 0,
-    beacon: { x: 0.2, y: 2.12, z: 0.55 } },
+    beacon: { x: 0.2, y: 2.00, z: 0.45 } },
   // v16 : variété du trafic (designs génériques)
   roadster: { glbId: 'm_road', name: 'Roadster', kind: 'moto', dims: [2.1, 0.8, 1.42], wb: 1.45, wr: 0.31, moto: 'naked',
     cols: [P.rougeVif, P.noir, P.grisF, P.bleu], w: 3 },
@@ -256,44 +260,44 @@ export const CATALOG = {
   scooter_liv: { glbId: 'm_livreur', name: 'Scooter livraison', kind: 'moto', dims: [1.95, 0.72, 1.32], wb: 1.35, wr: 0.22, moto: 'scooter', topbox: true,
     cols: [P.noir, P.blanc, P.grisF, P.rouge], w: 2.6 },
   // v22 : Police nationale — SUV compact gris, livrée 2020 (flèches bleue / rouge, POLICE) — tools/blender/v22_build.py
-  police: { name: 'Police nationale', kind: 'suv', glbId: 'police_pn', dims: [4.54, 1.89, 1.64], wb: 2.74, wr: 0.36, plateR: 0.68, plateF: 0.55, brakeY: 1.10,
-    cols: [0x8e9398], w: 0, emergency: 'police', beacon: { x: -0.22, y: 1.69, z: 0.36 } },
+  police: { name: 'Police nationale', kind: 'suv', glbId: 'police_pn', dims: [4.51, 1.87, 1.58], wb: 2.8, wr: 0.352, plateR: 0.57, plateF: 0.47, brakeY: 0.92,
+    cols: [0x8e9398], w: 0, emergency: 'police', beacon: { x: -0.10, y: 1.645, z: 0.36 } },
   // v21 : fourgon d'intervention / de balisage (livrée réglementaire, sans logo) — tools/blender/patrol_build.py
-  patrouilleur: { name: 'Fourgon d\'intervention', kind: 'van', glbId: 'patrol_van', dims: [5.6, 1.92, 2.3], wb: 3.47, wr: 0.33, plateR: 0.5, plateF: 0.55, brakeY: 1.0,
-    cols: [0xd5e81e], w: 0.5, beacon: { x: 1.05, y: 2.34, z: 0.5 } },   // v24 : aussi en patrouille dans le trafic (gyrophares orange)
+  patrouilleur: { name: 'Fourgon d\'intervention', kind: 'van', glbId: 'patrol_van', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
+    cols: [0xd5e81e], w: 0.5, beacon: { x: 0.62, y: 2.375, z: 0.45 } },   // v24 : aussi en patrouille dans le trafic (gyrophares orange)
   // v22 : motard de la Police nationale (grande routière carénée blanche) ; patrouille en binôme en interfile
   police_moto: { glbId: 'm_police', name: 'Motard de police', kind: 'moto', dims: [2.3, 0.98, 1.55], wb: 1.50, wr: 0.32, moto: 'adv',
     cols: [0xf2f3f5], w: 0.18, emergency: 'police', beacon: { x: 0.86, y: 0.98, z: 0.24 } },
   // v22 : CRS — fourgon tôlé à toit haut bleu nuit, grilles, pare-buffle
-  crs: { name: 'CRS', kind: 'van', glbId: 'crs_van', dims: [5.6, 1.92, 2.3], wb: 3.47, wr: 0.33, plateR: 0.5, plateF: 0.55, brakeY: 1.0,
-    cols: [0x141d3d], w: 0, emergency: 'police', beacon: { x: 1.18, y: 2.29, z: 0.42 } },
+  crs: { name: 'CRS', kind: 'van', glbId: 'crs_van', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
+    cols: [0x141d3d], w: 0, emergency: 'police', beacon: { x: 0.62, y: 2.375, z: 0.45 } },
   // v22 : SAMU — ambulance (UMH) à toit haut et véhicule léger SMUR (livrée SMUR : jaune, damier jaune / vert)
-  samu: { name: 'SAMU', kind: 'van', glbId: 'samu_umh', dims: [5.6, 1.92, 2.3], wb: 3.47, wr: 0.33, plateR: 0.5, plateF: 0.55, brakeY: 1.0,
-    cols: [0xf0d21a], w: 0, emergency: 'samu', beacon: { x: 1.18, y: 2.29, z: 0.42 } },
-  smur: { name: 'SMUR', kind: 'suv', glbId: 'smur_vl', dims: [4.54, 1.89, 1.64], wb: 2.74, wr: 0.36, plateR: 0.68, plateF: 0.55, brakeY: 1.10,
-    cols: [0xf0d21a], w: 0, emergency: 'samu', beacon: { x: -0.22, y: 1.69, z: 0.36 } },
+  samu: { name: 'SAMU', kind: 'van', glbId: 'samu_umh', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
+    cols: [0xf0f1f2], w: 0, emergency: 'samu', beacon: { x: 0.62, y: 2.375, z: 0.45 } },
+  smur: { name: 'SMUR', kind: 'suv', glbId: 'smur_vl', dims: [4.51, 1.87, 1.58], wb: 2.8, wr: 0.352, plateR: 0.57, plateF: 0.47, brakeY: 0.92,
+    cols: [0xf0d21a], w: 0, emergency: 'samu', beacon: { x: -0.10, y: 1.645, z: 0.36 } },
   // v22 : livraison (fourgons rapides qui zigzaguent) et utilitaires de sociétés — sans nom ni logo de marque
-  livr_bleu: { name: 'Livraison (bleu nuit)', kind: 'van', glbId: 'livr_bleu', dims: [5.6, 1.92, 2.3], wb: 3.47, wr: 0.33, plateR: 0.5, plateF: 0.55, brakeY: 1.0,
+  livr_bleu: { name: 'Livraison (bleu nuit)', kind: 'van', glbId: 'livr_bleu', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
     cols: [0x172033], w: 2.2, zz: true },
-  livr_expr: { name: 'Messagerie express', kind: 'van', glbId: 'livr_expr', dims: [5.6, 1.92, 2.3], wb: 3.47, wr: 0.33, plateR: 0.5, plateF: 0.55, brakeY: 1.0,
+  livr_expr: { name: 'Messagerie express', kind: 'van', glbId: 'livr_expr', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
     cols: [0xe6e8ea], w: 1.6, zz: true },
-  pro_plomb: { name: 'Plombier', kind: 'van', glbId: 'pro_plomb', dims: [5.00, 1.92, 1.95], wb: 3.10, wr: 0.33, plateR: 0.54, plateF: 0.55, brakeY: 1.00,
+  pro_plomb: { name: 'Plombier', kind: 'van', glbId: 'pro_plomb', dims: [4.98, 1.92, 2.02], wb: 3.1, wr: 0.345, plateR: 0.56, plateF: 0.62, brakeY: 1.06,
     cols: [0xe6e8ea], w: 0.9 },
-  pro_elec: { name: 'Électricien', kind: 'van', glbId: 'pro_elec', dims: [5.00, 1.92, 1.95], wb: 3.10, wr: 0.33, plateR: 0.54, plateF: 0.55, brakeY: 1.00,
+  pro_elec: { name: 'Électricien', kind: 'van', glbId: 'pro_elec', dims: [4.98, 1.92, 2.02], wb: 3.1, wr: 0.345, plateR: 0.56, plateF: 0.62, brakeY: 1.06,
     cols: [0xe6e8ea], w: 0.9 },
-  pro_btp: { name: 'Travaux publics', kind: 'van', glbId: 'pro_btp', dims: [5.6, 1.92, 2.3], wb: 3.47, wr: 0.33, plateR: 0.5, plateF: 0.55, brakeY: 1.0,
+  pro_btp: { name: 'Travaux publics', kind: 'van', glbId: 'pro_btp', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
     cols: [0xf07a12], w: 0.6 },
-  pro_loc: { name: 'Utilitaire de location', kind: 'van', glbId: 'pro_loc', dims: [5.6, 1.92, 2.3], wb: 3.47, wr: 0.33, plateR: 0.5, plateF: 0.55, brakeY: 1.0,
+  pro_loc: { name: 'Utilitaire de location', kind: 'van', glbId: 'pro_loc', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
     cols: [0xe6e8ea], w: 1.0 },
-  pro_demen: { name: 'Déménageur', kind: 'van', glbId: 'pro_demen', dims: [5.6, 1.92, 2.3], wb: 3.47, wr: 0.33, plateR: 0.5, plateF: 0.55, brakeY: 1.0,
+  pro_demen: { name: 'Déménageur', kind: 'van', glbId: 'pro_demen', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
     cols: [0xe6e8ea], w: 0.5 },
   // v24 : grands fourgons blancs anonymes (les plus nombreux), livreurs sous-traitants en fourgon blanc,
   // camionnette surchargée (bâche), voiture sans phares la nuit
-  master_b: { name: 'Fourgon blanc', kind: 'van', glbId: 'master_b', dims: [5.6, 1.92, 2.3], wb: 3.47, wr: 0.33, plateR: 0.5, plateF: 0.55, brakeY: 1.0,
+  master_b: { name: 'Fourgon blanc', kind: 'van', glbId: 'master_b', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
     cols: [0xe9ebec], w: 2.4 },
-  livr_blanc: { name: 'Livreur (fourgon blanc)', kind: 'van', glbId: 'master_b', dims: [5.6, 1.92, 2.3], wb: 3.47, wr: 0.33, plateR: 0.5, plateF: 0.55, brakeY: 1.0,
+  livr_blanc: { name: 'Livreur (fourgon blanc)', kind: 'van', glbId: 'master_b', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
     cols: [0xe9ebec], w: 1.4, zz: true },
-  pro_charge: { name: 'Camionnette chargée', kind: 'van', glbId: 'pro_charge', dims: [5.00, 1.92, 2.6], wb: 3.10, wr: 0.33, plateR: 0.54, plateF: 0.55, brakeY: 1.00,
+  pro_charge: { name: 'Camionnette chargée', kind: 'van', glbId: 'pro_charge', dims: [4.98, 1.92, 2.65], wb: 3.1, wr: 0.345, plateR: 0.56, plateF: 0.62, brakeY: 1.06,
     cols: [0x9da2a6], w: 0.45 },
   aurore_nl: { name: 'Aurore (sans phares)', kind: 'hatch', glbId: 'aurore', dims: [4.34, 1.82, 1.44], wb: 2.67, wr: 0.328, plateR: 0.5, plateF: 0.4, brakeY: 0.82,
     cols: [0x5c6166, 0x1e2126, 0x25344d], w: 0.25, noLights: true },
@@ -314,8 +318,17 @@ for (const id of Object.keys(CATALOG)) {
   if (m.glass) m.glass.belt = Math.min(m.glass.belt + 0.02, 0.66);
 }
 
+// alias « <id>_hi » (non énumérables : ni trafic, ni garage)
+for (const id of ['mistral', 'tramontane', 'aurore', 'meridien', 'atlas', 'riviera', 'concorde', 'odyssee', 'cargo', 'furia']) Object.defineProperty(CATALOG, id + '_hi', { value: CATALOG[id], enumerable: false });
 export const TRAFFIC_IDS = Object.keys(CATALOG).filter((id) => (CATALOG[id].w || 0) > 0);
-export const PLAYER_IDS = Object.keys(CATALOG).filter((id) => CATALOG[id].perf);
+// v46 : modèles neufs conduisibles (version _hi avec habitacle, chargée à la demande)
+const PERF46 = {
+  mistral: [150, 0.42, 0.78, 0.55], tramontane: [175, 0.52, 0.66, 0.62], aurore: [195, 0.64, 0.74, 0.70], meridien: [185, 0.70, 0.62, 0.70],
+  atlas: [185, 0.56, 0.58, 0.64], riviera: [205, 0.62, 0.66, 0.70], concorde: [215, 0.68, 0.68, 0.74], odyssee: [180, 0.48, 0.52, 0.60], cargo: [155, 0.34, 0.42, 0.48], furia: [240, 0.94, 0.78, 0.86],
+};
+for (const id in PERF46) { const [vmax, acc, man, frein] = PERF46[id]; CATALOG[id].perf = { vmax, acc, man, frein }; CATALOG[id].unlock = { start: true }; }
+export const NEW46 = Object.keys(PERF46);
+export const PLAYER_IDS = ['lutece', ...NEW46, ...Object.keys(CATALOG).filter((id) => CATALOG[id].perf && id !== 'lutece' && !PERF46[id])];
 
 // ============================================================
 //            OUTILS GÉOMÉTRIQUES DU LOFT
@@ -1261,6 +1274,14 @@ export class VehicleFactory {
     return out;
   }
 
+  // v46 : version détaillée (habitacle) d'une voiture conduisible, chargée au garage ; faux si absente
+  loadHi(id, GLTFLoaderClass) {
+    if (!NEW46.includes(id)) return Promise.resolve(false);
+    if (!this._hi) this._hi = new Map();
+    if (!this._hi.has(id)) this._hi.set(id, this.loadGLB(id + '_hi', `assets/cars45/${id}_hi.glb`, GLTFLoaderClass).then(() => true, () => { this._hi.delete(id); return false; }));
+    return this._hi.get(id);
+  }
+
   // LOD lointain (GLB décimé) pour les PNJ, si disponible
   farGeometry(id, suffix = '_far') {
     const key = id + '#' + suffix;
@@ -1281,6 +1302,7 @@ export class VehicleFactory {
   // ---------- instanciation d'un véhicule -------------------------------
   build(id, { color, dirt = 0, forPlayer = false } = {}) {
     const T = this.T;
+    if (forPlayer && this.glb?.has(id + '_hi')) id += '_hi';
     const m = CATALOG[id];
     const src = (forPlayer && this.bodyGeometry(id)) || this.geometry(id);
     const geom = forPlayer ? src.clone() : src;
@@ -1288,8 +1310,9 @@ export class VehicleFactory {
     const paintMat = this.paint(color ?? m.cols[0], forPlayer ? 0 : dirt);
     // v45 : habitacle visible à travers les vitres de la voiture du joueur
     const lamps = this.lampInfo(id);
-    if (forPlayer && lamps && !this.glassHero) { this.glassHero = this.glassMat.clone(); Object.assign(this.glassHero, { transparent: true, opacity: 0.66, side: T.FrontSide, depthWrite: false }); }
-    const mats = [paintMat, forPlayer && lamps ? this.glassHero : this.glassMat, this.matteMat, this.brightMat, this.lensFMat, this.lensRMat];
+    const inside = forPlayer && (id === 'lutece' || id.endsWith('_hi'));
+    if (inside && lamps && !this.glassHero) { this.glassHero = this.glassMat.clone(); Object.assign(this.glassHero, { transparent: true, opacity: 0.66, side: T.FrontSide, depthWrite: false }); }
+    const mats = [paintMat, inside && lamps ? this.glassHero : this.glassMat, this.matteMat, this.brightMat, this.lensFMat, this.lensRMat];
     const mesh = new T.Mesh(geom, mats);
     mesh.castShadow = true;
     mesh.userData.ud = ud;

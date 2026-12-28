@@ -4,7 +4,7 @@
 // Aucun achat réel : tout se gagne en jouant.
 // ============================================================
 
-import { CATALOG, PLAYER_IDS } from './vehicles.js';
+import { CATALOG, PLAYER_IDS, NEW46 } from './vehicles.js';
 import { rng, hashStr, todayKey } from './utils.js';
 
 const KEY = 'periph-rush-save-v1';
@@ -13,7 +13,7 @@ const DEFAULT = {
   coins: 0,
   totalKm: 0, totalLaps: 0, runs: 0,
   bestScore: 0, bestDistance: 0, bestLaps: 0, bestCombo: 0,
-  unlocked: ['lutece', 'clio3'],
+  unlocked: ['lutece', 'clio3', ...NEW46],
   purchased: [],
   selected: 'lutece',
   colors: {},
@@ -45,6 +45,8 @@ export class Progression {
         if (!out.unlocked.includes('lutece')) { out.unlocked.unshift('lutece'); if (out.selected === 'clio3') out.selected = 'lutece'; }
         // v28 : départ basculé une fois sur la Porte d'Ivry (tronçon reconstruit d'après Look Around à tester)
         if (!out.v28Ivry) { out.v28Ivry = true; out.settings.startPorte = "Porte d'Ivry"; }
+        // v46 : les nouveaux modèles sont offerts
+        for (const id of NEW46) if (!out.unlocked.includes(id)) out.unlocked.push(id);
         return out;
       }
     } catch (e) { /* sauvegarde corrompue → repartir proprement */ }

@@ -242,7 +242,7 @@ export class Events {
     const kind = this.rand() < 0.55 ? 'panne' : 'controle';
     const sV = wrap(s0 + 60, L);
     const B = R ? R.barrier(sV) : { face: ROAD_OUTER - 0.3, R: ROAD_OUTER - 0.9 };
-    const ids = ['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'cargo', 'pro_plomb', 'livr_expr', 'auto_ecole'];
+    const ids = ['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'tramontane', 'meridien', 'cargo', 'pro_plomb', 'livr_expr', 'auto_ecole'];
     const id = pick(this.rand, ids);
     const car = this.factory.build(id, { forPlayer: true, color: this.randColor() });
     car._own = true;
@@ -313,7 +313,7 @@ export class Events {
     const side = this.rand() < 0.5 ? 1 : -1;
     const laneB = this.rand() < 0.55 ? laneA : clamp(laneA + side, 0, CFG.LANES - 1);
     const lanes = [...new Set([laneA, laneB])].sort();
-    const ids = ['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'taxi', 'cargo'];
+    const ids = ['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'tramontane', 'meridien', 'taxi', 'cargo'];
     const lead = phase === 'frais' ? 0 : phase === 'police' ? 45 : 140; // protection en amont
     const len = lead + 40 + this.rand() * 20;
     const sAcc = wrap(s0 + lead + 18, L);

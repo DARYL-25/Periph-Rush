@@ -1052,3 +1052,10 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - Pièges : la simplification verrouille les sommets où plus de deux copies d'une même zone se touchent → une paroi ou un ourlet doit avoir sa propre zone (sinon le reste de la carrosserie s'effondre ; contrôler avec un budget de 1000). La caisse est centrée en x : le jeu pose les plaques à ± L/2.
 - Jeu : `VehicleFactory.lampInfo()` tire feux stop et clignotants des vraies lentilles ; vitres du joueur transparentes (`glassHero`) ; feux de jour (`lensF` 0,35) ; rouges volontairement peu intenses (au-delà, ACES les vire à l'orange) ; projecteur du joueur placé devant la calandre.
 - Pas encore refaits : utilitaires à livrée (`pro_*`, `livr_*`, `master_b`), police / secours, motos, poids lourds, Clio 3 et voitures nommées.
+
+## v46 — police, secours, utilitaires, deux nouveaux modèles, garage (déc. 2026)
+- Refaits avec `tools/cars/` : police, SMUR, CRS, SAMU, fourgon d'intervention, tous les fourgons et camionnettes à livrée, fourgon blanc ; nouveaux modèles Tramontane (petit crossover) et Méridien (familial électrique).
+- `tools/cars/livrees.py` : bandes et damiers découpés dans la caisse (zones 18, 19, 30, 31), textes en décalcomanies (champ de distance d'une police → découpe d'une copie subdivisée de la peau, une par flanc pour rester lisible), rampes, galeries. Les textes utilisent `/tmp/cars/bc700.ttf` (Barlow Condensed 700 converti depuis `assets/fonts`) sinon DejaVu.
+- Garage : `NEW46` / `PERF46` (vehicles.js) = 10 modèles neufs conduisibles et offerts ; version `_hi` chargée à la demande (`factory.loadHi`), alias `CATALOG[id + '_hi']` non énumérable. Panneau à droite en paysage, caméra décalée par `setViewOffset`.
+- Daryl a demandé des répliques de vraies Renault (Clio, Captur, Trafic, Symbioz) : décliné (dessin protégé même sans logo). Les anciennes voitures nommées du garage n'ont pas été touchées.
+- Restent à refaire : motos, poids lourds, bus.
