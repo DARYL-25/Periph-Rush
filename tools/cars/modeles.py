@@ -149,6 +149,3 @@ def pro_elec(c): return dict(_pro(comete(c), 'ELECTRICITE', 'DEPANNAGE 7J/7', '0
 def pro_charge(c): return dict(cargo(c), marquage=lambda C, S, m: V.galerie(C, S, -2.10, .25, 'cartons'), antenne=(.60, 1.94))
 
 MODELS = {f.__name__: f for f in (lutece, mistral, aurore, concorde, riviera, atlas, odyssee, furia, cargo, taxi, taxi_b, vtc, auto_ecole, tramontane, meridien, fourgon, comete, brigade, police_pn, smur_vl, crs_van, samu_umh, patrol_van, master_b, livr_bleu, livr_expr, pro_btp, pro_loc, pro_demen, pro_plomb, pro_elec, pro_charge)}
-
-import jouables as J54, sys as _s
-for _n, _f in J54.MODELES.items(): MODELS[_n] = (lambda f: lambda c: f(c, _s.modules[__name__]))(_f)

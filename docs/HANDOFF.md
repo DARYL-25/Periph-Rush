@@ -1084,6 +1084,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `js/vegetation.js` : arbres (6 essences × 3 variantes × 3 niveaux), touffes, vigne vierge. Au-delà de 20 m du bord, un arbre n'a jamais le niveau le plus fin (`by2` dans `vegetation()`), sinon on dépasse 750 k triangles.
 - Nouveaux champs de profil : `trot` (trottoir sans muret), `ouie` (fentes au pied du muret), `bc` (couleur du garde-corps), `bush` (densité de buissons), `fo` (largeur de la bande plate devant le talus).
 
+## v55 — carrosseries modernes des sept voitures jouables
+- `tools/cars/moderne.py` remplace `jouables.py` (supprimé) : volume implicite (caisse basse + pavillon, chacun défini par ses vraies faces et ses rayons), maillé par marching cubes puis projeté sur la surface exacte. Proportions actuelles : capot court et haut, nez droit, ceinture haute, plis nets, roues à fleur. Largeur calée automatiquement (`dw`), cotes réelles au millimètre.
+- Générer : `cd tools/cars && python3 moderne.py all ../../assets/cars55 02` (besoin de scikit-image, meshoptimizer). Nouveau dossier `assets/cars55/` pour ne jamais resservir un ancien fichier en cache.
+- `plateXF` / `plateXR` : position des plaques (hayon en retrait du bouclier). Dessins originaux : ni face, ni signature lumineuse, ni logo d'un modèle existant.
+
 ## v54 — sept voitures jouables neuves
 - `tools/cars/jouables.py` : Azur, Garance, Onyx, Tornade, Foudre, Zéphyr, Alizé. `gabarit()` cale un profil de base sur des cotes réelles (L, l sans rétros, h, empattement, porte-à-faux) ; `COTES` = cibles. Faces et signatures lumineuses originales, aucun nom, logo ni face de modèle existant.
 - Générer : `cd tools/cars && python3 cars.py azur,… /tmp/cars 02` → copier `_hi` et `_far` dans `assets/cars45/`. `_far` (≈ 190 Ko) sert de version de base au chargement, `_hi` (≈ 2,1 Mo) arrive à la demande. Garage seulement (`w: 0`).

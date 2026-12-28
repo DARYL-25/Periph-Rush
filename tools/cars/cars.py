@@ -355,7 +355,7 @@ def make(name, out, levels='0123'):
         S = shape(MODELS[name](sys.modules[__name__])); S['lod'] = lv; S['hero'] = lv == 0; C = build(S); dx = (S['xf'] + S['xr']) / 2; C.parts = [(*q[:2], q[2] - [dx, 0, 0], *q[3:]) for q in C.parts]; f = f'{out}/{name}{sfx}.glb'; n = C.export(f, body, ratio, lv); res.append((sfx, n, os.path.getsize(f) // 1024))
     print(name, res)
 
-JOUEUR = ('lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'tramontane', 'meridien', 'azur', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize')   # conduisibles : version _hi avec habitacle
+JOUEUR = ('lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'tramontane', 'meridien')   # conduisibles : version _hi avec habitacle
 
 if __name__ == '__main__':
     out = sys.argv[2] if len(sys.argv) > 2 else '/tmp/cars'
