@@ -1,6 +1,6 @@
 // ============================================================
-// Périph' Rush — livrées des utilitaires et des camions (v61)
-// Couleurs, emblèmes propres au jeu et mentions de service, dessinés au canvas : un seul modèle 3D
+// Périph' Rush — livrées des utilitaires et des camions (v62)
+// Couleurs, emblèmes propres au jeu, sans texte, dessinés au canvas : un seul modèle 3D
 // par gabarit, l'habillage est projeté sur la tôle par le matériau.
 // Dessins en mètres (y vers le bas). `cote(c, w, h)` : flanc derrière la
 // cabine ; `ar(c, w, h)` : portes arrière ; `cab` : 1 = la cabine prolonge
@@ -54,34 +54,43 @@ const EMB = {
   neige(c, a, b) { for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * Math.PI / 3); seg(c, 7, i % 2 ? b : a, [0, 0], [0, -45]); seg(c, 6, i % 2 ? b : a, [-13, -40], [0, -27], [13, -40]); c.restore(); } rond(c, 0, 0, 8, a); },
 };
 const pose = (c, x, y, t, n, ...col) => { c.save(); c.translate(x, y); c.scale(t / 100, t / 100); EMB[n](c, ...col); c.restore(); };
-// mentions de service (corps t en mètres)
-const mot = (c, s, x, y, t, col, al = 'center', max = al === 'left' ? 0.68 : 99) => { c.save(); c.translate(x, y); c.scale(0.01, 0.01); c.font = `700 ${t * 100}px "Barlow Condensed", "Arial Narrow", sans-serif`; c.textAlign = al; c.textBaseline = 'middle'; c.fillStyle = col; const lm = c.measureText(s).width / 100; if (lm > max) c.scale(max / lm, max / lm); c.fillText(s, 0, 0); c.restore(); };
-
-// Fenêtre non retournée du flanc (emblème et mentions lisibles des deux côtés) : fond uni ou bandes horizontales obligatoires
-// entre FEN[0] et FEN[1] ; emblème au centre, repris en petit sur les portes de cabine.
+// v62 : emblèmes de flotte à facettes, plus « entreprise »
+Object.assign(EMB, {
+  // oiseau en papier plié
+  pli(c, a, b, d) { P2(c, 'M-50 -30 L4 -10 L-14 16 Z', b); P2(c, 'M4 -10 L20 -50 L30 2 Z', d); P2(c, 'M4 -10 L30 2 L-14 16 Z', a); P2(c, 'M30 2 L50 -6 L40 14 Z', b); P2(c, 'M-14 16 L30 2 L40 14 L2 46 Z', d); P2(c, 'M-14 16 L2 46 L-34 42 Z', b); },
+  // disque et chevrons d'avance
+  avance(c, a, f, b) { rond(c, 0, 0, 48, a); P2(c, 'M-30 -26 H-13 L8 0 L-13 26 H-30 L-9 0 Z', b); P2(c, 'M-4 -26 H13 L34 0 L13 26 H-4 L17 0 Z', f); },
+});
+const MX = 0.74, MY = 0.37, MT = 0.62;
+// fenêtre non retournée du flanc : fond uni ou bandes horizontales obligatoires entre FEN[0] et FEN[1]
 export const FEN = [0.50, 0.98];
-const MX = 0.74, MY = 0.345, MT = 0.58;
-const flanc = (c, w, h, n, col, s, ct) => { pose(c, w * MX, h * MY, h * MT, n, ...col); if (s) mot(c, s, w * MX, h * 0.80, h * 0.086, ct, 'center', w * 0.42); };
-const portes = (c, w, h, n, col, L2, ct) => { pose(c, w * 0.29, h * 0.27, h * 0.20, n, ...col); L2.forEach((s, i) => mot(c, s, w * 0.56, h * (0.225 + i * 0.062), h * (i ? 0.046 : 0.054), ct, 'left')); mot(c, 'Arrêts fréquents', w * 0.56, h * 0.80, h * 0.036, ct, 'left'); };
+// poussière de route : léger voile en bas de caisse
+const sale = (c, w, h, k = 1) => { const g = c.createLinearGradient(0, h * 0.62, 0, h); g.addColorStop(0, 'rgba(92,84,74,0)'); g.addColorStop(1, `rgba(92,84,74,${0.26 * k})`); c.fillStyle = g; c.fillRect(-0.1, h * 0.62, w + 0.2, h * 0.5); };
+const pan = (c, x, y, l, h, r, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x - l / 2, y - h / 2, l, h, r); c.fill(); };
+const flanc = (c, w, h, n, ...col) => pose(c, w * MX, h * MY, h * MT, n, ...col);
+const porte = (c, w, h, n, ...col) => pose(c, w * 0.285, h * 0.29, h * 0.235, n, ...col);   // battant gauche, dans le panneau embouti
+const V = (nom, base, cote, arr, ar, k) => L(nom, (c, w, h) => { fond(c, w, h, base); cote(c, w, h); sale(c, w, h, k); }, (c, w, h) => { fond(c, w, h, arr); ar(c, w, h); sale(c, w, h, k); });
 
-const ciel = L('Bleu ciel', (c, w, h) => { fond(c, w, h, cielC); biais(c, h, w * 0.30, w * 0.13, w * 0.36, w * 0.19, '#ffffff'); biais(c, h, w * 0.385, w * 0.215, w * 0.405, w * 0.235, '#ffffff'); flanc(c, w, h, 'repere', ['#ffffff', cielC], 'En libre-service 24 h/24', '#ffffff'); }, (c, w, h) => { fond(c, w, h, cielC); portes(c, w, h, 'repere', ['#ffffff', cielC], ['Libre-service', '24 h/24, 7 j/7'], '#ffffff'); });
-const rouge = L('Blanc et rouge', (c, w, h) => { fond(c, w, h, B); biais(c, h, -0.1, -0.1, w * 0.40, w * 0.18, rougeC); biais(c, h, w * 0.425, w * 0.205, w * 0.455, w * 0.235, '#3b3f46'); flanc(c, w, h, 'oiseau', [rougeC, '#3b3f46'], 'Livraison à domicile', '#3b3f46'); }, (c, w, h) => { fond(c, w, h, rougeC); portes(c, w, h, 'oiseau', ['#ffffff', '#ffd3d8'], ['Livraison', 'à domicile'], '#ffffff'); });
-const bleu = L('Blanc et bleu', (c, w, h) => { fond(c, w, h, B); voile(c, h, w * 0.20, w * 0.20, w * 0.47, '#8fd0f2'); voile(c, h, w * 0.16, w * 0.16, w * 0.39, bleuC); flanc(c, w, h, 'chrono', [bleuC, '#8fd0f2'], 'Colis express avant 13 h', '#2b3440'); }, (c, w, h) => { fond(c, w, h, bleuC); portes(c, w, h, 'chrono', ['#ffffff', '#bfe6fa'], ['Colis express', 'avant 13 h'], '#ffffff'); });
-const vert = L('Blanc et vert', (c, w, h) => { fond(c, w, h, B); voile(c, h, w * 0.47, w * 0.24, w * 0.19, '#9bd36a'); voile(c, h, w * 0.40, w * 0.19, w * 0.13, vertC); flanc(c, w, h, 'feuille', [vertC, '#58b947', '#ffffff'], 'Véhicule 100 % électrique', vertC); }, (c, w, h) => { fond(c, w, h, vertC); portes(c, w, h, 'feuille', ['#ffffff', '#d9f2cf', vertC], ['Zéro émission', '100 % électrique'], '#ffffff'); });
-const roi = L('Blanc, bleu roi et rouge', (c, w, h) => { fond(c, w, h, B); biais(c, h, -0.1, -0.1, w * 0.36, w * 0.36 - h * 0.55, roiC); bande(c, w, h - 0.20, h - 0.13, rougeC); flanc(c, w, h, 'route', [roiC, rougeC, '#ffffff'], 'Location dès une heure', roiC); }, (c, w, h) => { fond(c, w, h, roiC); bande(c, w, h - 0.20, h - 0.13, rougeC); portes(c, w, h, 'route', ['#ffffff', rougeC, roiC], ['Location', 'dès une heure'], '#ffffff'); });
-const violet = L('Blanc et violet', (c, w, h) => { fond(c, w, h, B); biais(c, h, w * 0.42, w * 0.42 - h * 0.45, w * 0.47, w * 0.47 - h * 0.45, '#b9a6e3'); biais(c, h, -0.1, -0.1, w * 0.40, w * 0.40 - h * 0.45, violetC); flanc(c, w, h, 'rosace', [violetC, '#a58fdc'], 'Location en magasin', violetC); }, (c, w, h) => { fond(c, w, h, violetC); portes(c, w, h, 'rosace', ['#ffffff', '#cfc0f2'], ['Location', 'en magasin'], '#ffffff'); });
-const brun = L('Brun et or', (c, w, h) => { fond(c, w, h, brunC); bande(c, w, h - 0.62, h - 0.575, orC); flanc(c, w, h, 'vents', [orC, '#c98412'], 'Services internationaux', orC); }, (c, w, h) => { fond(c, w, h, brunC); bande(c, w, h - 0.62, h - 0.575, orC); portes(c, w, h, 'vents', [orC, '#c98412'], ['Services', 'internationaux'], orC); });
-const ruban = (c, w, y0, y1, e, col) => { c.strokeStyle = col; c.lineWidth = e; c.lineCap = 'butt'; c.beginPath(); c.moveTo(-0.1, y0); c.bezierCurveTo(w * 0.22, y0, w * 0.22, y1, w * 0.49, y1); c.lineTo(w + 0.1, y1); c.stroke(); };
-const onde = L('Blanc, bleu clair et rouge', (c, w, h) => { fond(c, w, h, B); ruban(c, w, h * 0.14, h - 0.24, 0.20, '#35a9dc'); ruban(c, w, h * 0.14 + 0.15, h - 0.09, 0.05, rougeC); flanc(c, w, h, 'mer', ['#35a9dc', rougeC], '', B); }, (c, w, h) => { fond(c, w, h, B); bande(c, w, h * 0.14 - 0.10, h * 0.14 + 0.10, '#35a9dc'); bande(c, w, h * 0.14 + 0.125, h * 0.14 + 0.175, rougeC); pose(c, w * 0.29, h * 0.38, h * 0.20, 'mer', '#35a9dc', rougeC); mot(c, 'Location', w * 0.56, h * 0.35, h * 0.054, '#1b5f8c', 'left'); mot(c, 'week-end et semaine', w * 0.56, h * 0.41, h * 0.042, '#1b5f8c', 'left'); });
-const nuit = L('Bleu nuit', (c, w, h) => { fond(c, w, h, nuitC); biais(c, h, w * 0.30, w * 0.30 - h * 0.45, w * 0.33, w * 0.33 - h * 0.45, '#ffffff'); biais(c, h, -0.1, -0.1, w * 0.28, w * 0.28 - h * 0.45, cyanC); flanc(c, w, h, 'lune', [cyanC, nuitC, '#ffffff'], 'Livré demain matin', '#ffffff'); }, (c, w, h) => { fond(c, w, h, cyanC); portes(c, w, h, 'lune', ['#ffffff', cyanC, nuitC], ['Livré', 'demain matin'], '#ffffff'); });
-// semi-remorques (la cabine garde sa peinture)
-const semiM = L('Semi marine et vert', (c, w, h) => { fond(c, w, h, '#f7f8f9'); biais(c, h, -0.1, -0.1, w * 0.30, w * 0.30 - h * 0.6, marineC); biais(c, h, w * 0.315, w * 0.315 - h * 0.6, w * 0.345, w * 0.345 - h * 0.6, vertC); biais(c, h, w * 0.36, w * 0.36 - h * 0.6, w * 0.368, w * 0.368 - h * 0.6, '#7fb7e6'); pose(c, w * MX, h * 0.36, h * 0.52, 'cabas', marineC, '#7fb7e6'); mot(c, 'Petits prix, grands trajets', w * MX, h * 0.78, h * 0.125, marineC); }, (c, w, h) => { fond(c, w, h, vertC); bande(c, w, h * 0.20, h * 0.50, '#ffffff'); pose(c, w * 0.27, h * 0.35, h * 0.23, 'cabas', marineC, '#7fb7e6'); mot(c, 'Petits prix,', w * 0.56, h * 0.315, h * 0.055, marineC, 'left'); mot(c, 'grands trajets', w * 0.56, h * 0.38, h * 0.055, marineC, 'left'); }, 0);
-const semiF = L('Semi frigorifique', (c, w, h) => { fond(c, w, h, '#f7f8f9'); ruban(c, w, h * 0.10, h * 0.76, 0.10, '#bfe3f5'); ruban(c, w, h * 0.19, h * 0.835, 0.10, '#3aa6dc'); ruban(c, w, h * 0.33, h * 0.98, 0.62, roiC); pose(c, w * MX, h * 0.37, h * 0.56, 'neige', roiC, '#3aa6dc'); }, (c, w, h) => { fond(c, w, h, '#f7f8f9'); bande(c, w, h * 0.72, h + 0.1, roiC); pose(c, w * 0.27, h * 0.33, h * 0.24, 'neige', roiC, '#3aa6dc'); mot(c, 'Froid contrôlé', w * 0.56, h * 0.31, h * 0.055, roiC, 'left'); mot(c, '−20 °C à +5 °C', w * 0.56, h * 0.375, h * 0.050, roiC, 'left'); }, 0);
+const ciel = V('Bleu ciel', '#17a0dc', (c, w, h) => flanc(c, w, h, 'repere', '#ffffff', '#17a0dc'), '#17a0dc', (c, w, h) => porte(c, w, h, 'repere', '#ffffff', '#17a0dc'));
+const rouge = V('Blanc et rouge', B, (c, w, h) => flanc(c, w, h, 'pli', '#dc0032', '#a90026', '#f0405f'), '#dc0032', (c, w, h) => porte(c, w, h, 'pli', '#ffffff', '#f3c3cc', '#ffffff'));
+const bleu = V('Blanc et bleu', B, (c, w, h) => flanc(c, w, h, 'avance', '#0f8fd6', '#ffffff', '#8fd3f5'), '#0f8fd6', (c, w, h) => porte(c, w, h, 'avance', '#ffffff', '#0f8fd6', '#8fd3f5'));
+const vert = V('Blanc et vert', B, (c, w, h) => { bande(c, w, h * 0.865, h * 0.885, vertC); flanc(c, w, h, 'feuille', vertC, '#5bbb4a', '#ffffff'); }, '#149a45', (c, w, h) => { c.fillStyle = '#3db45f'; c.beginPath(); c.moveTo(-0.1, h * 0.80); c.quadraticCurveTo(w * 0.35, h * 0.60, w * 0.62, h * 0.76); c.quadraticCurveTo(w * 0.82, h * 0.86, w + 0.1, h * 0.70); c.lineTo(w + 0.1, h + 0.1); c.lineTo(-0.1, h + 0.1); c.fill(); porte(c, w, h, 'feuille', '#ffffff', '#cfeccd', '#149a45'); });
+const roi = V('Blanc, bleu roi et rouge', B, (c, w, h) => { bande(c, w, h * 0.735, h * 0.752, roiC); bande(c, w, h * 0.768, h * 0.785, '#e0162b'); pan(c, w * MX, h * MY, w * 0.42, h * 0.52, 0.05, roiC); pose(c, w * MX, h * MY, h * 0.42, 'route', '#ffffff', '#e0162b', roiC); }, B, (c, w, h) => { bande(c, w, h * 0.735, h * 0.752, roiC); bande(c, w, h * 0.768, h * 0.785, '#e0162b'); pan(c, w * 0.285, h * 0.29, w * 0.34, h * 0.30, 0.04, roiC); pose(c, w * 0.285, h * 0.29, h * 0.22, 'route', '#ffffff', '#e0162b', roiC); });
+const violet = V('Blanc et violet', B, (c, w, h) => { pan(c, w * MX, h * MY, w * 0.42, h * 0.50, 0.07, violetC); pose(c, w * MX, h * MY, h * 0.35, 'rosace', '#ffffff', '#cabdf0'); }, B, (c, w, h) => { pan(c, w * 0.285, h * 0.29, w * 0.35, h * 0.27, 0.05, violetC); pose(c, w * 0.285, h * 0.29, h * 0.17, 'rosace', '#ffffff', '#cabdf0'); });
+const brun = V('Brun', '#43301f', (c, w, h) => flanc(c, w, h, 'vents', '#e9d9b8', '#a88a5c'), '#43301f', (c, w, h) => porte(c, w, h, 'vents', '#e9d9b8', '#a88a5c'), 0.6);
+const vague = (c, w, y0, y1, e, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(-0.1, y0); c.bezierCurveTo(w * 0.20, y0 + 0.02, w * 0.26, y1, w * 0.50, y1); c.lineTo(w + 0.1, y1); c.lineTo(w + 0.1, y1 + e); c.lineTo(w * 0.50, y1 + e); c.bezierCurveTo(w * 0.22, y1 + e, w * 0.16, y0 + e * 2.6, -0.1, y0 + e * 2.2); c.fill(); };
+const onde = V('Blanc, bleu clair et rouge', B, (c, w, h) => { vague(c, w, h * 0.20, h * 0.80, 0.075, '#2ea3d8'); vague(c, w, h * 0.36, h * 0.865, 0.022, '#1b5f9c'); flanc(c, w, h, 'mer', '#2ea3d8', '#dd1f2d'); }, B, (c, w, h) => { bande(c, w, h * 0.20, h * 0.20 + 0.165, '#2ea3d8'); bande(c, w, h * 0.36, h * 0.36 + 0.048, '#1b5f9c'); pose(c, w * 0.285, h * 0.60, h * 0.20, 'mer', '#2ea3d8', '#dd1f2d'); });
+const nuit = V('Bleu nuit', nuitC, (c, w, h) => flanc(c, w, h, 'lune', cyanC, nuitC, '#ffffff'), cyanC, (c, w, h) => porte(c, w, h, 'lune', '#ffffff', cyanC, nuitC));
+// semi-remorques : liseré réfléchissant, triangles et disques de vitesse réglementaires à l'arrière
+const disque = (c, x, y, r, s) => { rond(c, x, y, r, '#fff'); c.strokeStyle = '#c8102e'; c.lineWidth = r * 0.3; c.beginPath(); c.arc(x, y, r * 0.84, 0, 7); c.stroke(); c.save(); c.translate(x, y); c.scale(0.01, 0.01); c.font = `700 ${r * 100}px "Barlow Condensed", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#111'; c.fillText(s, 0, r * 6); c.restore(); };
+const arriere = (c, w, h) => { c.strokeStyle = '#d3182b'; c.lineWidth = 0.055; c.strokeRect(0.10, 0.09, w - 0.20, h - 0.18); disque(c, w * 0.12, h * 0.89, 0.105, '80'); disque(c, w * 0.88, h * 0.89, 0.105, '90'); };
+const semiM = L('Semi blanc, marine et vert', (c, w, h) => { fond(c, w, h, '#f7f8f9'); pose(c, w * MX, h * 0.44, h * 0.72, 'cabas', '#1b2f80', '#6fb2e4'); bande(c, w, h * 0.86, h * 0.885, '#6fb2e4'); bande(c, w, h * 0.905, h + 0.1, '#1b2f80'); sale(c, w, h); }, (c, w, h) => { fond(c, w, h, '#0f8f43'); bande(c, w, h * 0.17, h * 0.50, '#f7f8f9'); pose(c, w * 0.27, h * 0.335, h * 0.27, 'cabas', '#1b2f80', '#6fb2e4'); arriere(c, w, h); sale(c, w, h); }, 0);
+const semiF = L('Semi frigorifique', (c, w, h) => { fond(c, w, h, '#f7f8f9'); bande(c, w, h * 0.86, h + 0.1, roiC); bande(c, w, h * 0.82, h * 0.845, '#3aa6dc'); pose(c, w * MX, h * 0.42, h * 0.62, 'neige', roiC, '#3aa6dc'); sale(c, w, h); }, (c, w, h) => { fond(c, w, h, '#f7f8f9'); bande(c, w, h * 0.80, h + 0.1, roiC); pose(c, w * 0.27, h * 0.36, h * 0.27, 'neige', roiC, '#3aa6dc'); arriere(c, w, h); sale(c, w, h); }, 0);
 
 // ordre = numéro de la livrée ; utilitaires d'abord (aussi au garage), puis semi-remorques
 export const LIVREES = [ciel, rouge, bleu, vert, roi, violet, brun, onde, nuit, semiM, semiF];
 export const LIV_VANS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-export const PASTILLE = [[cielC, '#ffffff'], [B, rougeC], [B, bleuC], [B, vertC], [roiC, rougeC], [B, violetC], [brunC, orC], ['#35a9dc', rougeC], [nuitC, cyanC]];
+export const PASTILLE = [[cielC, '#ffffff'], [B, rougeC], [B, bleuC], [B, vertC], [B, roiC], [B, violetC], ['#43301f', '#e9d9b8'], ['#35a9dc', rougeC], [nuitC, cyanC]];
 
 // ---------- tôlerie des fourgons ----------
 // Panneaux emboutis, portes, rail et trappe : relief calculé une fois par gabarit (pente x, pente y, noir, ombre), lu par le matériau.

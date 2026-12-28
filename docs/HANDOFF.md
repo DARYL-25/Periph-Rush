@@ -1084,6 +1084,12 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `js/vegetation.js` : arbres (6 essences × 3 variantes × 3 niveaux), touffes, vigne vierge. Au-delà de 20 m du bord, un arbre n'a jamais le niveau le plus fin (`by2` dans `vegetation()`), sinon on dépasse 750 k triangles.
 - Nouveaux champs de profil : `trot` (trottoir sans muret), `ouie` (fentes au pied du muret), `bc` (couleur du garde-corps), `bush` (densité de buissons), `fo` (largeur de la bande plate devant le talus).
 
+## v62 — habillages de flotte sobres, sans texte
+
+- `js/livrees.js` : les 9 habillages d'utilitaires et les 2 de semi-remorques sont refaits d'après des photos de flottes réelles (gabarits, gammes de couleurs, emplacement de l'emblème) : flanc uni, grand emblème derrière la cabine, couleur sur les portes arrière. Aucun texte ; seuls restent les disques de vitesse 80 / 90 à l'arrière des semi-remorques. Emblèmes originaux : ne jamais reprendre ni approcher un logo réel.
+- `V(nom, fond flanc, dessin, fond arrière, dessin, k)` construit un habillage ; `sale()` ajoute la poussière en bas de caisse. Nouveaux emblèmes `pli` et `avance`.
+- Semi-remorque bâchée : tracteur bleu (`P.bleuSemi`) dans 3 cas sur 4.
+
 ## v61 — fourgons : tôlerie en relief, emblèmes propres, équipements
 
 - **Relief** : `tolerie()` dans `js/livrees.js` calcule par gabarit une texture (pente x, pente y, noir, ombre) : panneaux emboutis, porte coulissante, rail, trappe, portes arrière ; nervures de toit dans le shader. `lisse=1` dans `_util()` retire les joints géométriques correspondants. Nouveau gabarit : ajouter son essieu arrière à `ESSIEU`.

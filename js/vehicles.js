@@ -16,7 +16,7 @@ const P = {
   gris: 0x9aa0a6, grisF: 0x5c6166, noir: 0x1e2126, blanc: 0xe8eaed,
   argent: 0xc3c7cc, bleuF: 0x25344d, bleu: 0x3466a8, rouge: 0xa3282e,
   rougeVif: 0xc23531, bordeaux: 0x5e2430, vertF: 0x2e4638, beige: 0xcfc5ae,
-  marron: 0x594636, orange: 0xc96a2e, jaune: 0xd9b430, blancVan: 0xdde0e2,
+  marron: 0x594636, orange: 0xc96a2e, jaune: 0xd9b430, blancVan: 0xdde0e2, bleuSemi: 0x1d3f9a,
   bleuNuit: 0x1d2738, grisBleu: 0x6e7b8c, kaki: 0x6a6a52, taxiG: 0x8f969e,
   vertParis: 0x3d5f43, rougeSport: 0xb01e28, bleuSport: 0x2c4f8f,
   grisNardo: 0x84888b, vertMamba: 0x5fae3d, blancNacre: 0xe6e4dd,
@@ -140,7 +140,7 @@ export const CATALOG = {
   roadster: { glbId: 'm_road', name: 'Roadster', kind: 'moto', dims: [2.08, 0.82, 1.45], wb: 1.45, wr: 0.312, plateR: 0.62, plateX: -0.965, moto: 'naked',
     cols: [P.rougeVif, P.noir, P.grisF, P.bleu], w: 3 },
   semi: { name: 'Poids lourd', kind: 'semi', dims: [16.5, 2.55, 4.0], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
-    livZone: [-8.23, 5.46, 1.18, 3.98, 1.275], livs: [9], livP: 1, cols: [P.blanc, P.bleuF, P.rouge, P.grisF, P.vertF, P.blancVan], w: 1.2 },
+    livZone: [-8.23, 5.46, 1.18, 3.98, 1.275], livs: [9], livP: 1, cols: [P.bleuSemi, P.bleuSemi, P.bleuSemi, P.blancVan], w: 1.2 },
   // v22 : porte-voitures, citerne, frigorifique
   semi_pv: { name: 'Porte-voitures', kind: 'semi', trailer: 'carrier', dims: [16.5, 2.55, 4.1], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
     cols: [P.blanc, P.rouge, P.bleuF], w: 0.4 },
