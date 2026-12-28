@@ -26,7 +26,7 @@ const EMERG_IDS = ['police', 'police', 'police', 'samu', 'smur', 'pompiers'];   
 export const TRAFFIC_LEVELS = [
   { key: 'fluide', label: 'Fluide', countMul: 0.75, cap: 44, winA: 420, winB: 160, onc: 1, moto: 0.10, inter: 0.68, gap0: 0.6, jamEvery: [3600, 6000], jamLen: [160, 300], jamSev: [0.4, 0.7], jamMin: 6, vms: 52, startV: 48, pExit: 0.10, entryEvery: 6, emergEvery: [110, 200] },
   { key: 'charge', label: 'Chargé', countMul: 1.6, cap: 80, winA: 400, winB: 140, onc: 1.4, moto: 0.15, inter: 0.8, gap0: 0.72, jamEvery: [1500, 3200], jamLen: [280, 560], jamSev: [0.65, 0.95], jamMin: 3, vms: 29, startV: 40, pExit: 0.16, entryEvery: 3.4, emergEvery: [80, 150] },
-  { key: 'bouche', label: 'Heure de pointe', countMul: 5.2, cap: 150, winA: 280, winB: 90, onc: 2.6, moto: 0.24, inter: 0.9, gap0: 0.86, jamEvery: [700, 1500], jamLen: [380, 780], jamSev: [0.88, 1.0], jamMin: 0, vms: 12, startV: 24, pExit: 0.2, entryEvery: 2.1, emergEvery: [60, 120] },
+  { key: 'bouche', label: 'Heure de pointe', countMul: 5.2, cap: 150, winA: 280, winB: 90, onc: 2.6, moto: 0.24, inter: 0.9, gap0: 0.86, jamEvery: [700, 1500], jamLen: [380, 780], jamSev: [0.86, 0.98], jamMin: 5, vms: 12, startV: 24, pExit: 0.2, entryEvery: 2.1, emergEvery: [60, 120] },
   // v19 : très chargé mais ça roule — coups de frein soudains (ondes de freinage qui remontent la file)
   // puis ça repart vite, sans arrêt prolongé
   { key: 'accordeon', label: 'Dense', countMul: 3.1, cap: 120, winA: 330, winB: 115, onc: 2.0, moto: 0.2, inter: 0.85, gap0: 0.8, jamEvery: [1400, 2600], jamLen: [160, 320], jamSev: [0.55, 0.8], jamMin: 10, vms: 24, startV: 36, pExit: 0.18, entryEvery: 2.5, emergEvery: [70, 140] },
@@ -123,7 +123,7 @@ export class Traffic {
     const ph = (s + t * 4.6) / 330 + lane * 0.55 + 0.6 * wave1(s * 0.0004, 2.1);
     const f = 0.5 + 0.5 * Math.sin(ph * Math.PI * 2);
     const g = 0.5 + 0.5 * wave1(s * 0.0007 + t * 0.003, 7.7);
-    let v = Math.max(0, MS(-8) + MS(30 + g * 16) * smoothstep(0.05, 0.95, f));
+    let v = Math.max(MS(4), MS(-4) + MS(30 + g * 16) * smoothstep(0.05, 0.95, f));
     if (lane === 0) v = Math.max(v, MS(28 + g * 14)); // voie réservée : ça roule
     return v;
   }
@@ -195,6 +195,9 @@ export class Traffic {
     const style = zz || phone ? 'tardif' : m.slow ? 'doux' : rb < 0.035 ? 'erratique' : rb < 0.035 + lateP ? 'tardif' : 'doux';
     return {
       zz, phone, phPh: this.rand() * 10,
+      // v57 : chacun a sa place dans la voie, son temps de réaction au redémarrage, et une allure qui flotte un peu
+      bias: m.kind === 'moto' || m.emergency ? 0 : (this.rand() + this.rand() - 1) * (HEAVY.includes(id) || m.kind === 'bus' ? 0.10 : 0.30),
+      react: phone ? 2.2 + this.rand() * 1.6 : (personaKey === 'presse' ? 0.35 : 0.65) + this.rand() * 0.7, goT: 0, polite: this.rand(),
       forgotHaz: plain && !phone && this.rand() < 0.012,
       // v24 : épaves roulantes (fument) ; motards qui lèvent la roue avant (rare)
       smoky: (plain || id === 'cargo' || id === 'comete' || id === 'pro_charge') && this.rand() < 0.02,
@@ -453,6 +456,7 @@ export class Traffic {
     }
     if (n.mode === 'emerg') return interfileCenter(0);
     let laneLat = lerp(laneCenter(n.laneFrom), laneCenter(n.laneTo), n.laneT) + n.yieldOff + (n.laneOff || 0);
+    if (!n.laneOff && !n.crsCol && !n.convoy2) laneLat += (n.laneTo === 0 ? -Math.abs(n.bias) : n.laneTo === 1 ? Math.abs(n.bias) : n.bias) + 0.07 * Math.sin(this.time * 0.31 + n.phPh * 3) * Math.min(1, n.v / 6);
     // v23 : conducteur au téléphone — dérive lente dans sa voie, puis se recale d'un coup de volant
     if (n.phone && n.mode === 'lane') {
       const t = this.time * 0.45 + n.phPh;
@@ -610,6 +614,9 @@ export class Traffic {
       if (d > 0 && d < 110) this.emergBehindPlayer = { npc: e, dist: d };
     }
     const wet = this.wet;
+    player._acc = dt > 0 ? lerp(player._acc || 0, clamp((player.v - (player._pv ?? player.v)) / dt, -9, 5), 0.35) : 0; player._pv = player.v;
+    playerObs.acc = player._acc;
+    this.pairMerges();
 
     for (let i = 0; i < this.npcs.length; i++) {
       const n = this.npcs[i];
@@ -634,7 +641,7 @@ export class Traffic {
           || (myMoving && Math.abs(o.lat - n.latT) < thr && d < 45)
           || (Math.abs(o.latT - o.lat) > 0.4 && Math.abs(o.latT - myLat) < thr - 0.2 && d < 30);
         // fermeture à franchir : on laisse s'insérer « en fermeture éclair » le véhicule arrêté devant
-        const zip = !hit && n.mode === 'lane' && o.mergeReq != null && o.mergeReq === n.laneTo && n.laneT >= 1 && d < 24 && d > (o.len + n.len) / 2 + 0.6   // v53 : à sa hauteur, on ne l'attend pas (sinon blocage mutuel)
+        const zip = !hit && n.mode === 'lane' && o.mode !== 'enter' && o.mergeReq != null && o.mergeReq === n.laneTo && n.laneT >= 1 && d < 24 && d > (o.len + n.len) / 2 + 0.6   // v53 : à sa hauteur, on ne l'attend pas (sinon blocage mutuel)
           && Math.abs(o.lat - myLat) < 4.4 && !(n.personaKey === 'presse' && n.aggro > 0.8);
         if (hit || zip) {
           const g = d - (o.len + n.len) / 2;
@@ -678,6 +685,7 @@ export class Traffic {
       if (n.mode === 'interfile') v0 = Math.min(n.v0, Math.max(lim + MS(this.level === 2 ? 22 : 18), MS(this.level === 2 ? 28 : 25)));
       if (n.mode === 'emerg') v0 = n.v0;
       if (n.mode === 'exit' || n.mode === 'enter') v0 = Math.min(v0, this.rampSpeed(n));
+      if (n.mode === 'lane') v0 *= 1 + 0.045 * Math.sin(this.time * 0.09 + n.phPh * 5);   // v57 : personne ne tient une vitesse au km/h près
       if (n.exitPlan && n.mode === 'lane') v0 = Math.min(v0, this.exitApproachSpeed(n));
       if (n.reactCd > 0) n.reactCd -= dt;
       if (n.blockT > 0) { // conducteur vexé : il cale sa vitesse sous la vôtre et ne cède pas
@@ -701,14 +709,37 @@ export class Traffic {
       // ralentir vers une vitesse cible plus basse (bouchon annoncé, zone lente) : décélération
       // de confort propre au conducteur, pas un coup de frein
       if (free < 0 && n.mode !== 'emerg' && !(n.brakeFlash > 0)) free = Math.max(free, -(n.b * (n.style === 'tardif' ? 0.9 : 0.55)) / A);
-      let acc;
       const Tg = CFG.IDM_T * n.persona.T * (1 + 0.35 * wet + 0.8 * (this.snow || 0)) * (n.style === 'tardif' ? 0.85 : 1);
+      const s0 = this.level === 2 ? 1.6 : this.level === 3 ? 1.9 : CFG.IDM_S0;
+      // v57 : IDM « amélioré » + heuristique d'accélération constante (Kesting 2010) : quand quelqu'un se rabat devant,
+      // on lève le pied et on recrée la distance au lieu de piler ; on ne freine fort que s'il le faut vraiment
+      const suivre = (g, vl, al, T, coop) => {
+        g = Math.max(g, 0.4);
+        const dv = n.v - vl, z = (s0 + Math.max(0, n.v * T + (n.v * dv) / (2 * Math.sqrt(A * (n.b || CFG.IDM_B))))) / g, af = A * free;
+        const a = af >= 0 ? (z >= 1 ? A * (1 - z * z) : af < 0.02 ? af : af * (1 - Math.pow(z, (2 * A) / af))) : z >= 1 ? af + A * (1 - z * z) : af;
+        al = Math.min(al || 0, A);
+        const cah = vl * dv <= -2 * g * al ? (n.v * n.v * al) / Math.max(0.5, vl * vl - 2 * g * al) : al - (dv > 0 ? (dv * dv) / (2 * g) : 0);
+        const b = n.b || 2;
+        return a >= cah ? a : (1 - coop) * a + coop * (cah + b * Math.tanh((a - cah) / b));
+      };
+      let acc = A * free;
       if (leader) {
-        const dv = n.v - leader.v;
-        const s0 = this.level === 2 ? 1.6 : this.level === 3 ? 1.9 : CFG.IDM_S0;
-        const sStar = s0 + Math.max(0, n.v * Tg + (n.v * dv) / (2 * Math.sqrt(A * (n.b || CFG.IDM_B))));
-        acc = A * (free - Math.pow(sStar / Math.max(gap, 0.5), 2));
-      } else acc = A * free;
+        acc = suivre(gap, leader.v, leader.acc, Tg, 0.88);
+        // regarder deux voitures devant : on lève le pied dès que ça freine plus loin (sauf distraits et freineurs tardifs)
+        const l2 = leader._ld;
+        if (l2 && n.style !== 'tardif' && leader._gap < 45 && l2.v < n.v) acc = Math.min(acc, Math.max(-2.6, suivre(gap + leader.len + leader._gap, l2.v, l2.acc, Tg * 1.5, 0.9)));
+      }
+      // fermeture éclair : on vise l'arrière de celui qui nous précédera (freinage doux seulement)
+      if (n.zipLead) {
+        const o = n.zipLead, g = loopDelta(o.s, n.s, L) - (o.len + n.len) / 2;
+        if (g > -1) acc = Math.min(acc, Math.max(n.mode === 'enter' ? -2.8 : -2.0, suivre(g + 0.4, o.v, o.acc, Tg * 0.6, 0.9)));
+      }
+      n._ld = leader && leader.len ? leader : null; n._gap = gap;
+      // redémarrage : on ne repart qu'une fois que celui de devant a vraiment bougé, après son temps de réaction
+      if (n.v < 0.25 && n.mode !== 'emerg' && n.mode !== 'interfile') {
+        if (!leader || gap > s0 + 1.1 || leader.v > 0.9) n.goT += dt; else n.goT = 0;
+        if (n.goT < n.react) acc = Math.min(acc, 0);
+      } else if (n.v > 0.8) n.goT = 0;
       if (v0 < 0.3 && n.v < 0.4) acc = Math.min(acc, 0);
       acc = clamp(acc, -8.5 * (1 - 0.25 * wet), 3.2);
       // temps de réaction / douceur : la pédale ne passe pas instantanément d'un extrême à l'autre
@@ -779,6 +810,8 @@ export class Traffic {
           }
         }
       }
+      // v57 : les files de gauche s'écartent un peu quand un deux-roues remonte
+      if (!yt && n.mode === 'lane' && n.motoT > 0) { n.motoT -= dt; yt = n.laneTo === 0 ? -0.28 : n.laneTo === 1 ? 0.28 : 0; }
       n.yieldOff = lerp(n.yieldOff, yt, Math.min(1, dt * 1.3));
 
       // lacet visuel
@@ -836,6 +869,30 @@ export class Traffic {
     }
 
     this.place(player);
+  }
+
+  // v57 : insertions coopératives — chaque entrant choisit son créneau ; celui de derrière lui ouvre la porte
+  // (un sur un, en alternance), l'entrant cale son allure sur celui de devant
+  pairMerges() {
+    const L = this.track.length;
+    for (const n of this.npcs) { n.zipLead = null; if (n.mode === 'interfile' && n.v > 3) for (const o of this.npcs) if (o.mode === 'lane' && o.laneTo < 2 && o.polite > 0.3) { const d = loopDelta(o.s, n.s, L); if (d > 0 && d < 32) o.motoT = 0.6; } }
+    for (const e of this.npcs) {
+      if (e.mode !== 'enter' || e.merging || !e.ramp) continue;
+      const g = this.rampGeom(e); if (!g || g.vv < -(e.ramp.par + e.ramp.taper) - 25 || g.vv > 45) continue;
+      if (e.v < 1.2) e.enterW = Math.max(e.enterW || 0, 0.01);
+      const right = this.rightLane(e.s); let f = null, fd = 1e9, b = null, bd = 1e9;
+      for (const o of this.npcs) {
+        if (o === e || o.mode !== 'lane' && !o.merging || o.laneTo !== right && o.lane !== right) continue;
+        const d = loopDelta(o.s, e.s, L), lon = (o.len + e.len) / 2;
+        // celui qui est à sa hauteur passe devant ; celui qui est nettement derrière laisse la place
+        if (d > -lon - 0.4) { if (d < 45 && d < fd) { f = o; fd = d; } }
+        else if (-d < bd && -d < 55) { b = o; bd = -d; }
+      }
+      if (f) e.zipLead = f;
+      if (b && !b.zipLead && (e.enterW || 0) > 3) b.zipLead = e;   // il attend depuis un moment : le suivant s'arrête pour le laisser passer
+      else if (b && !b.zipLead && !(b.personaKey === 'presse' && b.polite < 0.55) && !b.phone && !b.exitPlan) b.zipLead = e;
+      e.flowV = f && fd < 30 ? f.v : b ? b.v : null;
+    }
   }
 
   // ---------- voie normale : changements, plan de sortie ------------------
@@ -1004,7 +1061,8 @@ export class Traffic {
     const truckPass = n.heavy && leader && leader.heavy && gap < 40 && leader.v < n.v0 - 0.4 && n.lane > Math.max(1, right - 2);
     const wantFaster = truckPass || (leader && gap < 45 && leader.v < n.v0 * 0.82);
     const wantLeft = n.aggro > 0.7 && n.lane > 0;
-    const wantRight = n.aggro < 0.3 && n.lane < right && this.rand() < 0.3;
+    // v57 : on se rabat à droite une fois le dépassement fini, si la voie est vraiment libre
+    const wantRight = n.lane < right && n.personaKey !== 'presse' && !(leader && gap < 25 && leader.v < n.v - 0.5) && this.rand() < (n.aggro < 0.3 ? 0.35 : 0.16);
     // courtoisie : laisser s'insérer une voiture en bout de voie d'accélération
     let courtesy = false;
     if (n.lane === right && n.lane > 0) {
@@ -1032,9 +1090,9 @@ export class Traffic {
       const there = tl && tl.gap < 60 ? Math.min(tl.o.v, n.v0) : n.v0;
       const keepRight = target > n.lane && (wantRight || courtesy);
       if (n.heavy && target < Math.max(1, right - 2)) continue;   // les camions restent sur les voies de droite
-      const need = keepRight ? -1.2 : truckPass && target < n.lane ? 0.2 : (n.personaKey === 'presse' ? 1.0 : 2.2) + (this.busy ? 1.2 : 0);
+      const need = keepRight ? (courtesy ? -1.2 : -0.4) : truckPass && target < n.lane ? 0.2 : (n.personaKey === 'presse' ? 1.0 : 2.2) + (this.busy ? 1.2 : 0);
       if (there - here < need) continue;
-      if (tl && tl.gap < Math.max(8, n.v * 1.2)) continue; // pas de place pour s'y installer
+      if (tl && tl.gap < Math.max(8, n.v * (keepRight && !courtesy ? 2.6 : 1.2))) continue; // pas de place pour s'y installer
       if (this.gapOK(n, target, playerObs, n.persona.accept)) {
         // « queue de poisson » des pressés : changement court
         n.laneDur = n.personaKey === 'presse' && this.rand() < 0.4 ? 1.5 : n.persona.dur;
@@ -1203,7 +1261,7 @@ export class Traffic {
       const d = loopDelta(o.s, n.s, this.track.length);
       if (Math.abs(oLat - lat) > (o.wid + n.wid) / 2 + 0.5) return true;
       if (d > 0) return d - (o.len + n.len) / 2 > (n.v * 0.9 + 4) * accept;
-      return -d - (o.len + n.len) / 2 > Math.max(fromRamp ? (n.enterW > 2 ? 1.1 : 3) : 6, ((o.v - n.v) * 1.4 + 5) * accept);
+      return -d - (o.len + n.len) / 2 > Math.max(fromRamp ? (n.enterW > 2 ? 0.7 : 3) : 6, ((o.v - n.v) * 2.2 + 5) * accept);
     };
     for (const o of this.npcs) {
       if (o === n || o.mode === 'exit' || o.mode === 'enter' && !o.merging) continue;
@@ -1292,8 +1350,10 @@ export class Traffic {
         const ds = loopDelta(b.s, a.s, L); // > 0 : b devant a
         const lon = (a.len + b.len) / 2 + 0.35 - Math.abs(ds);
         if (lon <= 0) { if (ds > 0) break; else continue; }
-        const latOv = (a.wid + b.wid) / 2 + 0.1 - Math.abs(b.lat - a.lat);
-        if (latOv <= 0) continue;
+        const ia = a.mode === 'interfile', ib = b.mode === 'interfile';
+        const latOv = (a.wid + b.wid) / 2 + (ia !== ib ? 0 : 0.1) - Math.abs(b.lat - a.lat);
+        if (latOv <= 0 || (latOv < 0.3 && a.v < 0.3 && b.v < 0.3)) continue;   // v57 : à l'arrêt, personne ne tremble
+        if (ia !== ib && latOv < 0.5) { const m = ia ? a : b, o = ia ? b : a; m.lat += (Math.sign(m.lat - o.lat) || 1) * Math.min(latOv, 0.03); continue; }
         // celui qui se déporte renonce et se remet dans son couloir ;
         // sinon le suiveur recule et cale sa vitesse sur celle du meneur
         const aMoving = Math.abs(a.latT - a.lat) > 0.25, bMoving = Math.abs(b.latT - b.lat) > 0.25;
@@ -1301,7 +1361,7 @@ export class Traffic {
         if (mover && latOv < 0.9) {
           const other = mover === a ? b : a;
           const sgn = Math.sign(mover.lat - other.lat) || 1;
-          mover.lat += sgn * latOv;
+          mover.lat += sgn * Math.min(latOv, 0.035);   // v57 : écart progressif, jamais de saut de côté
           mover.h *= 0.3; mover.steer = 0;
           if (mover.mode === 'lane' && mover.laneT < 1 && !mover.forced) this.abortLaneChange(mover);
           continue;
@@ -1330,7 +1390,10 @@ export class Traffic {
       h.steer = -n.steer;
       h.flash = n.flashT > 0;
       h.speed = n.v;
-      h.brake.visible = n.acc < -0.9 || n.brakeFlash > 0 || n.v < 0.4;
+      // v57 : la pédale ne clignote pas — un appui dure au moins une demi-seconde
+      if (n.acc < -0.95 || n.brakeFlash > 0 || (n.v < 0.4 && n.polite < 0.85)) { n.brk = true; n.brkT = this.time; }
+      else if (n.brk && (n.acc > 0.25 || n.acc > -0.45 && this.time - n.brkT > 0.5)) n.brk = false;
+      h.brake.visible = !!n.brk;
       h.blink = n.hazardT > 0 ? 2 : n.blinker;
     }
     for (const o of this.oncoming) {

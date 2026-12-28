@@ -1084,6 +1084,12 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `js/vegetation.js` : arbres (6 essences × 3 variantes × 3 niveaux), touffes, vigne vierge. Au-delà de 20 m du bord, un arbre n'a jamais le niveau le plus fin (`by2` dans `vegetation()`), sinon on dépasse 750 k triangles.
 - Nouveaux champs de profil : `trot` (trottoir sans muret), `ouie` (fentes au pied du muret), `bc` (couleur du garde-corps), `bush` (densité de buissons), `fo` (largeur de la bande plate devant le talus).
 
+## v57 — sons, trafic, plaques
+- **Sons** : tout est synthétisé, plus aucun oscillateur nu. `js/moteur-son.js` = modèle physique du moteur (cylindres, échappement, `MOTEURS`) dans un AudioWorklet + `Transmission` (boîte auto : `player.tr`, rapport/régime communs au son, au HUD et au cockpit). `js/sons.js` = route, vent, pluie, chocs, klaxons. `js/audio.js` réécrit (sauf la radio) : même API publique.
+- **Voitures du trafic** : 16 modèles dans `assets/cars57/` par `tools/cars/moderne.py` (`python3 moderne.py trafic|service <dossier> 0123`). `loadGLB` reconnaît les optiques par le dossier (`/cars(45|56|57)/`) : un nouveau dossier doit être ajouté à cette expression, sinon les feux stop redeviennent des rectangles.
+- **Comportement** : suivi IDM amélioré + CAH, anticipation à deux véhicules, temps de réaction au redémarrage, `pairMerges()` (insertion un sur un), place dans la voie, écart devant les deux-roues, feux stop sans clignotement. Banc d'essai sans navigateur : `tools/banc-trafic.mjs`.
+- **Plaques** : `js/plaques-monde.js` (46 pays, régions). `PREMIUM = false` : passer à `true` et brancher `plaqueDebloquee` pour rendre l'option payante. La plaque choisie n'est posée que sur la voiture du joueur (`build(..., joueur)`).
+
 ## v56 — faces avant et capots redessinés
 - `moderne.py` : pare-brise avancé (`recul` ≈ .28), capot plus haut et bombé (`nez` ≈ .845, `capot` ≈ .99, `cowl_y` ≈ 1.045), bouclier en relief (`pfa` : lame avancée, bouche rentrée, bourrelet, bandeau de phares en retrait), plis de face `arete` / `joue`. Les dessins 2D des faces suivent la nouvelle hauteur par `m.yinv`. Sortie dans `assets/cars56/`.
 

@@ -253,9 +253,7 @@ export class Cockpit {
     c.fillStyle = '#07080a'; c.fillRect(0, 0, 256, 96);
     const kmh = Math.round(pl.kmh);
     // compte-tours simulé (rapport selon la vitesse)
-    const gears = [0, 20, 38, 58, 82, 112, 999];
-    let g = 1; while (pl.kmh > gears[g] && g < 6) g++;
-    const rpm = 900 + clamp((pl.kmh - gears[g - 1]) / (gears[g] - gears[g - 1] || 1), 0, 1) * 4800 * (g === 1 ? 1 : 0.75) + (g > 1 ? 1500 : 0);
+    const rpm = pl.tr?.rpm || 900;
     const dial = (cx, val, max, col) => {
       c.strokeStyle = '#2a2e35'; c.lineWidth = 6;
       c.beginPath(); c.arc(cx, 52, 36, Math.PI * 0.8, Math.PI * 2.2); c.stroke();
@@ -267,7 +265,7 @@ export class Cockpit {
     c.fillStyle = '#e8eef5'; c.textAlign = 'center';
     c.font = 'bold 26px sans-serif'; c.fillText(String(kmh), 208, 60);
     c.font = 'bold 11px sans-serif'; c.fillText('km/h', 208, 78);
-    c.font = 'bold 22px sans-serif'; c.fillText(String(g), 48, 60);
+    c.font = 'bold 22px sans-serif'; c.fillText(String(pl.gear ?? 1), 48, 60);
     c.font = 'bold 10px sans-serif'; c.fillText('x1000', 48, 78);
     c.fillStyle = pl.health < 60 ? '#ffb020' : '#3ddc84';
     c.fillRect(104, 70, 48 * Math.max(0, pl.health) / 100, 5);

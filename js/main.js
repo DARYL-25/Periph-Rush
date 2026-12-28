@@ -99,6 +99,7 @@ async function boot() {
   await step(30, 'Immatriculations préfecture…');
   const plates = new PlatePool(THREE, rng(777));
   const factory = new VehicleFactory(THREE, plates);
+  ui.on('plaque', (p) => factory.setPlaque(p.ar, p.av, p.texte)); ui.poserPlaque();   // v57
 
   await step(36, 'Chargement des voitures…');
   // flotte au design original (Blender) : voiture du joueur en haute définition + modèles du trafic
@@ -108,7 +109,8 @@ async function boot() {
     const V55 = new Set(['azur', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize']);   // v55 : tools/cars/moderne.py
     const V45 = new Set(['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'taxi', 'auto_ecole', 'tramontane', 'meridien', 'comete', 'police_pn', 'smur_vl', 'crs_van', 'samu_umh', 'patrol_van', 'livr_bleu', 'livr_expr', 'master_b', 'pro_btp', 'pro_loc', 'pro_demen', 'pro_plomb', 'pro_elec', 'pro_charge',
       'taxi_b', 'vtc', 'bus', 'bus_noct', 'semi', 'semi_frigo', 'semi_cit', 'semi_pv', 'convoi', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'pompiers', 'laveuse', 'm_maxi', 'm_scoot', 'm_road', 'm_trail', 'm_livreur', 'm_police']);
-    const dirOf = (f) => (V55.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars56/' : V45.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars45/' : 'assets/fleet/');
+    const V57 = new Set(['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'tramontane', 'meridien', 'taxi', 'taxi_b', 'vtc', 'auto_ecole', 'police_pn', 'smur_vl']);   // v57 : trafic refait (tools/cars/moderne.py)
+    const dirOf = (f) => V57.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars57/' : (V55.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars56/' : V45.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars45/' : 'assets/fleet/');
     const FLEET = [['lutece', 'lutece_hi'], ['lutece_t', 'lutece'], ['mistral'], ['aurore'], ['concorde'], ['taxi'], ['riviera'], ['atlas'], ['odyssee'], ['cargo'], ['furia'], ['tramontane'], ['meridien'], ['comete'],
       ['azur', 'azur_far'], ['garance', 'garance_far'], ['onyx', 'onyx_far'], ['tornade', 'tornade_far'], ['foudre', 'foudre_far'], ['zephyr', 'zephyr_far'], ['alize', 'alize_far'],   // v54 : version légère en attendant _hi
       ['m_maxi'], ['m_scoot'], ['m_road'], ['m_trail'], ['m_livreur'], ['police_pn'], ['crs_van'], ['w_heavy'], ['m_police'], ['patrol_van'],
@@ -258,7 +260,7 @@ async function boot() {
       garageBundle.mesh.geometry.dispose();
     }
     const color = CATALOG[id].cols[(colorIdx ?? 0) % CATALOG[id].cols.length];
-    garageBundle = factory.build(id, { color, forPlayer: true });
+    garageBundle = factory.build(id, { color, forPlayer: true, joueur: true });
     garageBundle.group.position.set(0, 0, 0);
     garageScene.add(garageBundle.group);
     garageScene.environment = studioEnv || scene.environment;

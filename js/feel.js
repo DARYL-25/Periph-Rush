@@ -175,7 +175,7 @@ export class Feel {
       }
       if (this.scrapeSndT <= 0) {
         this.scrapeSndT = 0.38;
-        G.audio.scrape();
+        if (Math.random() < 0.25) G.audio.scrape();
         // rayures / enfoncement léger le long du flanc
         if (Math.random() < 0.5) p.deform({ x: p.scraping * p.wid / 2, y: 0.55, z: (Math.random() - 0.5) * p.len * 0.7, nx: -p.scraping * 0.9, ny: 0.1, nz: 0 }, 0.04);
         if (!this._scrapeMsg || this.time - this._scrapeMsg > 4) { this._scrapeMsg = this.time; G.ui.popup('ÇA FROTTE CONTRE LA GLISSIÈRE !', 'fine'); }

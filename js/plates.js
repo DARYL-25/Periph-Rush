@@ -471,8 +471,8 @@ function euroBand(ctx, code, st = 'fr', x = PAD) {
   const ecx = x + BAND / 2, ecy = 32, er = 13.5;
   for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; star5(ctx, ecx + Math.cos(a) * er, ecy + Math.sin(a) * er, 3); }
   ctx.strokeStyle = '#ffffff'; ctx.fillStyle = '#ffffff';
-  const gw = code.length > 1 ? 15 : 19, gh = 34;
-  for (let i = 0; i < code.length; i++) glyph(ctx, code[i], ecx - (code.length * (gw + 3) - 3) / 2 + i * (gw + 3), 58, gw, gh, 6, st);
+  const long = code.length > 2, gw = long ? 9.5 : code.length > 1 ? 15 : 19, gh = long ? 26 : 34;
+  for (let i = 0; i < code.length; i++) glyph(ctx, code[i], ecx - (code.length * (gw + 3) - 3) / 2 + i * (gw + 3), 58, gw, gh, long ? 4 : 6, st);
   return x + BAND;
 }
 
@@ -481,14 +481,14 @@ function euroBand(ctx, code, st = 'fr', x = PAD) {
 // ---------------------------------------------------------------
 const KIND = { idf: 'star', ara: 'bands', bfc: 'bfc', bre: 'bzh', cvl: 'cvl', cor: 'cor', ge: 'ge', hdf: 'heart', nor: 'lion', na: 'lion', occ: 'cross', pdl: 'map', paca: 'sun', dom: 'dom' };
 
-function drawFR(rand) {
+function drawFR(rand, choix) {
   const cv = newCanvas(), ctx = cv.getContext('2d');
   base(ctx, '#fbfbfc', '#e6e8eb');
   ctx.fillStyle = 'rgba(160,165,172,0.10)'; // filigrane du film rétroréfléchissant
   ctx.font = '700 9px Arial, sans-serif';
   for (let y = 14; y < H; y += 18) for (let x = (y / 18) % 2 ? 60 : 90; x < W - 50; x += 70) ctx.fillText('TPMR', x, y);
   const x0 = euroBand(ctx, 'F') + 6;
-  const dept = pickWeighted(rand, DEPTS, DEPT_W);
+  const dept = choix || pickWeighted(rand, DEPTS, DEPT_W);
   const bx = W - PAD - BAND;
   ctx.fillStyle = '#1f4fb0';
   ctx.beginPath(); ctx.roundRect(bx, PAD, BAND, H - 2 * PAD, [0, 5, 5, 0]); ctx.fill();
@@ -554,11 +554,11 @@ function deStickers(ctx, rand) {
   };
 }
 
-function drawDE(rand) {
+function drawDE(rand, choix) {
   const cv = newCanvas(), ctx = cv.getContext('2d');
   base(ctx, '#f6f7f8', '#e3e5e8', { c: '#1a1c1f', w: 2.2, i: 3.2 });
   const x0 = euroBand(ctx, 'D', 'fe') + 4;
-  const dist = pickWeighted(rand, DE_DISTRICTS, DE_W);
+  const dist = choix || pickWeighted(rand, DE_DISTRICTS, DE_W);
   const nl = rand() < 0.45 ? 1 : 2;
   const maxD = Math.min(4, 8 - dist.length - nl);
   const nd = 1 + ((rand() * maxD) | 0);
@@ -616,6 +616,8 @@ const CANTON_ARMS = {
   GE: ['v', '#f2c200', '#c8102e'], VD: ['h', '#f5f5f5', '#2a8a3a'], ZH: ['d', '#f5f5f5', '#1f6fd0'],
   BE: ['d', '#c8102e', '#f2c200'], VS: ['v', '#f5f5f5', '#c8102e'], NE: ['v3', '#2a8a3a', '#f5f5f5', '#c8102e'],
   FR: ['h', '#151515', '#f5f5f5'], BS: ['h', '#f5f5f5', '#151515'], TI: ['v', '#c8102e', '#1f5fb8'],
+  UR: ['v', '#f2c200', '#151515'], SZ: ['h', '#c8102e', '#c8102e'], OW: ['h', '#c8102e', '#f5f5f5'], NW: ['v', '#c8102e', '#f5f5f5'], GL: ['h', '#c8102e', '#9a1020'], ZG: ['v3', '#f5f5f5', '#1f6fd0', '#f5f5f5'], SO: ['h', '#c8102e', '#f5f5f5'],
+  BL: ['h', '#f5f5f5', '#c8102e'], SH: ['d', '#f2c200', '#151515'], AR: ['h', '#f5f5f5', '#151515'], AI: ['d', '#f5f5f5', '#151515'], GR: ['v3', '#151515', '#f5f5f5', '#1f6fd0'], TG: ['d', '#f5f5f5', '#2a8a3a'], JU: ['v', '#f5f5f5', '#c8102e'],
   AG: ['v', '#151515', '#1f8fd0'], LU: ['h', '#1f8fd0', '#f5f5f5'], SG: ['h', '#2a8a3a', '#f5f5f5'],
 };
 function shieldPath(ctx, x, y, w, h) {
@@ -643,13 +645,12 @@ function cantonShield(ctx, x, y, w, h, canton) {
   ctx.restore();
   shieldPath(ctx, x, y, w, h); ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 1; ctx.stroke();
 }
-function drawCH(rand) {
+function drawCH(rand, choix, avant = false) {
   const cv = newCanvas(), ctx = cv.getContext('2d');
   base(ctx, '#f8f9fa', '#e8eaec', { c: '#1a1c1f', w: 2, i: 3.2 });
-  swissShield(ctx, 14, 30, 34, 42);
-  const canton = pickWeighted(rand, CANTONS, CANTON_W);
-  cantonShield(ctx, W - 48, 30, 34, 42, canton);
-  const txt = `${canton}·${Dn(rand, 2 + ((rand() * 5) | 0), false)}`;
+  const canton = choix || pickWeighted(rand, CANTONS, CANTON_W);
+  if (!avant) { swissShield(ctx, 14, 30, 34, 42); cantonShield(ctx, W - 48, 30, 34, 42, canton); }   // à l'avant : pas d'écussons
+  const txt = `${canton}·${Dn(rand, choix ? 4 + ((rand() * 3) | 0) : 2 + ((rand() * 5) | 0), false)}`;
   ctx.strokeStyle = ctx.fillStyle = '#121316';
   drawText(ctx, txt, 58, W - 58, H / 2, { ch: 74, cw: 44, digitW: 0.95, sw: 10, gap: 5, st: 'din' });
   sheen(ctx);
@@ -689,9 +690,9 @@ function unionFlag(ctx, x, y, w, h) {
   ctx.fillStyle = '#c8102e'; ctx.fillRect(x + w / 2 - h * 0.1, y, h * 0.2, h); ctx.fillRect(x, y + h / 2 - h * 0.1, w, h * 0.2);
   ctx.restore();
 }
-function drawGB(rand) {
+function drawGB(rand, choix, avant = false) {
   const cv = newCanvas(), ctx = cv.getContext('2d');
-  base(ctx, '#f9c80e', '#eeb800');
+  base(ctx, avant ? '#f8f9fa' : '#f9c80e', avant ? '#e7e9eb' : '#eeb800');
   // bande d'identification nationale : drapeau + UK
   ctx.fillStyle = '#1d3f94';
   ctx.beginPath(); ctx.roundRect(PAD, PAD, BAND, H - 2 * PAD, [5, 0, 0, 5]); ctx.fill();
@@ -700,7 +701,7 @@ function drawGB(rand) {
   glyph(ctx, 'U', PAD + 5, 56, 16, 32, 5.5, 'gb');
   glyph(ctx, 'K', PAD + 24, 56, 16, 32, 5.5, 'gb');
   const year = rand() < 0.5 ? 51 + ((rand() * 24) | 0) : 2 + ((rand() * 23) | 0);
-  const txt = `${L(rand, GB_AREA)}${L(rand, GB_L)}${String(year).padStart(2, '0')} ${Ln(rand, 3, 'ABCDEFGHJKLMNOPRSTUVWXYZ')}`;
+  const txt = `${choix || L(rand, GB_AREA)}${L(rand, GB_L)}${String(year).padStart(2, '0')} ${Ln(rand, 3, 'ABCDEFGHJKLMNOPRSTUVWXYZ')}`;
   ctx.strokeStyle = ctx.fillStyle = '#111214';
   drawText(ctx, txt, PAD + BAND + 6, W - 10, H / 2, { ch: 79, cw: 50, sw: 13, gap: 9, space: 30, st: 'gb' });
   sheen(ctx);
@@ -710,7 +711,7 @@ function drawGB(rand) {
 // ---------------------------------------------------------------
 // MAROC — modèle unifié : MA | n° de série | lettre arabe / latine | préfecture
 // ---------------------------------------------------------------
-function drawMA(rand) {
+function drawMA(rand, choix) {
   const cv = newCanvas(), ctx = cv.getContext('2d');
   base(ctx, '#f8f9fa', '#e7e9eb', { c: '#1a1c1f', w: 2.4, i: 3.2 });
   ctx.strokeStyle = ctx.fillStyle = '#121316';
@@ -726,7 +727,7 @@ function drawMA(rand) {
   glyph(ctx, lat, 336, 12, 36, 44, 5.5, 'din', AR);
   glyph(ctx, lat, 342, 62, 24, 36, 5.5, 'din');
   bar(386);
-  const pref = String(1 + ((rand() * 89) | 0));
+  const pref = choix || String(1 + ((rand() * 88) | 0));
   drawText(ctx, pref, 394, W - 12, H / 2, { ch: 70, cw: 38, sw: 9.5, gap: 6, st: 'din' });
   sheen(ctx);
   return { canvas: cv, text: `${serie} ${lat} ${pref}`, country: 'MA' };
@@ -816,4 +817,6 @@ export class PlatePool {
   }
 }
 export const drawPlateForTest = (rand, country) => drawPlate(rand, country);
+// v57 : outils de dessin partagés avec le choix de plaque du joueur (plaques-monde.js)
+export const OUTILS = { newCanvas, base, sheen, euroBand, glyph, drawText, star5, unionFlag, shieldPath, W, H, PAD, BAND, L, D, Ln, Dn, drawFR, drawDE, drawCH, drawGB, drawMA, drawNL, drawB, drawE };
 export const glyphForTest = (...a) => glyph(...a);

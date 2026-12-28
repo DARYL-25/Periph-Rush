@@ -31,32 +31,32 @@ const commonCols = [P.gris, P.grisF, P.blanc, P.noir, P.argent, P.bleuF, P.bleu,
 // w: poids d'apparition dans le trafic (0 = jamais)
 export const CATALOG = {
   // citadine 5 portes au design original du jeu (modèle Blender : tools/blender/lutece_build.py)
-  lutece: { name: 'Lutèce', kind: 'hatch', dims: [4.04, 1.78, 1.45], wb: 2.56, wr: 0.322, plateR: 0.52, plateF: 0.53, brakeY: 0.84,
+  lutece: { name: 'Lutèce', kind: 'hatch', dims: [4.04, 1.78, 1.45], wb: 2.56, wr: 0.318, plateR: 0.7, plateF: 0.44, plateXF: 2.014, plateXR: 1.971, brakeY: 0.87,
     prof: { nose: 0.33, hood: 0.47, hoodX: 0.27, roofX: 0.45, roofH: 0.98, roofEndX: 0.76, tailH: 0.64 },
     glass: { belt: 0.55, endX: 0.94 }, lights: 'oval', cols: [P.rougeVif, P.argent, ...commonCols, P.grisBleu], w: 0,
     perf: { vmax: 165, acc: 0.47, man: 0.68, frein: 0.57 }, unlock: { start: true } },
   // ——— flotte au design ORIGINAL modélisée dans Blender (tools/blender/fleet_build.py, assets/fleet/) ———
-  lutece_t: { name: 'Lutèce', kind: 'hatch', dims: [4.04, 1.78, 1.45], wb: 2.56, wr: 0.322, plateR: 0.52, plateF: 0.53, brakeY: 0.84,
+  lutece_t: { name: 'Lutèce', kind: 'hatch', dims: [4.04, 1.78, 1.45], wb: 2.56, wr: 0.318, plateR: 0.7, plateF: 0.44, plateXF: 2.014, plateXR: 1.971, brakeY: 0.87,
     cols: [P.rougeVif, P.argent, ...commonCols, P.grisBleu], w: 8 },
-  mistral: { name: 'Mistral', kind: 'hatch', dims: [3.75, 1.74, 1.52], wb: 2.5, wr: 0.312, plateR: 0.53, plateF: 0.5, brakeY: 0.89,
+  mistral: { name: 'Mistral', kind: 'hatch', dims: [3.75, 1.74, 1.52], wb: 2.5, wr: 0.312, plateR: 0.7, plateF: 0.46, plateXF: 1.87, plateXR: 1.829, brakeY: 0.89,
     cols: [P.jaune, P.beige, P.vertF, ...commonCols, P.rougeVif], w: 7 },
-  aurore: { name: 'Aurore', kind: 'hatch', dims: [4.34, 1.82, 1.44], wb: 2.67, wr: 0.328, plateR: 0.5, plateF: 0.4, brakeY: 0.82,
+  aurore: { name: 'Aurore', kind: 'hatch', dims: [4.34, 1.82, 1.44], wb: 2.67, wr: 0.326, plateR: 0.71, plateF: 0.44, plateXF: 2.164, plateXR: 2.121, brakeY: 0.87,
     cols: [P.bleuNuit, ...commonCols, P.grisBleu, P.rougeVif], w: 8 },
-  concorde: { name: 'Concorde', kind: 'sedan', dims: [4.68, 1.85, 1.44], wb: 2.8, wr: 0.335, plateR: 0.6, plateF: 0.4, brakeY: 0.82,
+  concorde: { name: 'Concorde', kind: 'sedan', dims: [4.68, 1.85, 1.44], wb: 2.8, wr: 0.332, plateR: 0.7, plateF: 0.44, plateXF: 2.334, plateXR: 2.31, brakeY: 0.85,
     cols: [P.noir, P.grisF, P.bleuNuit, ...commonCols], w: 6 },
-  riviera: { name: 'Riviera', kind: 'wagon', dims: [4.62, 1.83, 1.49], wb: 2.73, wr: 0.328, plateR: 0.52, plateF: 0.4, brakeY: 0.82,
+  riviera: { name: 'Riviera', kind: 'wagon', dims: [4.62, 1.83, 1.47], wb: 2.73, wr: 0.328, plateR: 0.71, plateF: 0.44, plateXF: 2.304, plateXR: 2.261, brakeY: 0.85,
     cols: [P.argent, P.grisBleu, P.bordeaux, ...commonCols], w: 5 },
-  atlas: { name: 'Atlas', kind: 'suv', dims: [4.45, 1.86, 1.65], wb: 2.68, wr: 0.358, plateR: 0.68, plateF: 0.545, brakeY: 0.99,
+  atlas: { name: 'Atlas', kind: 'suv', dims: [4.45, 1.86, 1.65], wb: 2.68, wr: 0.355, plateR: 0.8, plateF: 0.54, plateXF: 2.224, plateXR: 2.178, brakeY: 0.955,
     cols: [P.kaki, P.blancVan, P.noir, ...commonCols], w: 6 },
-  odyssee: { name: 'Odyssée', kind: 'mono', dims: [4.55, 1.86, 1.69], wb: 2.8, wr: 0.335, plateR: 0.6, plateF: 0.45, brakeY: 0.93,
+  odyssee: { name: 'Odyssée', kind: 'mono', dims: [4.55, 1.86, 1.66], wb: 2.8, wr: 0.334, plateR: 0.74, plateF: 0.45, plateXF: 2.268, plateXR: 2.227, brakeY: 0.91,
     cols: [P.argent, P.bleuNuit, P.beige, ...commonCols], w: 4 },
   cargo: { name: 'Cargo', kind: 'van', dims: [5.24, 1.96, 1.96], wb: 3.27, wr: 0.345, plateR: 0.56, plateF: 0.62, brakeY: 1.06,
     cols: [P.blancVan, P.blancVan, P.blancVan, P.grisF, P.jaune], w: 4.5 },
   comete: { name: 'Comète', kind: 'van', dims: [5.16, 1.96, 1.96], wb: 3.22, wr: 0.345, plateR: 0.56, plateF: 0.62, brakeY: 1.10,
     cols: [P.blancVan, P.blancVan, P.blancVan, P.grisF, P.argent, P.bleuNuit], w: 4 },
-  tramontane: { name: 'Tramontane', kind: 'suv', dims: [4.19, 1.8, 1.55], wb: 2.62, wr: 0.338, plateR: 0.62, plateF: 0.52, brakeY: 0.94,
+  tramontane: { name: 'Tramontane', kind: 'suv', dims: [4.19, 1.8, 1.55], wb: 2.62, wr: 0.338, plateR: 0.77, plateF: 0.5, plateXF: 2.092, plateXR: 2.046, brakeY: 0.93,
     cols: [P.orange, P.blancNacre, P.bleuNuit, ...commonCols, P.grisBleu], w: 7 },
-  meridien: { name: 'Méridien', kind: 'suv', dims: [4.51, 1.87, 1.58], wb: 2.8, wr: 0.352, plateR: 0.57, plateF: 0.47, brakeY: 0.92,
+  meridien: { name: 'Méridien', kind: 'suv', dims: [4.51, 1.87, 1.58], wb: 2.8, wr: 0.352, plateR: 0.77, plateF: 0.5, plateXF: 2.25, plateXR: 2.206, brakeY: 0.93,
     cols: [P.bleuNuit, P.blancNacre, P.grisNardo, ...commonCols, P.kaki], w: 4.5 },
   // ——— v54 : sept voitures jouables au dessin original, gabarits réels de leur catégorie (v55 : tools/cars/moderne.py) ———
   azur: { name: 'Azur', kind: 'hatch', dims: [4.05, 1.798, 1.44], wb: 2.583, wr: 0.318, plateR: 0.7, plateF: 0.4, plateXF: 2.016, plateXR: 1.976, brakeY: 0.83,
@@ -73,7 +73,7 @@ export const CATALOG = {
     cols: [P.blancNacre, P.grisF, P.bleu, P.rougeVif, P.noir, P.argent, P.jaune, P.vertF], w: 0 },
   alize: { name: 'Alizé', kind: 'hatch', dims: [4.37, 1.79, 1.435], wb: 2.64, wr: 0.322, plateR: 0.7, plateF: 0.44, plateXF: 2.179, plateXR: 2.136, brakeY: 0.84,
     cols: [P.bordeaux, P.blancNacre, P.bleuNuit, P.argent, P.grisF, P.noir, P.rougeVif], w: 0 },
-  furia: { name: 'Furia', kind: 'fastback', dims: [4.74, 1.9, 1.37], wb: 2.88, wr: 0.35, plateR: 0.52, plateF: 0.36, brakeY: 0.78, sport: 1,
+  furia: { name: 'Furia', kind: 'fastback', dims: [4.74, 1.9, 1.37], wb: 2.88, wr: 0.345, plateR: 0.7, plateF: 0.4, plateXF: 2.363, plateXR: 2.338, brakeY: 0.81, sport: 1,
     cols: [P.noir, P.argent, P.rougeVif, P.bleuNuit], w: 0.45 },
   gs: { glbId: 'm_trail', name: 'Grande routière', kind: 'moto', dims: [2.24, 1.0, 1.5], wb: 1.53, wr: 0.33, plateR: 0.64, plateX: -1.085, moto: 'adv',
     cols: [P.blanc, P.noir, P.bleuSport, P.rouge, P.kaki], w: 2,
@@ -102,11 +102,11 @@ export const CATALOG = {
     prof: { nose: 0.43, hood: 0.55, hoodX: 0.24, roofX: 0.42, roofH: 0.96, roofEndX: 0.79, tailH: 0.71 },
     glass: { belt: 0.60, endX: 0.93 }, lights: 'oval', cols: commonCols, w: 0, clearance: 0.35 },
   // v50 : taxis parisiens (berline et break noirs, lumineux « TAXI PARISIEN ») et VTC blanc à grand marquage de porte
-  taxi: { name: 'Taxi parisien', kind: 'sedan', dims: [4.68, 1.85, 1.44], wb: 2.8, wr: 0.335, plateR: 0.6, plateF: 0.4, brakeY: 0.82,
+  taxi: { name: 'Taxi parisien', kind: 'sedan', dims: [4.68, 1.85, 1.44], wb: 2.8, wr: 0.332, plateR: 0.7, plateF: 0.44, plateXF: 2.334, plateXR: 2.31, brakeY: 0.85,
     cols: [P.noir], w: 2.4, taxi: true, sign: [-0.02, 1.475] },
-  taxi_b: { name: 'Taxi parisien (break)', kind: 'sedan', dims: [4.65, 1.84, 1.47], wb: 2.8, wr: 0.335, plateR: 0.6, plateF: 0.4, brakeY: 0.82,
-    cols: [P.noir], w: 1.5, taxi: true, sign: [-0.05, 1.483] },
-  vtc: { name: 'VTC', kind: 'sedan', dims: [4.65, 1.84, 1.47], wb: 2.8, wr: 0.335, plateR: 0.6, plateF: 0.4, brakeY: 0.82,
+  taxi_b: { name: 'Taxi parisien (break)', kind: 'sedan', dims: [4.62, 1.83, 1.47], wb: 2.73, wr: 0.328, plateR: 0.71, plateF: 0.44, plateXF: 2.304, plateXR: 2.261, brakeY: 0.85,
+    cols: [P.noir], w: 1.5, taxi: true, sign: [-0.05, 1.503] },
+  vtc: { name: 'VTC', kind: 'sedan', dims: [4.62, 1.83, 1.47], wb: 2.73, wr: 0.328, plateR: 0.71, plateF: 0.44, plateXF: 2.304, plateXR: 2.261, brakeY: 0.85,
     cols: [0xeeefee], w: 2.4 },
   fourgon: { name: 'Fourgon', kind: 'box', dims: [6.2, 2.18, 3.12], wb: 3.89, wr: 0.355, plateR: 0.52, plateF: 0.7,
     cols: [P.blancVan, P.blancVan, P.gris, P.jaune], w: 3 },
@@ -149,7 +149,7 @@ export const CATALOG = {
   scooter_liv: { glbId: 'm_livreur', name: 'Scooter livraison', kind: 'moto', dims: [1.98, 0.82, 1.45], wb: 1.368, wr: 0.245, plateR: 0.52, plateX: -0.908, moto: 'scooter', topbox: true,
     cols: [P.noir, P.blanc, P.grisF, P.rouge], w: 2.6 },
   // v22 : Police nationale — SUV compact gris, livrée 2020 (flèches bleue / rouge, POLICE) — tools/blender/v22_build.py
-  police: { name: 'Police nationale', kind: 'suv', glbId: 'police_pn', dims: [4.64, 1.86, 1.66], wb: 2.84, wr: 0.356, plateR: 0.7, plateF: 0.555, brakeY: 0.98,
+  police: { name: 'Police nationale', kind: 'suv', glbId: 'police_pn', dims: [4.64, 1.86, 1.66], wb: 2.84, wr: 0.356, plateR: 0.8, plateF: 0.53, plateXF: 2.318, plateXR: 2.272, brakeY: 0.945,
     cols: [0x8a8d91], w: 0, emergency: 'police', beacon: { x: -0.05, y: 1.72, z: 0.38 } },
   // v21 : fourgon d'intervention / de balisage (livrée réglementaire, sans logo) — tools/blender/patrol_build.py
   patrouilleur: { name: 'Fourgon d\'intervention', kind: 'van', glbId: 'patrol_van', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
@@ -163,7 +163,7 @@ export const CATALOG = {
   // v22 : SAMU — ambulance (UMH) à toit haut et véhicule léger SMUR (livrée SMUR : jaune, damier jaune / vert)
   samu: { name: 'SAMU', kind: 'van', glbId: 'samu_umh', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
     cols: [0xf0f1f2], w: 0, emergency: 'samu', beacon: { x: 0.62, y: 2.375, z: 0.45 } },
-  smur: { name: 'SMUR', kind: 'suv', glbId: 'smur_vl', dims: [4.51, 1.87, 1.58], wb: 2.8, wr: 0.352, plateR: 0.57, plateF: 0.47, brakeY: 0.92,
+  smur: { name: 'SMUR', kind: 'suv', glbId: 'smur_vl', dims: [4.51, 1.87, 1.58], wb: 2.8, wr: 0.352, plateR: 0.77, plateF: 0.5, plateXF: 2.25, plateXR: 2.206, brakeY: 0.93,
     cols: [0xf0d21a], w: 0, emergency: 'samu', beacon: { x: -0.10, y: 1.645, z: 0.36 } },
   // v22 : livraison (fourgons rapides qui zigzaguent) et utilitaires de sociétés — sans nom ni logo de marque
   livr_bleu: { name: 'Livraison (bleu nuit)', kind: 'van', glbId: 'livr_bleu', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
@@ -190,7 +190,7 @@ export const CATALOG = {
     cols: [0x9da2a6], w: 0.45 },
   aurore_nl: { name: 'Aurore (sans phares)', kind: 'hatch', glbId: 'aurore', dims: [4.34, 1.82, 1.44], wb: 2.67, wr: 0.328, plateR: 0.5, plateF: 0.4, brakeY: 0.82,
     cols: [0x5c6166, 0x1e2126, 0x25344d], w: 0.25, noLights: true },
-  auto_ecole: { name: 'Auto-école', kind: 'hatch', glbId: 'auto_ecole', dims: [3.75, 1.74, 1.52], wb: 2.5, wr: 0.312, plateR: 0.53, plateF: 0.5, brakeY: 0.89,
+  auto_ecole: { name: 'Auto-école', kind: 'hatch', glbId: 'auto_ecole', dims: [3.75, 1.74, 1.52], wb: 2.5, wr: 0.312, plateR: 0.7, plateF: 0.46, plateXF: 1.87, plateXR: 1.829, brakeY: 0.89,
     cols: [0xdadcdf], w: 0.7, slow: true },
   pompiers: { name: 'Pompiers', kind: 'box', dims: [7.2, 2.42, 3.1], wb: 4.15, wr: 0.45, plateR: 0.6, plateF: 0.56, beacon: { x: 2.60, y: 3.08, z: 0.58 },
     cols: [0xb3121a], w: 0, emergency: 'pompiers', stripe: true, stripeCol: 0xe8eaed },
@@ -314,6 +314,14 @@ function tireGeometry(T, wr, tw = 0.245) {
 //                      FABRIQUE
 // ============================================================
 export class VehicleFactory {
+  // v57 : plaque du joueur — mêmes matériaux conservés, seule la texture change (toutes les voitures du garage suivent)
+  setPlaque(ar, av, texte) {
+    const T = this.T ?? this.THREE, tex = (cv) => { const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+    if (!this.plaque) this.plaque = { ar: new T.MeshBasicMaterial(), av: new T.MeshBasicMaterial() };
+    for (const [k, cv] of [['ar', ar], ['av', av]]) { const m = this.plaque[k]; m.map?.dispose(); m.map = tex(cv); m.needsUpdate = true; }
+    this.plaque.texte = texte;
+  }
+
   constructor(THREE, platePool) {
     this.T = THREE;
     this.plates = platePool;
@@ -387,7 +395,7 @@ export class VehicleFactory {
     const T = this.T;
     const gltf = await new GLTFLoaderClass().loadAsync(url);
     gltf.scene.updateMatrixWorld(true);
-    const tpl = { v45: /cars(45|56)/.test(url), parts: { paint: [], glass: [], det: [], bright: [], lensF: [], lensR: [] }, wheels: [] };
+    const tpl = { v45: /cars(45|56|57)/.test(url), parts: { paint: [], glass: [], det: [], bright: [], lensF: [], lensR: [] }, wheels: [] };
     const wheelMap = new Map(); // nom → {center, geoms}
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
@@ -1171,7 +1179,7 @@ export class VehicleFactory {
   loadHi(id, GLTFLoaderClass) {
     if (!NEW46.includes(id)) return Promise.resolve(false);
     if (!this._hi) this._hi = new Map();
-    if (!this._hi.has(id)) this._hi.set(id, this.loadGLB(id + '_hi', `assets/cars${NEW54.includes(id) ? 56 : 45}/${id}_hi.glb`, GLTFLoaderClass).then(() => true, () => { this._hi.delete(id); return false; }));
+    if (!this._hi.has(id)) this._hi.set(id, this.loadGLB(id + '_hi', `assets/cars${NEW54.includes(id) ? 56 : id === 'cargo' ? 45 : 57}/${id}_hi.glb`, GLTFLoaderClass).then(() => true, () => { this._hi.delete(id); return false; }));
     return this._hi.get(id);
   }
 
@@ -1193,7 +1201,7 @@ export class VehicleFactory {
   }
 
   // ---------- instanciation d'un véhicule -------------------------------
-  build(id, { color, dirt = 0, forPlayer = false } = {}) {
+  build(id, { color, dirt = 0, forPlayer = false, joueur = false } = {}) {
     const T = this.T;
     if (forPlayer && this.glb?.has(id + '_hi')) id += '_hi';
     const m = CATALOG[id];
@@ -1221,7 +1229,8 @@ export class VehicleFactory {
     } else group.add(mesh);
 
     // plaques
-    const plate = this.plates.get(false, forPlayer || isLocal(id, m));
+    const perso = joueur && this.plaque;                           // v57 : plaque choisie dans le menu
+    const plate = perso ? { mat: this.plaque.ar, text: this.plaque.texte } : this.plates.get(false, forPlayer || isLocal(id, m));
     const rearPlate = new T.Mesh(this.plateGeom, plate.mat);
     // plaque arrière sur le hayon (Clio 3…) ou sur le bouclier selon le modèle
     rearPlate.position.set(0, m.plateR ?? (m.plateHigh ? ud.H * 0.37 : ud.yBot + 0.26), m.plateXR ? -m.plateXR : -ud.L / 2 - 0.02);
@@ -1229,7 +1238,7 @@ export class VehicleFactory {
     if (ud.moto) { rearPlate.scale.setScalar(0.42); rearPlate.position.set(0, m.plateR ?? ud.wr + 0.35, m.plateX ?? -ud.L / 2 - 0.02); }
     group.add(rearPlate);
     if (!ud.moto) {
-      const frontPlate = new T.Mesh(this.plateGeom, plate.mat);
+      const frontPlate = new T.Mesh(this.plateGeom, perso ? this.plaque.av : plate.mat);
       frontPlate.position.set(0, m.plateF ?? ud.yBot + 0.22, m.plateXF ?? ud.L / 2 + 0.02);
       group.add(frontPlate);
     }

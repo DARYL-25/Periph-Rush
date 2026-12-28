@@ -224,7 +224,7 @@ export class Fleet {
       brakeGeo,
       id, m, ud, near, far, ufar, rot, moto, wheels,
       plates: moto ? [lm(0, m.plateR ?? ud.wr + 0.35, m.plateX ?? -L / 2 - 0.02, Math.PI, 0.42)]
-        : [lm(0, m.plateR ?? (m.plateHigh ? H * 0.37 : ud.yBot + 0.26), -L / 2 - 0.02, Math.PI), lm(0, m.plateF ?? ud.yBot + 0.22, L / 2 + 0.02)],
+        : [lm(0, m.plateR ?? (m.plateHigh ? H * 0.37 : ud.yBot + 0.26), m.plateXR ? -m.plateXR : -L / 2 - 0.02, Math.PI), lm(0, m.plateF ?? ud.yBot + 0.22, m.plateXF ?? L / 2 + 0.02)],
       brakes: moto ? [lm(0, ud.wr + 0.55, -L / 2 - 0.03, Math.PI, 0.5)] : [-1, 1].map((sd) => lm(sd * (W / 2 - 0.42), by, -L / 2 - 0.03, Math.PI)),
       // clignotants : [gauche…], [droite…] (la droite du véhicule = -X local)
       blinkL: moto ? [lm(0.16, ud.wr + 0.5, -L / 2, Math.PI), lm(0.16, 0.95, L / 2 - 0.2)] : [lm(W / 2 - 0.16, by, -L / 2 - 0.035, Math.PI), lm(W / 2 - 0.2, ud.yBot + 0.42, L / 2 + 0.02)],

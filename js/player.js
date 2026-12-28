@@ -5,9 +5,16 @@
 // du champ à haute vitesse, secousses et ralenti à l'impact.
 // ============================================================
 
+import { Transmission } from './moteur-son.js';
 import { CFG, MS, laneCenter, LATERAL_MAX } from './config.js';
 import { CATALOG } from './vehicles.js';
 import { clamp, lerp, damp } from './utils.js';
+
+// architecture du moteur selon la voiture
+export function moteurDe(id, sp) {
+  if (sp.kind === 'moto') return sp.moto === 'scooter' ? 'scoot' : 'moto';
+  return sp.v8 ? 'v8' : { azur: 'i3', lutece: 'i3', onyx: 'i4s', tornade: 'i4s', furia: 'i4s' }[id] || 'i4';
+}
 
 export class Player {
   constructor(THREE, scene, track, factory) {
@@ -36,7 +43,7 @@ export class Player {
     this.carId = id;
     this._origPos = null; // géométrie différente : on oubliera l'ancienne copie de déformation
     this.spec = CATALOG[id];
-    this.bundle = this.factory.build(id, { color, forPlayer: true });
+    this.bundle = this.factory.build(id, { color, forPlayer: true, joueur: true });
     this.scene.add(this.bundle.group);
     this.len = this.spec.dims[0];
     this.wid = this.spec.dims[1];
@@ -49,6 +56,7 @@ export class Player {
     // paramètres physiques (masse, empattement, raideurs de dérive…) selon le véhicule
     const sp = this.spec, moto = sp.kind === 'moto';
     this.isMoto = moto;
+    this.tr = new Transmission(moteurDe(id, sp));
     const wb = sp.wb || sp.dims[0] * 0.6;
     const m = moto ? 280 : sp.kind === 'suv' ? 1550 : sp.kind === 'van' ? 1750 : 1250 + (sp.dims[0] - 4) * 250;
     const a = wb * (moto ? 0.5 : 0.42), b = wb - a;
@@ -77,7 +85,7 @@ export class Player {
     this.wheelSpin = 0;
     this.crashed = false;
     this.ramp = null; this.rampO = null; this.leftPeriph = false; this.exitT = 0;
-    this.health = 100; this.grip = 1; this.latAcc = 0; this.aquaT = 0; this.headBroken = false; this.scraping = 0; this.gear = 1; this.shiftT = 0; this.hazardT = 0; this._hardFrom = 0; this.blinkDir = 0; this.blinkT = 0; this.blinkId = 0; this._blinkDone = 0;
+    this.health = 100; this.grip = 1; this.latAcc = 0; this.aquaT = 0; this.headBroken = false; this.scraping = 0; this.gear = 1; this.shiftT = 0; if (this.tr) { this.tr.setType(this.tr.type); this.tr.gear = Math.min(4, this.tr.M.k?.length || 1); } this.hazardT = 0; this._hardFrom = 0; this.blinkDir = 0; this.blinkT = 0; this.blinkId = 0; this._blinkDone = 0;
     this.camShake = 0;
     this.distance = 0;
     this.laps = 0;
@@ -112,17 +120,12 @@ export class Player {
     // v24 : boîte de vitesses — à la montée de rapport, coupure d'accélération (~0,2 s) et
     // léger à-coup de caisse ; au freinage, rétrogradages successifs (coup de gaz audible)
     if (!this.isMoto || this.spec?.moto !== 'scooter') {
-      const GE = this.isMoto ? [0, 30, 55, 80, 105, 130, 999] : [0, 22, 40, 60, 84, 115, 999];
-      const kmhNow = this.v * 3.6;
-      this.gear = this.gear || 1;
-      if (kmhNow > GE[this.gear] + 3 && this.gear < 6) {
-        this.gear++;
-        if (throttle > 0.3) { this.shiftT = 0.2; this.pitchV = (this.pitchV || 0) + 0.35; this.onShift?.('up', this.gear); }
-      } else if (this.gear > 1 && kmhNow < GE[this.gear - 1] - 6) {
-        this.gear--;
-        this.onShift?.(inp.brake > 0.2 ? 'blip' : 'down', this.gear);
-      }
-    }
+      // v57 : vraie boîte automatique (moteur-son.js) — même régime pour le son, le compte-tours et les à-coups
+      const g0 = this.gear || 1, ev = this.tr.update(dt, this.v, throttle, inp.brake, 1 - Math.pow(this.v / vmax, 2.2));
+      this.gear = this.tr.gear;
+      if (ev === 'up' && this.gear > g0) { if (throttle > 0.3) { this.shiftT = 0.16; this.pitchV = (this.pitchV || 0) + 0.25; } this.onShift?.('up', this.gear); }
+      else if (ev === 'down') this.onShift?.(inp.brake > 0.2 ? 'blip' : 'down', this.gear);
+    } else this.tr.update(dt, this.v, throttle, inp.brake, 1 - Math.pow(this.v / vmax, 2.2));
     this.shiftT = Math.max(0, (this.shiftT || 0) - dt);
     const shiftCut = this.shiftT > 0 ? 0.15 : 1;
     if (throttle > 0) ax += this.accel * throttle * shiftCut * Math.max(0, 1 - Math.pow(this.v / vmax, 2.2)) * (this.health < 60 ? 0.6 + this.health / 150 : 1);

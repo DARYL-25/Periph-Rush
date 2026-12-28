@@ -5,6 +5,8 @@
 // montée en difficulté par tour, PMV et annonces HUD.
 // ============================================================
 
+import { CATALOG } from './vehicles.js';
+import { moteurDe } from './player.js';
 import { CFG, MS, KMH } from './config.js';
 import { clamp, lerp, loopDelta, wrap, damp } from './utils.js';
 import { TRAFFIC_LEVELS } from './traffic.js';
@@ -110,7 +112,7 @@ export class Game {
     this.rules.radarsOn = set.radars !== false;
     this.police.enabled = set.jumelles !== false;
     const ps = this.player.spec;
-    this.audio.setVehicle?.(ps.kind === 'moto' ? (ps.moto === 'scooter' ? 'scoot1' : 'moto2') : ps.v8 ? 'car8' : 'car4');
+    this.audio.setVehicle?.(moteurDe(this.player.carId, ps));
     this.hitCooldown = 0;
     this.radioT = 20;
     this.player.v = MS(LV.startV);
@@ -247,7 +249,8 @@ export class Game {
       this.updateHUD();
       this.updateAids(rawDt, dt);
       this.audio.setEnv({ tunnel: !!tunnel, wet: this.ambience.wet, cockpit: !!this.cockpit?.active });
-      this.audio.engine(this.player.v, this.player.vmax, Math.max(this.player.input.throttle, this.player.autoThrottle ? 0.6 : 0), rawDt);
+      this.audio.engine(this.player.v, this.player.vmax, this.player.input.throttle, rawDt, this.player.tr, this.player.carId === 'alize');
+      this.audio.scraping?.(!!this.player.scraping, this.player.v);
       this.audio.rain(tunnel ? 0 : this.ambience.cur.rain);
       this.updateSounds(rawDt);
       this.hornCooldown -= rawDt;
@@ -334,11 +337,7 @@ export class Game {
       c.fillStyle = '#20262e'; c.beginPath(); c.arc(cx, cy, 6, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#9aa6b2'; c.font = '800 9px sans-serif'; c.fillText(unit, cx, cy + R * 0.45);
     };
-    const GE = p.isMoto ? [0, 30, 55, 80, 105, 130, 175] : [0, 22, 40, 60, 84, 115, 160];
-    const g = Math.max(1, Math.min(6, p.gear || 1)), kmh = p.v * 3.6, x = Math.max(0, Math.min(1.05, (kmh - (g === 1 ? 0 : GE[g - 1] - 6)) / (GE[g] - (g === 1 ? 0 : GE[g - 1] - 6))));
-    const target = (g === 1 ? 850 : 1700) + x * (p.isMoto ? 6500 : 3900) + (p.input?.throttle || 0) * 250;
-    this._rpm = (this._rpm || 900) + (target - (this._rpm || 900)) * 0.35;
-    const rpm = p.shiftT > 0 ? this._rpm * 0.8 : this._rpm;
+    const rpm = p.tr?.rpm || 900;
     dial(75, 78, 62, rpm, p.isMoto ? 10000 : 7000, 14, 6 / 7, (i) => (p.isMoto ? Math.round(i / 1.4) : i / 2), '×1000 tr/min');
     dial(225, 78, 62, p.v * 3.6, 140, 14, null, (i) => i * 10, 'km/h');
     c.fillStyle = '#ffd12b'; c.font = '800 16px sans-serif'; c.textAlign = 'center';
@@ -410,10 +409,10 @@ export class Game {
       if (d < 45) near.push({ n, d, ds, dl });
     }
     near.sort((x, y) => x.d - y.d);
-    a.voices?.(near.slice(0, 3).map(({ n, d, ds, dl }) => {
+    a.voices?.(near.slice(0, 4).map(({ n, d, ds, dl }) => {
       const dir = ds / Math.max(d, 0.1);
       const vr = (p.v - n.v) * dir; // > 0 : on se rapproche (il est devant et plus lent)
-      return { dist: d, pan: clamp(dl / 6, -1, 1), doppler: 343 / (343 - clamp(vr, -40, 40)), rpm: n.moto ? 3500 + n.v * 160 : 900 + Math.min(n.v, 20) * 70 + Math.max(0, n.acc) * 300, moto: n.moto, v: n.v };
+      return { id: n, heavy: n.heavy, scoot: n.moto && /scoot|maxi|livreur/.test(CATALOG[n.id]?.glbId || ''), acc: n.acc, dist: d, pan: clamp(dl / 6, -1, 1), doppler: 343 / (343 - clamp(vr, -40, 40)), rpm: n.moto ? 3200 + n.v * 120 + Math.max(0, n.acc) * 500 : n.heavy ? 700 + (n.v % 6) * 110 + Math.max(0, n.acc) * 150 : 850 + (n.v < 9 ? n.v * 130 : 700 + (n.v % 7) * 130) + Math.max(0, n.acc) * 260, moto: n.moto, v: n.v };
     }));
     for (const e of this.traffic.sfx) {
       if (!e.s) continue;
@@ -432,7 +431,7 @@ export class Game {
     if (best && bd < 320) {
       const vr = best.ds < 0 ? best.n.v - p.v : p.v - best.n.v; // vitesse de rapprochement
       const dop = 343 / (343 - clamp(vr, -60, 60));
-      a.siren(0.16 * Math.pow(1 - bd / 320, 1.6), dop, clamp((best.n.lat - p.lat) / 8, -1, 1), dt);
+      a.siren(0.16 * Math.pow(1 - bd / 320, 1.6), dop, clamp((best.n.lat - p.lat) / 8, -1, 1), dt, /pomp/.test(best.n.id) ? 'pompiers' : /samu|smur/.test(best.n.id) ? 'samu' : 'police');
     } else a.siren(0, 1, 0, dt);
     // (v23 : joints, reprises et tampons → feel.js)
     this.cityAmbience(dt);

@@ -2,6 +2,7 @@
 // Périph' Rush — HUD, menus et entrées (tactile multi-touch + clavier)
 // ============================================================
 
+import { PAYS, paysDe, dessinerPlaque, plaqueDebloquee, PLAQUE_DEFAUT } from './plaques-monde.js';
 import { CATALOG, PLAYER_IDS } from './vehicles.js';
 import { fmtInt, fmtKm, clamp } from './utils.js';
 
@@ -117,6 +118,7 @@ export class UI {
     // menu : porte de départ + niveau de trafic
     $('start-prev').onclick = () => { this.audio.click(); this.stepStart(-1); };
     $('start-next').onclick = () => { this.audio.click(); this.stepStart(1); };
+    this.initPlaque();
     $('start-open').onclick = () => { this.audio.click(); this.openPorteSheet(); };
     $('sheet-close').onclick = () => { this.audio.click(); $('porte-sheet').classList.add('hidden'); };
     $('porte-sheet').onclick = (e) => { if (e.target.id === 'porte-sheet') $('porte-sheet').classList.add('hidden'); };
@@ -323,6 +325,22 @@ export class UI {
     this._prevT = setTimeout(() => this.emit('preview'), 380);
   }
 
+  // ---------- v57 : plaque d'immatriculation ----------
+  initPlaque() {
+    const st = this.prog.data.settings; if (!st.plaque) { st.plaque = { ...PLAQUE_DEFAUT, graine: 1 + Math.floor(Math.random() * 1e8) }; this.prog.save(); }
+    const P = $('plaque-pays'), G = $('plaque-region'); P.innerHTML = PAYS.map((p) => `<option value="${p.id}">${p.drap} ${p.nom}</option>`).join('');
+    const vue = () => { const c = $('plaque-vue').getContext('2d'), r = dessinerPlaque(this._pl); c.clearRect(0, 0, 520, 110); c.drawImage(r.canvas, 0, 0); };
+    const regions = () => { const p = paysDe(this._pl.pays); $('plaque-region-l').classList.toggle('hidden', !p.liste); $('plaque-note').classList.toggle('hidden', !!p.liste); if (!p.liste) return; $('plaque-region-n').textContent = p.region; G.innerHTML = p.liste.map(([k, n]) => `<option value="${k}">${k === n ? n : `${k} · ${n}`}</option>`).join(''); if (!p.liste.some((q) => q[0] === this._pl.region)) this._pl.region = p.liste[0][0]; G.value = this._pl.region; };
+    const ouvrir = () => { this.audio.click(); if (!plaqueDebloquee(this.prog)) { this.popup?.('OPTION À DÉBLOQUER', ''); return; } this._pl = { ...st.plaque }; P.value = this._pl.pays; regions(); vue(); $('plaque-sheet').classList.remove('hidden'); };
+    $('m-plaque').onclick = ouvrir; $('g-plaque').onclick = ouvrir;
+    $('plaque-close').onclick = () => { this.audio.click(); $('plaque-sheet').classList.add('hidden'); };
+    P.onchange = () => { this._pl.pays = P.value; this._pl.region = null; regions(); vue(); };
+    G.onchange = () => { this._pl.region = G.value; vue(); };
+    $('plaque-autre').onclick = () => { this.audio.click(); this._pl.graine = 1 + Math.floor(Math.random() * 1e8); vue(); };
+    $('plaque-ok').onclick = () => { this.audio.click(); st.plaque = { ...this._pl }; this.prog.save(); this.poserPlaque(); $('plaque-sheet').classList.add('hidden'); };
+    this.poserPlaque();
+  }
+  poserPlaque() { const s = this.prog.data.settings.plaque, ar = dessinerPlaque(s), av = dessinerPlaque(s, true), p = paysDe(s.pays); $('tile-plaque').textContent = p.liste ? `${p.nom} · ${s.region}` : p.nom; this.emit('plaque', { ar: ar.canvas, av: av.canvas, texte: ar.text }); }
   openPorteSheet() {
     const list = $('porte-list');
     list.innerHTML = '';
