@@ -110,11 +110,14 @@ async function boot() {
   // flotte au design original (Blender) : voiture du joueur en haute définition + modèles du trafic
   {
     const { GLTFLoader } = await import('../vendor/GLTFLoader.js');
+    // v45 : modèles neufs (tools/cars) ; les autres restent dans assets/fleet
+    const V45 = new Set(['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'taxi', 'auto_ecole']);
+    const dirOf = (f) => (V45.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars45/' : 'assets/fleet/');
     const FLEET = [['lutece', 'lutece_hi'], ['lutece_t', 'lutece'], ['mistral'], ['aurore'], ['concorde'], ['taxi'], ['riviera'], ['atlas'], ['odyssee'], ['cargo'], ['furia'],
       ['m_maxi'], ['m_scoot'], ['m_road'], ['m_trail'], ['m_livreur'], ['police_pn'], ['crs_van'], ['w_heavy'], ['m_police'], ['patrol_van'],
       ['smur_vl'], ['samu_umh'], ['livr_bleu'], ['livr_expr'], ['pro_plomb'], ['pro_elec'], ['pro_btp'], ['pro_loc'], ['pro_demen'], ['auto_ecole'], ['master_b'], ['pro_charge']];
     await Promise.all(FLEET.map(async ([id, file]) => {
-      try { await factory.loadGLB(id, `assets/fleet/${file || id}.glb`, GLTFLoader); }
+      try { await factory.loadGLB(id, `${dirOf(file || id)}${file || id}.glb`, GLTFLoader); }
       catch (e) { console.warn('GLB ' + id + ' indisponible — repli procédural', e); }
     }));
     // LOD lointains (≈ 1/3 des triangles) pour le trafic dense
@@ -122,12 +125,12 @@ async function boot() {
       'smur_vl', 'samu_umh', 'livr_bleu', 'livr_expr', 'pro_plomb', 'pro_elec', 'pro_btp', 'pro_loc', 'pro_demen', 'auto_ecole', 'master_b', 'pro_charge'];
     // la variante « lutece_t » du trafic partage les LOD de la Lutèce
     for (const [id, file] of [['lutece_t_far', 'lutece_far'], ['lutece_t_ufar', 'lutece_ufar']]) {
-      try { await factory.loadGLB(id, `assets/fleet/${file}.glb`, GLTFLoader); } catch (e) { console.warn('LOD ' + id, e); }
+      try { await factory.loadGLB(id, `${dirOf(file)}${file}.glb`, GLTFLoader); } catch (e) { console.warn('LOD ' + id, e); }
     }
     await Promise.all(FAR.map(async (id) => {
-      try { await factory.loadGLB(id + '_far', `assets/fleet/${id}_far.glb`, GLTFLoader); }
+      try { await factory.loadGLB(id + '_far', `${dirOf(id)}${id}_far.glb`, GLTFLoader); }
       catch (e) { console.warn('LOD lointain ' + id + ' indisponible', e); }
-      try { await factory.loadGLB(id + '_ufar', `assets/fleet/${id}_ufar.glb`, GLTFLoader); }
+      try { await factory.loadGLB(id + '_ufar', `${dirOf(id)}${id}_ufar.glb`, GLTFLoader); }
       catch (e) { console.warn('LOD très lointain ' + id + ' indisponible', e); }
     }));
   }

@@ -385,7 +385,7 @@ export class Player {
       }
     }
     // phares
-    this.headlight.position.copy(g.position).add(new this.T.Vector3(0, 0.9, 0));
+    this.headlight.position.copy(g.position).add(new this.T.Vector3(p.tx * 2.15, 0.66, p.tz * 2.15)); // v45 : aux optiques (n'éclaire plus sa propre calandre)
     this.headTarget.position.set(
       g.position.x + p.tx * 30 + p.rx * this.steerCmd * 6,
       g.position.y - 0.4,

@@ -208,7 +208,16 @@ export class Fleet {
     const L = ud.L, W = ud.W, H = ud.H;
     const by = m.brakeY ?? H * (m.prof ? m.prof.tailH - 0.09 : 0.35);
     const lm = (x, y, z, ry = 0, sc = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), new T.Vector3(sc, sc, sc));
+    // v45 : lentilles réelles pour les feux stop, clignotants posés sur les optiques
+    const li = f.lampInfo ? f.lampInfo(id) : null;
+    let brakeGeo = null;
+    if (li) {
+      if (!this.brakeMat45) { this.brakeMat45 = f.glowBrake.clone(); Object.assign(this.brakeMat45, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }
+      brakeGeo = new Layer(T, this.scene, li.brake.clone(), this.brakeMat45, 96);
+    }
+    const lf = li?.f || null, lr = li?.r || null;
     const b = {
+      brakeGeo,
       id, m, ud, near, far, ufar, rot, moto, wheels,
       plates: moto ? [lm(0, ud.wr + 0.35, -L / 2 - 0.02, Math.PI, 0.6)]
         : [lm(0, m.plateR ?? (m.plateHigh ? H * 0.37 : ud.yBot + 0.26), -L / 2 - 0.02, Math.PI), lm(0, m.plateF ?? ud.yBot + 0.22, L / 2 + 0.02)],
@@ -225,6 +234,8 @@ export class Fleet {
       headF: moto ? [lm(0, Math.max(0.9, H * 0.62), L / 2 + 0.05)] : [-1, 1].map((sd) => lm(sd * (W / 2 - 0.32), m.plateF != null ? m.plateF + 0.22 : ud.yBot + 0.45, L / 2 + 0.05)),
       spray: moto ? [lm(0, 0.45, -L / 2 - 0.5, 0)] : [lm(0, 0.5, -L / 2 - 0.6, 0, 1 + W * 0.25)],
     };
+    if (lr) { b.blinkL[0] = lm(lr.z, lr.y, lr.x, Math.PI - lr.yaw); b.blinkR[0] = lm(-lr.z, lr.y, lr.x, lr.yaw - Math.PI); }
+    if (lf) { b.blinkL[1] = lm(lf.z, lf.y, lf.x, lf.yaw); b.blinkR[1] = lm(-lf.z, lf.y, lf.x, -lf.yaw); b.headF = [lm(lf.z - 0.06, lf.y, lf.x + 0.04), lm(-lf.z + 0.06, lf.y, lf.x + 0.04)]; }
     this.buckets.set(id, b);
     return b;
   }
@@ -272,7 +283,7 @@ export class Fleet {
       for (const h of this.handles) if (h.visible) { const q = h.group.position.distanceToSquared(camPos); if (q < D1) ds.push(q); }
       if (ds.length > cap) { ds.sort((a, b) => a - b); D1 = ds[cap - 1] + 0.01; }
     }
-    for (const b of this.buckets.values()) { b.near.begin(); b.far?.begin(); b.ufar?.begin(); if (b.wheels) for (const l of b.wheels.layers) l.begin(); }
+    for (const b of this.buckets.values()) { b.near.begin(); b.brakeGeo?.begin(); b.far?.begin(); b.ufar?.begin(); if (b.wheels) for (const l of b.wheels.layers) l.begin(); }
     for (const k in this.L) this.L[k].begin();
     const blinkOn = (h) => ((this.time + h.blinkPhase) % 0.8) < 0.42;
     const flash = Math.floor(this.time * 6) % 2;
@@ -307,7 +318,7 @@ export class Fleet {
       }
       if (d2 > 260 * 260) continue; // détails invisibles au loin
       for (const pl of b.plates) this.pushLocal(this.L.plate, base, pl, h.plateUV);
-      if (h.brake.visible) for (const q of b.brakes) this.pushLocal(this.L.brake, base, q);
+      if (h.brake.visible && b.brakeGeo) { this._m.multiplyMatrices(base, b.rot); b.brakeGeo.push(this._m); } else if (h.brake.visible) for (const q of b.brakes) this.pushLocal(this.L.brake, base, q);
       if (h.blink && blinkOn(h)) {
         if (h.blink === -1 || h.blink === 2) for (const q of b.blinkL) this.pushLocal(this.L.blink, base, q);
         if (h.blink === 1 || h.blink === 2) for (const q of b.blinkR) this.pushLocal(this.L.blink, base, q);
@@ -349,7 +360,7 @@ export class Fleet {
         }
       }
     }
-    for (const b of this.buckets.values()) { b.near.end(); b.far?.end(); b.ufar?.end(); if (b.wheels) for (const l of b.wheels.layers) { l.end(); l.mesh.castShadow = this.wheelShadows !== false; } }
+    for (const b of this.buckets.values()) { b.near.end(); b.brakeGeo?.end(); b.far?.end(); b.ufar?.end(); if (b.wheels) for (const l of b.wheels.layers) { l.end(); l.mesh.castShadow = this.wheelShadows !== false; } }
     for (const k in this.L) this.L[k].end();
   }
 

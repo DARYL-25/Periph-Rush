@@ -1044,3 +1044,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **Flou de mouvement retiré à la demande de Daryl** (`pipe.opts.mb = 0`) : ne pas le remettre sans qu'il le demande. La vélocité reste calculée pour le TAA.
 - TAA : poids de l'image courante jusqu'à 0,42 en mouvement ; netteté finale 0,24 ; résolution interne plancher 1,45 / 1,25 / 1,05 selon le palier (on allège les effets d'abord).
 - Mesure (variance du laplacien, 140 km/h, s 6900) : mur 268 → 2333, chaussée 85 → 1002 (classique : 2256 / 596).
+
+## v45 — voitures entièrement refaites (déc. 2026)
+- Demande de Daryl : « realistic European cars, especially French cars ». Les 11 modèles du trafic courant (Lutèce, Mistral, Aurore, Concorde, Riviera, Atlas, Odyssée, Furia, Cargo, taxi, auto-école) sont neufs : `assets/cars45/` (4 niveaux de détail, `_hi` pour la voiture du joueur). Les anciens GLB de `assets/fleet/` restent (page `/v41/`).
+- Générateur : `tools/cars/` (`python3 cars.py <modèle|all> <dossier> [niveaux]`, dépend de numpy, scipy, meshoptimizer). `modeles.py` = proportions en mètres de chaque voiture ; `body.py` = surface tendue sur des lignes de style puis découpes exactes (vitres, joints, optiques, passages de roue) ; `cars.py` = faces avant / arrière, roues, détails, habitacle ; `carkit.py` = maillage, simplification, GLB.
+- Dessins originaux, sans logo ni marque. Les modèles « réels » trouvés gratuitement étaient presque tous extraits de jeux commerciaux : écartés.
+- Pièges : la simplification verrouille les sommets où plus de deux copies d'une même zone se touchent → une paroi ou un ourlet doit avoir sa propre zone (sinon le reste de la carrosserie s'effondre ; contrôler avec un budget de 1000). La caisse est centrée en x : le jeu pose les plaques à ± L/2.
+- Jeu : `VehicleFactory.lampInfo()` tire feux stop et clignotants des vraies lentilles ; vitres du joueur transparentes (`glassHero`) ; feux de jour (`lensF` 0,35) ; rouges volontairement peu intenses (au-delà, ACES les vire à l'orange) ; projecteur du joueur placé devant la calandre.
+- Pas encore refaits : utilitaires à livrée (`pro_*`, `livr_*`, `master_b`), police / secours, motos, poids lourds, Clio 3 et voitures nommées.
