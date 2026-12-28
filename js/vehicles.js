@@ -59,19 +59,19 @@ export const CATALOG = {
   meridien: { name: 'Méridien', kind: 'suv', dims: [4.51, 1.87, 1.58], wb: 2.8, wr: 0.352, plateR: 0.57, plateF: 0.47, brakeY: 0.92,
     cols: [P.bleuNuit, P.blancNacre, P.grisNardo, ...commonCols, P.kaki], w: 4.5 },
   // ——— v54 : sept voitures jouables au dessin original, gabarits réels de leur catégorie (v55 : tools/cars/moderne.py) ———
-  azur: { name: 'Azur', kind: 'hatch', dims: [4.05, 1.798, 1.44], wb: 2.583, wr: 0.318, plateR: 0.7, plateF: 0.4, plateXF: 2.039, plateXR: 1.976, brakeY: 0.83,
+  azur: { name: 'Azur', kind: 'hatch', dims: [4.05, 1.798, 1.44], wb: 2.583, wr: 0.318, plateR: 0.7, plateF: 0.4, plateXF: 2.016, plateXR: 1.976, brakeY: 0.83,
     cols: [P.bleu, P.orange, P.blancNacre, P.rougeVif, P.grisF, P.noir, P.argent, P.bleuNuit], w: 0 },
-  garance: { name: 'Garance', kind: 'hatch', dims: [4.359, 1.814, 1.447], wb: 2.669, wr: 0.326, plateR: 0.71, plateF: 0.44, plateXF: 2.193, plateXR: 2.130, brakeY: 0.83,
+  garance: { name: 'Garance', kind: 'hatch', dims: [4.359, 1.814, 1.447], wb: 2.669, wr: 0.326, plateR: 0.71, plateF: 0.44, plateXF: 2.174, plateXR: 2.130, brakeY: 0.83,
     cols: [P.rouge, P.argent, P.bleuNuit, P.blancNacre, P.grisF, P.noir, P.grisBleu], w: 0 },
-  onyx: { name: 'Onyx', kind: 'hatch', dims: [4.343, 1.816, 1.43], wb: 2.636, wr: 0.328, plateR: 0.71, plateF: 0.44, plateXF: 2.185, plateXR: 2.122, brakeY: 0.83,
+  onyx: { name: 'Onyx', kind: 'hatch', dims: [4.343, 1.816, 1.43], wb: 2.636, wr: 0.328, plateR: 0.71, plateF: 0.44, plateXF: 2.166, plateXR: 2.122, brakeY: 0.83,
     cols: [P.grisNardo, P.noir, P.bleuSport, P.blancNacre, P.rougeSport, P.argent, P.jaune], w: 0 },
-  tornade: { name: 'Tornade', kind: 'hatch', dims: [4.319, 1.799, 1.434], wb: 2.67, wr: 0.328, plateR: 0.71, plateF: 0.5, plateXF: 2.172, plateXR: 2.110, brakeY: 0.82,
+  tornade: { name: 'Tornade', kind: 'hatch', dims: [4.319, 1.799, 1.434], wb: 2.67, wr: 0.328, plateR: 0.71, plateF: 0.5, plateXF: 2.165, plateXR: 2.110, brakeY: 0.82,
     cols: [P.rougeSport, P.bleuSport, P.blancNacre, P.noir, P.grisF, P.argent, P.orange], w: 0 },
-  foudre: { name: 'Foudre', kind: 'sedan', dims: [4.756, 1.839, 1.426], wb: 2.84, wr: 0.336, plateR: 0.7, plateF: 0.45, plateXF: 2.391, plateXR: 2.348, brakeY: 0.82, v8: true,
+  foudre: { name: 'Foudre', kind: 'sedan', dims: [4.756, 1.839, 1.426], wb: 2.84, wr: 0.336, plateR: 0.7, plateF: 0.45, plateXF: 2.374, plateXR: 2.348, brakeY: 0.82, v8: true,
     cols: [P.grisF, P.noir, P.blancNacre, P.argent, P.bleuNuit, P.rougeSport, P.grisNardo], w: 0 },
-  zephyr: { name: 'Zéphyr', kind: 'hatch', dims: [4.284, 1.789, 1.456], wb: 2.619, wr: 0.324, plateR: 0.71, plateF: 0.44, plateXF: 2.156, plateXR: 2.093, brakeY: 0.81,
+  zephyr: { name: 'Zéphyr', kind: 'hatch', dims: [4.284, 1.789, 1.456], wb: 2.619, wr: 0.324, plateR: 0.71, plateF: 0.44, plateXF: 2.136, plateXR: 2.093, brakeY: 0.81,
     cols: [P.blancNacre, P.grisF, P.bleu, P.rougeVif, P.noir, P.argent, P.jaune, P.vertF], w: 0 },
-  alize: { name: 'Alizé', kind: 'hatch', dims: [4.37, 1.79, 1.435], wb: 2.64, wr: 0.322, plateR: 0.7, plateF: 0.44, plateXF: 2.199, plateXR: 2.136, brakeY: 0.84,
+  alize: { name: 'Alizé', kind: 'hatch', dims: [4.37, 1.79, 1.435], wb: 2.64, wr: 0.322, plateR: 0.7, plateF: 0.44, plateXF: 2.179, plateXR: 2.136, brakeY: 0.84,
     cols: [P.bordeaux, P.blancNacre, P.bleuNuit, P.argent, P.grisF, P.noir, P.rougeVif], w: 0 },
   furia: { name: 'Furia', kind: 'fastback', dims: [4.74, 1.9, 1.37], wb: 2.88, wr: 0.35, plateR: 0.52, plateF: 0.36, brakeY: 0.78, sport: 1,
     cols: [P.noir, P.argent, P.rougeVif, P.bleuNuit], w: 0.45 },
@@ -387,7 +387,7 @@ export class VehicleFactory {
     const T = this.T;
     const gltf = await new GLTFLoaderClass().loadAsync(url);
     gltf.scene.updateMatrixWorld(true);
-    const tpl = { v45: /cars[45]5/.test(url), parts: { paint: [], glass: [], det: [], bright: [], lensF: [], lensR: [] }, wheels: [] };
+    const tpl = { v45: /cars(45|56)/.test(url), parts: { paint: [], glass: [], det: [], bright: [], lensF: [], lensR: [] }, wheels: [] };
     const wheelMap = new Map(); // nom → {center, geoms}
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
@@ -1171,7 +1171,7 @@ export class VehicleFactory {
   loadHi(id, GLTFLoaderClass) {
     if (!NEW46.includes(id)) return Promise.resolve(false);
     if (!this._hi) this._hi = new Map();
-    if (!this._hi.has(id)) this._hi.set(id, this.loadGLB(id + '_hi', `assets/cars${NEW54.includes(id) ? 55 : 45}/${id}_hi.glb`, GLTFLoaderClass).then(() => true, () => { this._hi.delete(id); return false; }));
+    if (!this._hi.has(id)) this._hi.set(id, this.loadGLB(id + '_hi', `assets/cars${NEW54.includes(id) ? 56 : 45}/${id}_hi.glb`, GLTFLoaderClass).then(() => true, () => { this._hi.delete(id); return false; }));
     return this._hi.get(id);
   }
 

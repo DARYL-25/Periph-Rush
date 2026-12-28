@@ -1084,6 +1084,9 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `js/vegetation.js` : arbres (6 essences × 3 variantes × 3 niveaux), touffes, vigne vierge. Au-delà de 20 m du bord, un arbre n'a jamais le niveau le plus fin (`by2` dans `vegetation()`), sinon on dépasse 750 k triangles.
 - Nouveaux champs de profil : `trot` (trottoir sans muret), `ouie` (fentes au pied du muret), `bc` (couleur du garde-corps), `bush` (densité de buissons), `fo` (largeur de la bande plate devant le talus).
 
+## v56 — faces avant et capots redessinés
+- `moderne.py` : pare-brise avancé (`recul` ≈ .28), capot plus haut et bombé (`nez` ≈ .845, `capot` ≈ .99, `cowl_y` ≈ 1.045), bouclier en relief (`pfa` : lame avancée, bouche rentrée, bourrelet, bandeau de phares en retrait), plis de face `arete` / `joue`. Les dessins 2D des faces suivent la nouvelle hauteur par `m.yinv`. Sortie dans `assets/cars56/`.
+
 ## v55 — carrosseries modernes des sept voitures jouables
 - `tools/cars/moderne.py` remplace `jouables.py` (supprimé) : volume implicite (caisse basse + pavillon, chacun défini par ses vraies faces et ses rayons), maillé par marching cubes puis projeté sur la surface exacte. Proportions actuelles : capot court et haut, nez droit, ceinture haute, plis nets, roues à fleur. Largeur calée automatiquement (`dw`), cotes réelles au millimètre.
 - Générer : `cd tools/cars && python3 moderne.py all ../../assets/cars55 02` (besoin de scikit-image, meshoptimizer). Nouveau dossier `assets/cars55/` pour ne jamais resservir un ancien fichier en cache.
