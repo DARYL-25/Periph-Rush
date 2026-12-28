@@ -1066,3 +1066,5 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - Toutes les anciennes voitures nommées sont supprimées du catalogue ; `progression.js` rend les pièces dépensées et reporte la sélection sur la Lutèce. `PLAYER_IDS` = Lutèce + `NEW46`.
 - `Traffic.spawnCRS()` : 5 ou 6 véhicules, toutes les 200 à 360 s (premier entre 70 et 150 s) ; moitié avec sirènes entre les files (`column`), moitié en déplacement dans une voie (gyrophares, sans sirène). Vérifié dans les 4 niveaux de trafic : la file reste entière.
 - Restent d'origine : motos, poids lourds, bus, dépanneuse, engins de la Ville.
+
+## v48 — plaques françaises pour la police, les secours, taxis, artisans et services de la Ville (`isLocal`, `PlatePool.get(heavy, local)`).

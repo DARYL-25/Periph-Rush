@@ -197,6 +197,7 @@ const PERF46 = {
   atlas: [185, 0.56, 0.58, 0.64], riviera: [205, 0.62, 0.66, 0.70], concorde: [215, 0.68, 0.68, 0.74], odyssee: [180, 0.48, 0.52, 0.60], cargo: [155, 0.34, 0.42, 0.48], furia: [240, 0.94, 0.78, 0.86],
 };
 for (const id in PERF46) { const [vmax, acc, man, frein] = PERF46[id]; CATALOG[id].perf = { vmax, acc, man, frein }; CATALOG[id].unlock = { start: true }; }
+export const isLocal = (id, m) => !!(m.emergency || m.municipal || m.taxi || /^(pro_|livr|auto_ecole|patrouilleur|police|bus|depanneuse|scooter_liv)/.test(id));
 export const NEW46 = Object.keys(PERF46);
 // v47 : le garage ne propose plus que les modèles neufs (les anciennes voitures nommées ont été retirées à la demande de Daryl)
 export const PLAYER_IDS = ['lutece', ...NEW46];
@@ -1199,7 +1200,7 @@ export class VehicleFactory {
     } else group.add(mesh);
 
     // plaques
-    const plate = this.plates.get();
+    const plate = this.plates.get(false, isLocal(id, m));
     const rearPlate = new T.Mesh(this.plateGeom, plate.mat);
     // plaque arrière sur le hayon (Clio 3…) ou sur le bouclier selon le modèle
     rearPlate.position.set(0, m.plateR ?? (m.plateHigh ? ud.H * 0.37 : ud.yBot + 0.26), -ud.L / 2 - 0.02);

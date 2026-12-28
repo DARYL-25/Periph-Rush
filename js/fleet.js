@@ -9,6 +9,8 @@
 // bundle (group / brake / glows), sans objet dans la scène.
 // ============================================================
 
+import { isLocal } from './vehicles.js';
+
 const LOD_DIST = 34, LOD_DIST2 = 95;
 
 // retire la multiplication par instanceColor (vitrages, détails, optiques)
@@ -245,7 +247,7 @@ export class Fleet {
     const T = this.T;
     const b = this.bucket(id);
     // v26 : semi-remorques souvent immatriculées à l'étranger (transit)
-    const plate = this.plates.get(/^semi/.test(id));
+    const plate = this.plates.get(/^semi/.test(id), isLocal(id, b.m));
     const group = new T.Object3D();
     const h = {
       id, spec: b.m, ud: b.ud, group, fleet: true,

@@ -786,9 +786,10 @@ export class PlatePool {
       }
     }
   }
-  get(heavy = false) {
+  // local : police, secours, taxis, artisans, services de la Ville — toujours immatriculés en France (v47)
+  get(heavy = false, local = false) {
     const r = this.rand;
-    const c = heavy ? (r() < HEAVY_FOREIGN ? pickWeighted(r, HEAVY_C, HEAVY_W) : 'F') : r() < FOREIGN_RATE ? pickWeighted(r, COUNTRIES, COUNTRY_W) : 'F';
+    const c = local ? 'F' : heavy ? (r() < HEAVY_FOREIGN ? pickWeighted(r, HEAVY_C, HEAVY_W) : 'F') : r() < FOREIGN_RATE ? pickWeighted(r, COUNTRIES, COUNTRY_W) : 'F';
     const list = this.by[c];
     return list[(r() * list.length) | 0];
   }
