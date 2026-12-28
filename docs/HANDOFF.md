@@ -1083,3 +1083,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - Textures : `tools/real/textures51.py` et `tools/real/foliage51.py` → `assets/real51/`. `assets/real/` reste intact pour la page figée `/v41/`. L'ordre des couches (`js/real-layers.js`) ne change pas.
 - `js/vegetation.js` : arbres (6 essences × 3 variantes × 3 niveaux), touffes, vigne vierge. Au-delà de 20 m du bord, un arbre n'a jamais le niveau le plus fin (`by2` dans `vegetation()`), sinon on dépasse 750 k triangles.
 - Nouveaux champs de profil : `trot` (trottoir sans muret), `ouie` (fentes au pied du muret), `bc` (couleur du garde-corps), `bush` (densité de buissons), `fo` (largeur de la bande plate devant le talus).
+
+## v52 — signalisation relue sur tout le tour (déc. 2026)
+- Relevé : `docs/SURVEY-v52.md`. Données : `js/signal52.js` (`FEATURES`, `RADARS`) — remplace la liste `FEATURES` de `releve28.js`.
+- `signs.js` : `bpStack` (plaques groupées par couleur, cartouche seul, flèches en aile, joints vides, dos découpé), `VMSPanel` (matrice 5×7, 2 lignes de 18, variantes `big`/`slim`/`duo`), `hovTexture` (écran portrait), `radarTexture`, `radarFaceTexture`, `svcTexture`, `hovInfoTexture`. Lettrage : `signfont.js` (`wx` = chasse).
+- `world.js` : `spread` (aucun chevauchement, écrans compris), `gantry` (plaques à cheval sur la poutre), `riveFor` (musoir plutôt que l'autre côté de la bretelle), `medSign`, `signViews/masksSign/nearSign` (pas d'arbre devant un panneau). `dx` sur un équipement = décalage latéral.
+- Supprimés : signaux dynamiques d'affectation de voies (flèches/croix), « ALLUMEZ VOS FEUX » automatique, noms de porte dans les musoirs, tourelles et radars de voie réservée inventés. Seuls restent les caissons éteints de 4024 et 30316.
+- Contrôle : `python3 tools/signcheck.py [s0 s1]` (serveur 8814) signale MUR / MASQUE / CHEVAUCHE.
+- Non vérifiés de visu : radars Ivry, Sèvres, Lilas et Bagnolet (emplacement publié), annonces 2176, 23560, 31020 (approchées).

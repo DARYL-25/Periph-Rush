@@ -11,7 +11,7 @@
 // Police : Barlow Semi Condensed (OFL), proche des « Caractères » L1/L2.
 // ============================================================
 
-import { drawSignText, signTextWidth, drawRich, richWidth, porteSegments, L1, L2 } from './signfont.js';
+import { drawSignText, signTextWidth, drawRich, richWidth, porteSegments, wordSegments, L1, L2 } from './signfont.js';
 
 const texCache = new Map();
 const FONT = '"PR Sign", "Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
@@ -219,20 +219,13 @@ export function gantryPanel(THREE, cols, totalW) {
 // ============================================================
 const BP_CAP = 48;                      // hauteur de capitale (px) ≈ 0,31 m
 const BP_H = BP_CAP * 1.95;             // hauteur d'une plaque
-const PLATE = { white: ['#f4f5f2', '#1b1b1b'], blue: ['#1f4e9a', '#f4f5f2'], green: ['#0f7448', '#f4f5f2'] };
+const PLATE = { white: ['#f4f5f2', '#1b1b1b'], blue: ['#1c4aa6', '#f4f5f2'], green: ['#0f7a4c', '#f4f5f2'] };
 
-function motorwayPicto(ctx, x, y, s) { // pictogramme autoroute : pont + 2 chaussées fuyantes
-  ctx.fillStyle = '#f4f5f2'; rrect(ctx, x, y, s, s, s * 0.12); ctx.fill();
-  ctx.fillStyle = '#1f4e9a';
-  const m = s * 0.12, w = s - 2 * m, top = y + m, bot = y + s - m;
-  ctx.fillRect(x + m, top, w, w * 0.16);                                 // tablier du pont
-  ctx.fillRect(x + m, top, w * 0.12, w * 0.42); ctx.fillRect(x + m + w * 0.88, top, w * 0.12, w * 0.42); // culées
-  const hy = top + w * 0.24, cx = x + s / 2;
-  for (const sd of [-1, 1]) {                                            // chaussées convergentes
-    ctx.beginPath();
-    ctx.moveTo(cx + sd * w * 0.06, bot); ctx.lineTo(cx + sd * w * 0.44, bot);
-    ctx.lineTo(cx + sd * w * 0.08, hy); ctx.lineTo(cx + sd * w * 0.03, hy); ctx.closePath(); ctx.fill();
-  }
+function motorwayPicto(ctx, x, y, s) { // pictogramme autoroute : carré bleu à liseré blanc, pont et deux chaussées fuyantes
+  ctx.strokeStyle = '#f4f5f2'; ctx.lineWidth = s * 0.045; rrect(ctx, x + 1, y + 1, s - 2, s - 2, s * 0.07); ctx.stroke();
+  ctx.fillStyle = '#f4f5f2'; const u = s / 100, X = (v) => x + v * u, Y = (v) => y + v * u, poly = (...p) => { ctx.beginPath(); p.forEach(([a, b], i) => (i ? ctx.lineTo(X(a), Y(b)) : ctx.moveTo(X(a), Y(b)))); ctx.closePath(); ctx.fill(); };
+  poly([14, 33], [86, 33], [86, 42], [79, 42], [79, 52], [72, 42], [28, 42], [21, 52], [21, 42], [14, 42]);   // pont
+  for (const k of [-1, 1]) { const q = (v) => 50 + k * v; poly([q(3), 48], [q(15), 48], [q(33), 90], [q(5), 90]); poly([q(3), 14], [q(9), 14], [q(12), 28], [q(3), 28]); }   // chaussées
 }
 function planePicto(ctx, x, y, s) { // pictogramme aéroport
   ctx.fillStyle = '#f4f5f2'; rrect(ctx, x, y, s, s, s * 0.08); ctx.fill();
@@ -245,77 +238,118 @@ function planePicto(ctx, x, y, s) { // pictogramme aéroport
   ctx.lineTo(-4 * u, 0.8 * u); ctx.lineTo(-0.5 * u, -1 * u); ctx.lineTo(-0.5 * u, -3.4 * u); ctx.closePath(); ctx.fill();
   ctx.restore();
 }
+// ============================================================
+// v52 : piles de plaques telles qu'elles sont posées sur le Périphérique (docs/SURVEY-v52.md) :
+// les mentions consécutives d'une même couleur partagent une plaque et sont alignées à gauche ;
+// cartouche seul au-dessus de la pile ; cartouche rouge/jaune et distance en italique sur la plaque
+// de tête ; flèches d'affectation dans la dernière plaque ; joints vides entre deux plaques.
+// ============================================================
 function lineSegs(ln) {
   if (ln.kind === 'porte') return porteSegments(ln.name);
-  if (ln.kind === 'green' || ln.kind === 'blue') return [{ t: ln.text, k: 'big' }];
-  return [];
+  const out = [], it = !!ln.plane;
+  for (const w of String(ln.text).split(' ')) {
+    if (w === 'PARIS-CENTRE') out.push({ t: 'PARIS', k: 'big', join: true }, { t: '-CENTRE', k: 'small', italic: true });
+    else if (/^\(/.test(w)) out.push({ t: w, k: 'small', italic: true });
+    else if (/^(Yvelines)$/.test(w)) out.push({ t: w.toUpperCase(), k: 'small' });
+    else for (const g of wordSegments(w)) out.push({ ...g, italic: it });
+  }
+  return out;
 }
-function lineWidthPx(ctx, ln) {
-  const c = BP_CAP;
-  if (ln.kind === 'porte') return richWidth(lineSegs(ln), c, L1) + (ln.ban ? c * 2.4 : 0);
-  if (ln.kind === 'green' || ln.kind === 'blue') return richWidth(lineSegs(ln), c, L2) + (ln.plane ? c * 1.6 : 0) + (ln.ref ? signTextWidth(ln.ref, c * 0.82, L2) + c * 1.1 : 0);
-  if (ln.kind === 'down') return c * 1.6 * (ln.n || 1);
-  if (ln.kind === 'vers') return signTextWidth('vers', c, L2, { raw: true }) + c * 1.75 + signTextWidth(ln.ref, c, L2) + c * 0.5;
-  if (ln.kind === 'ref') return (ln.ref ? signTextWidth(ln.ref, c * 0.9, L1) + c * 0.9 : 0) + c * 2 + (ln.dist ? signTextWidth(ln.dist, c, L1, { raw: true }) : 0) + (ln.arrow ? c * 1.4 : 0);
-  return 0;
+const REFC = (ref) => (/^[NA]/.test(ref) ? ['#c4202b', '#f6f7f4'] : ['#f2b800', '#111']);
+function refBox(ctx, ref, x, ym, c, bg, fg, outline) { // cartouche ; renvoie sa largeur
+  const st = fg === '#111' ? L1 : L2, k = c * 0.9, w = signTextWidth(ref, k, st) + c * 0.62, h = c * 1.42;
+  if (!ctx) return w;
+  if (bg) { ctx.fillStyle = bg; rrect(ctx, x, ym - h / 2, w, h, 3); ctx.fill(); }
+  if (outline) { ctx.strokeStyle = fg; ctx.lineWidth = 2.6; rrect(ctx, x + 1.5, ym - h / 2 + 1.5, w - 3, h - 3, 4); ctx.stroke(); }
+  drawSignText(ctx, ref, x + w / 2, ym, k, fg, 'center', st);
+  return w;
 }
+// flèche des panneaux d'autoroute : fût court et large, pointe en aile
+export function wingArrow(ctx, x, y, s, angle, color) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(s, s); ctx.fillStyle = color; ctx.beginPath();
+  [[-0.1, -0.44], [0.1, -0.44], [0.1, -0.06], [0.5, -0.2], [0, 0.44], [-0.5, -0.2], [-0.1, -0.06]].forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)));
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function versW(ln, c) { const [r, par] = ln.ref.split(' ('); return signTextWidth('vers', c, L2, { raw: true }) + c * 2.7 + signTextWidth(r, c, L2) + (par ? c * 0.3 + signTextWidth('(' + par, c * 0.66, L2) : 0); }
+function drawVers(ctx, ln, x, ym, c, fg) {
+  const [r, par] = ln.ref.split(' ('), pic = () => { motorwayPicto(ctx, x, ym - c * 0.72, c * 1.44); x += c * 1.44; };
+  if (ln.pf) { pic(); x += c * 0.45; }
+  x += drawSignText(ctx, 'vers', x, ym + c * 0.05, c, fg, 'left', L2, 0, { raw: true, italic: true }) + c * (ln.pf ? 0.75 : 0.45);
+  if (!ln.pf) { pic(); x += c * 0.45; }
+  x += drawSignText(ctx, r, x, ym, c, fg, 'left', L2);
+  if (par) drawSignText(ctx, '(' + par, x + c * 0.3, ym + c * 0.05, c * 0.66, fg, 'left', L2, 0, { italic: true });
+}
+function lineW(ln, c, col) {
+  if (ln.kind === 'vers') return versW(ln, c);
+  if (ln.kind === 'down') return ln.n * c * 1.7 + (ln.n - 1) * c * 0.8 + (ln.dist ? signTextWidth(ln.dist, c, L1, { raw: true }) + c : 0);
+  if (ln.kind === 'ref') return (ln.ref ? refBox(null, ln.ref, 0, 0, c, 0, REFC(ln.ref)[1]) + c * 0.9 : 0) + (ln.dist ? signTextWidth(ln.dist, c, L1, { raw: true }) + c * 0.4 : 0) + (ln.arrow ? c * 1.7 : 0);
+  return richWidth(lineSegs(ln), c, col === 'white' ? L1 : L2) + (ln.plane ? c * 1.75 : 0) + (ln.ban ? c * 2.5 : 0) + (ln.ref ? refBox(null, ln.ref, 0, 0, c, 0, '#f6f7f4') + c * 0.5 : 0);
+}
+const colOf = (ln) => (ln.kind === 'vers' || ln.kind === 'blue' ? 'blue' : ln.kind === 'green' ? 'green' : 'white');
 export function bpStack(THREE, lines, minW = 0) {
   const key = 'bp:' + JSON.stringify(lines) + minW;
   if (texCache.has(key)) return texCache.get(key);
-  const meas = makeCanvas(4, 4).getContext('2d');
-  const c = BP_CAP, padX = c * 1.0;
-  let W = minW * PPM;
-  for (const ln of lines) W = Math.max(W, lineWidthPx(meas, ln) + padX * 2);
-  W = Math.ceil(W);
-  const H = Math.ceil(lines.length * BP_H + 4);
+  const c = BP_CAP, padX = c * 0.62, PITCH = c * 1.62, PADY = c * 0.42, GAP = 5;
+  // 1. regroupement en plaques
+  const P = [];
+  for (const ln of lines) {
+    const last = P[P.length - 1];
+    if (ln.kind === 'cart' || ln.kind === 'mini' || ln.kind === 'sigs') { P.push({ solo: ln.kind, ln, h: ln.kind === 'cart' ? c * 1.5 : ln.kind === 'mini' ? c * 1.9 : c * 2.7 }); continue; }
+    if (ln.kind === 'down' && last && !last.solo) { last.lines.push(ln); continue; }
+    const col = colOf(ln);
+    if (last && !last.solo && last.col === col && last.lines[0].kind !== 'ref' && ln.kind !== 'ref' && !ln.sep) last.lines.push(ln);
+    else P.push({ col, lines: [ln] });
+  }
+  let W = minW * PPM, H = 0;
+  for (const p of P) {
+    if (p.solo) { W = Math.max(W, p.solo === 'cart' ? refBox(null, p.ln.ref, 0, 0, c, 0, REFC(p.ln.ref)[1]) : c * 5.6); }
+    else { for (const l of p.lines) W = Math.max(W, lineW(l, c, p.col) + padX * 2); p.h = p.lines.reduce((a, l) => a + (l.kind === 'down' ? c * 1.85 : PITCH), 0) + (p.lines.length > 1 ? PADY : c * 0.24); }
+    p.y = H; H += p.h + GAP;
+  }
+  W = Math.ceil(W); H = Math.ceil(H - GAP);
   const cv = makeCanvas(W, H), ctx = cv.getContext('2d');
-  lines.forEach((ln, i) => {
-    const y0 = i * BP_H + 2, ym = y0 + BP_H / 2;
-    const col = ln.kind === 'vers' || ln.kind === 'blue' ? 'blue' : ln.kind === 'green' ? 'green' : 'white';
-    const [bg, fg] = PLATE[col];
-    ctx.fillStyle = bg; rrect(ctx, 1, y0, W - 2, BP_H - 2, 5); ctx.fill();
-    ctx.strokeStyle = fg; ctx.lineWidth = col === 'white' ? 3 : 2.5;
-    rrect(ctx, col === 'white' ? 2.5 : 6, y0 + (col === 'white' ? 1.5 : 5), W - (col === 'white' ? 5 : 12), BP_H - (col === 'white' ? 5 : 12), 4); ctx.stroke();
-    if (ln.kind === 'porte' && ln.ban) { // v39 : interdiction aux poids lourds devant le nom de la porte
-      const r = c * .92, x = c * .7 + r; ctx.fillStyle = '#f6f7f4'; ctx.beginPath(); ctx.arc(x, ym, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#c0262d'; ctx.lineWidth = c * .24; ctx.beginPath(); ctx.arc(x, ym, r - c * .12, 0, 7); ctx.stroke();
-      ctx.fillStyle = '#1b1c1d'; ctx.fillRect(x - r * .56, ym - r * .36, r * .72, r * .54); ctx.fillRect(x + r * .2, ym - r * .16, r * .34, r * .34); for (const k of [-.36, .02, .38]) { ctx.beginPath(); ctx.arc(x + r * k, ym + r * .26, r * .13, 0, 7); ctx.fill(); }
-      drawRich(ctx, lineSegs(ln), W / 2 + c * 1.1, ym, c, fg, 'center', L1, W - padX * 1.2 - c * 2.2);
-    } else if (ln.kind === 'porte') drawRich(ctx, lineSegs(ln), W / 2, ym, c, fg, 'center', L1, W - padX * 1.2);
-    else if (ln.kind === 'green' || ln.kind === 'blue') {
-      const rw0 = ln.ref ? signTextWidth(ln.ref, c * 0.82, L2) + c * 0.7 : 0;
-      const tw = richWidth(lineSegs(ln), c, L2), tot = tw + (ln.plane ? c * 1.6 : 0) + (ln.ref ? rw0 + c * 0.4 : 0);
-      let x = (W - tot) / 2;
-      if (ln.ref) { // v28 : cartouche d'autoroute rouge devant la mention (« A 10 BORDEAUX-NANTES », « A 13 ROUEN »)
-        const rh = c * 1.3;
-        ctx.fillStyle = ln.kind === 'green' || /^A (5|10)$/.test(ln.ref) ? '#24499c' : '#c8102e'; ctx.fillRect(x, ym - rh / 2, rw0, rh);   // v30 : cartouche bleu sur plaque verte (« A13 ROUEN »)
-        ctx.strokeStyle = '#f6f7f4'; ctx.lineWidth = 2; ctx.strokeRect(x + 2, ym - rh / 2 + 2, rw0 - 4, rh - 4);
-        drawSignText(ctx, ln.ref, x + rw0 / 2, ym, c * 0.82, '#f6f7f4', 'center', L2);
-        x += rw0 + c * 0.4;
+  for (const p of P) {
+    const ym0 = p.y + p.h / 2;
+    if (p.solo === 'cart') { const [bg, fg] = REFC(p.ln.ref), w = refBox(null, p.ln.ref, 0, 0, c, 0, fg); refBox(ctx, p.ln.ref, (W - w) / 2, ym0, c, bg, fg); continue; }
+    if (p.solo === 'mini') { const mw = c * 5.6, mx = (W - mw) / 2; ctx.fillStyle = '#17191b'; ctx.fillRect(mx, p.y, mw, p.h); ctx.fillStyle = '#0a0b0c'; ctx.fillRect(mx + 7, p.y + 7, mw - 14, p.h - 14); continue; } // écran de fermeture (éteint)
+    const [bg, fg] = PLATE[p.solo ? 'white' : p.col], lw = p.col === 'blue' || p.col === 'green' ? 3.2 : 4;
+    ctx.fillStyle = bg; rrect(ctx, 0, p.y, W, p.h, 5); ctx.fill();
+    ctx.strokeStyle = fg; ctx.lineWidth = lw; rrect(ctx, lw / 2 + 1, p.y + lw / 2 + 1, W - lw - 2, p.h - lw - 2, 4); ctx.stroke();
+    if (p.solo === 'sigs') { ctx.fillStyle = '#121416'; for (const k of [0.27, 0.73]) { rrect(ctx, W * k - c * 0.95, p.y + c * 0.4, c * 1.9, c * 1.9, 5); ctx.fill(); } continue; }
+    let y = p.y + (p.h - p.lines.reduce((a, l) => a + (l.kind === 'down' ? c * 1.85 : PITCH), 0)) / 2;
+    const solo = p.lines.length === 1;
+    for (const ln of p.lines) {
+      const lh = ln.kind === 'down' ? c * 1.85 : PITCH, ym = y + lh / 2; y += lh;
+      let x = padX;
+      if (ln.kind === 'ref') {
+        if (ln.ref) { const [b2, f2] = REFC(ln.ref); refBox(ctx, ln.ref, c * 0.28, ym, c, b2, f2); }
+        let xr = W - padX * 0.9;
+        if (ln.arrow) { wingArrow(ctx, xr - c * 0.72, ym, c * 1.5, -Math.PI / 4, fg); xr -= c * 1.9; }
+        if (ln.dist) drawSignText(ctx, ln.dist, xr, ym, c, fg, 'right', L2, 0, { raw: true, italic: true });
+      } else if (ln.kind === 'down') {
+        const n = ln.n || 1;
+        for (let k = 0; k < n; k++) wingArrow(ctx, n === 1 ? W / 2 : c * 1.3 + (W - c * 2.6) * k / (n - 1), ym, c * 1.6, 0, fg);
+        if (ln.dist) drawSignText(ctx, ln.dist, W / 2, ym, c, fg, 'center', L2, 0, { raw: true, italic: true });
+      } else if (ln.kind === 'vers') drawVers(ctx, ln, solo ? (W - versW(ln, c)) / 2 : x, ym, c, fg);
+      else {
+        const st = p.col === 'white' ? L1 : L2, lwid = lineW(ln, c, p.col);
+        if (p.col === 'white' && solo && ln.kind === 'porte') x = Math.max(padX, (W - lwid) / 2);
+        if (ln.ban) { // interdiction aux poids lourds devant le nom de la porte
+          const r = c * 0.86, cx = x + r; ctx.fillStyle = '#f6f7f4'; ctx.beginPath(); ctx.arc(cx, ym, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#c4202b'; ctx.lineWidth = c * 0.24; ctx.beginPath(); ctx.arc(cx, ym, r - c * 0.12, 0, 7); ctx.stroke();
+          ctx.fillStyle = '#1b1c1d'; ctx.fillRect(cx - r * 0.56, ym - r * 0.36, r * 0.72, r * 0.54); ctx.fillRect(cx + r * 0.2, ym - r * 0.16, r * 0.34, r * 0.34); for (const k of [-0.36, 0.02, 0.38]) { ctx.beginPath(); ctx.arc(cx + r * k, ym + r * 0.26, r * 0.13, 0, 7); ctx.fill(); }
+          x += c * 2.5;
+        }
+        // « A 5 », « A 10 » : cartouche au trait sur fond bleu ; bleu plein à trait blanc sur fond vert
+        if (ln.ref) x += refBox(ctx, ln.ref, x, ym, c, p.col === 'green' ? '#24499c' : null, '#f6f7f4', true) + c * 0.5;
+        if (ln.plane) { planePicto(ctx, x, ym - c * 0.68, c * 1.36); x += c * 1.75; }
+        drawRich(ctx, lineSegs(ln), x, ym, c, fg, 'left', st, W - x - padX * 0.6);
       }
-      if (ln.plane) { planePicto(ctx, x, ym - c * 0.62, c * 1.24); x += c * 1.6; }
-      drawRich(ctx, lineSegs(ln), x, ym, c, fg, 'left', L2);
-    } else if (ln.kind === 'vers') {
-      const tot = lineWidthPx(meas, ln) - c * 0.5;
-      let x = (W - tot) / 2;
-      x += drawSignText(ctx, 'vers', x, ym + c * 0.12, c * 0.95, fg, 'left', L2, 0, { raw: true, italic: true }) + c * 0.45;
-      motorwayPicto(ctx, x, ym - c * 0.62, c * 1.24); x += c * 1.6;
-      drawSignText(ctx, ln.ref, x, ym, c, fg, 'left', L2);
-    } else if (ln.kind === 'ref') {
-      if (ln.ref) { // cartouche départementale jaune à gauche
-        const rw = signTextWidth(ln.ref, c * 0.9, L1) + c * 0.8, rh = c * 1.45;
-        const isN = /^[NA]/.test(ln.ref);   // routes nationales et autoroutes : cartouche rouge, lettrage blanc
-        ctx.fillStyle = isN ? '#c8102e' : '#f2b800'; ctx.fillRect(c * 0.35, ym - rh / 2, rw, rh);
-        drawSignText(ctx, ln.ref, c * 0.35 + rw / 2, ym, c * 0.9, isN ? '#f6f7f4' : '#111', 'center', isN ? L2 : L1);
-      }
-      if (ln.dist) drawSignText(ctx, ln.dist, W - c * 0.7, ym, c, '#111', 'right', L1, 0, { raw: true, italic: true });
-      if (ln.arrow) drawArrow(ctx, W - c * 1.2, ym, c * 1.25, Math.PI * 0.75, '#111'); // v28 : flèche oblique de présignalisation
-    } else if (ln.kind === 'down') { // v28 : flèches verticales d'affectation (une par voie)
-      const n = ln.n || 1;
-      for (let k = 0; k < n; k++) drawDownArrow(ctx, W * (k + 0.5) / n, ym, c * 1.25, '#111');
     }
-  });
-  weather(ctx, W, H, 0.6);
-  return finish(THREE, cv, key);
+  }
+  ctx.globalCompositeOperation = 'source-atop'; weather(ctx, W, H, 0.6); ctx.globalCompositeOperation = 'source-over';
+  const out = finish(THREE, cv, key, { shaped: P.length > 1 });
+  out.tex.shaped = out.shaped;   // dos découpé plaque par plaque
+  return out;
 }
 
 // conversion des destinations OSM en plaques réelles
@@ -359,77 +393,70 @@ export function speedLimitTexture(THREE, kmh = 50) {
 // --- Annonce de radar automatique (modèle 2017) -------------------
 // bordure jaune ; bandeau gris avec la vitesse limite ; pictogrammes noirs
 // (voiture, moto, ondes radar) sur fond blanc
-export function radarTexture(THREE, kmh = 50) {
+export function radarTexture(THREE, kmh = 50) { // v52 : annonce actuelle — 50 rond au-dessus d'un panneau blanc à cadre gris (ondes, voiture, moto)
   const key = 'radar:' + kmh;
   if (texCache.has(key)) return texCache.get(key);
-  const W = 320, H = 480, cv = makeCanvas(W, H), ctx = cv.getContext('2d');
-  ctx.fillStyle = '#f2c500'; rrect(ctx, 0, 0, W, H, 18); ctx.fill();          // bordure jaune
-  ctx.fillStyle = '#8e9397'; rrect(ctx, 18, 18, W - 36, 200, 8); ctx.fill();   // bandeau gris
-  ctx.fillStyle = '#f6f7f4'; rrect(ctx, 18, 222, W - 36, H - 240, 8); ctx.fill(); // fond blanc
-  // vitesse limite (B14)
-  const cx = W / 2, cy = 118, R = 86;
-  ctx.fillStyle = '#c8102e'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#f6f7f4'; ctx.beginPath(); ctx.arc(cx, cy, R * 0.74, 0, Math.PI * 2); ctx.fill();
-  text(ctx, String(kmh), cx - 2, cy, R * 0.95, '#111', 'center', 600);
-  // pictogramme voiture (profil)
-  ctx.fillStyle = '#111';
-  ctx.beginPath();
-  ctx.moveTo(40, 352); ctx.lineTo(48, 322); ctx.lineTo(78, 316); ctx.lineTo(102, 290); ctx.lineTo(160, 290);
-  ctx.lineTo(186, 318); ctx.lineTo(206, 322); ctx.lineTo(210, 352); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#f6f7f4'; ctx.fillRect(108, 297, 22, 18); ctx.fillRect(136, 297, 22, 18);
-  ctx.fillStyle = '#111';
-  for (const x of [80, 170]) { ctx.beginPath(); ctx.arc(x, 354, 17, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#f6f7f4'; ctx.beginPath(); ctx.arc(x, 354, 6, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#111'; }
-  // pictogramme moto
-  ctx.lineWidth = 7; ctx.strokeStyle = '#111';
-  for (const x of [72, 160]) { ctx.beginPath(); ctx.arc(x, 432, 19, 0, Math.PI * 2); ctx.stroke(); }
-  ctx.beginPath(); ctx.moveTo(72, 432); ctx.lineTo(104, 404); ctx.lineTo(140, 404); ctx.lineTo(160, 432); ctx.stroke();
-  ctx.beginPath(); ctx.arc(118, 388, 9, 0, Math.PI * 2); ctx.fill();
-  ctx.fillRect(104, 396, 28, 10);
-  // ondes radar
-  ctx.lineWidth = 8; ctx.lineCap = 'round';
-  for (const r of [26, 46, 66]) { ctx.beginPath(); ctx.arc(232, 380, r, -0.75, 0.75); ctx.stroke(); }
-  ctx.fillRect(220, 364, 18, 32);
-  weather(ctx, W, H, 0.5);
-  return finish(THREE, cv, key);
+  const W = 288, H = 560, cv = makeCanvas(W, H), ctx = cv.getContext('2d'), k = '#17191b';
+  ctx.drawImage(speedLimitTexture(THREE, kmh).tex.image, W / 2 - 96, 0, 192, 192);
+  ctx.fillStyle = '#4b5055'; rrect(ctx, 0, 200, W, 360, 10); ctx.fill();
+  ctx.fillStyle = '#f4f5f2'; rrect(ctx, 14, 240, W - 28, 270, 6); ctx.fill();
+  textSys(ctx, 'POUR VOTRE SÉCURITÉ', W / 2, 221, 21, '#f4f5f2', 'center', 700); textSys(ctx, 'CONTRÔLES AUTOMATIQUES', W / 2, 535, 18, '#f4f5f2', 'center', 700);
+  ctx.strokeStyle = k; ctx.lineWidth = 11; ctx.lineCap = 'round';
+  for (const r of [26, 54, 82]) { ctx.beginPath(); ctx.arc(34, 375, r, -0.72, 0.72); ctx.stroke(); }
+  // voiture de face
+  ctx.fillStyle = k; ctx.beginPath(); ctx.moveTo(158, 372); ctx.lineTo(174, 334); ctx.lineTo(236, 334); ctx.lineTo(252, 372); ctx.lineTo(262, 384); ctx.lineTo(262, 424); ctx.lineTo(148, 424); ctx.lineTo(148, 384); ctx.closePath(); ctx.fill(); ctx.fillRect(154, 420, 20, 22); ctx.fillRect(236, 420, 20, 22);
+  ctx.fillStyle = '#f4f5f2'; ctx.beginPath(); ctx.moveTo(173, 368); ctx.lineTo(183, 344); ctx.lineTo(227, 344); ctx.lineTo(237, 368); ctx.closePath(); ctx.fill(); for (const x of [166, 244]) { ctx.beginPath(); ctx.arc(x, 396, 8, 0, 7); ctx.fill(); }
+  // moto
+  ctx.strokeStyle = k; ctx.lineWidth = 7; for (const x of [176, 236]) { ctx.beginPath(); ctx.arc(x, 308, 14, 0, 7); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(176, 308); ctx.lineTo(196, 288); ctx.lineTo(222, 288); ctx.lineTo(236, 308); ctx.moveTo(204, 286); ctx.lineTo(212, 266); ctx.stroke(); ctx.fillStyle = k; ctx.beginPath(); ctx.arc(216, 256, 9, 0, 7); ctx.fill();
+  const out = finish(THREE, cv, key, { shaped: true }); out.tex.shaped = true; return out;
 }
-
+// v52 : face avant de la cabine radar du terre-plein : deux colonnes de bandes obliques jaunes et noires, vitres sombres
+export function radarFaceTexture(THREE) {
+  const key = 'radface'; if (texCache.has(key)) return texCache.get(key);
+  const W = 128, H = 400, cv = makeCanvas(W, H), c = cv.getContext('2d');
+  c.fillStyle = '#a9adae'; c.fillRect(0, 0, W, H); c.fillStyle = '#8d9293'; c.fillRect(0, 236, W, 5);
+  for (const [x, d] of [[8, 1], [86, -1]]) { c.save(); c.beginPath(); c.rect(x, 14, 34, 214); c.clip(); c.fillStyle = '#17181a'; c.fillRect(x, 14, 34, 214); c.strokeStyle = '#f2a516'; c.lineWidth = 15; for (let y = -10; y < 270; y += 34) { c.beginPath(); c.moveTo(x - 6, y - 17 * d); c.lineTo(x + 40, y + 17 * d); c.stroke(); } c.restore(); }
+  c.fillStyle = '#131517'; for (const [y, h] of [[24, 58], [92, 62], [164, 48]]) { rrect(c, 46, y, 36, h, 4); c.fill(); } c.fillStyle = '#3a4650'; c.fillRect(51, 100, 26, 20);
+  c.fillStyle = '#d4d7d6'; c.fillRect(20, 262, 34, 22); weather(c, W, H, 1); return finish(THREE, cv, key);
+}
+// v52 : station-service + parking (pictogrammes bleus sur les poteaux des portiques)
+export function svcTexture(THREE, dist = '') {
+  const key = 'svc:' + dist; if (texCache.has(key)) return texCache.get(key);
+  const S = 160, H = S * 2 + 8 + (dist ? 72 : 0), cv = makeCanvas(S, H), c = cv.getContext('2d');
+  for (const y of [0, S + 4]) { c.fillStyle = '#1c4aa6'; rrect(c, 0, y, S, S, 8); c.fill(); c.strokeStyle = '#f4f5f2'; c.lineWidth = 4; rrect(c, 5, y + 5, S - 10, S - 10, 6); c.stroke(); }
+  c.fillStyle = '#f4f5f2'; rrect(c, 26, 26, S - 52, S - 52, 4); c.fill(); pumpPicto(c, 38, 34, 88, '#111');
+  drawSignText(c, 'P', S / 2 + 2, S + 4 + S / 2, 92, '#f4f5f2', 'center', L1);
+  if (dist) { const y = S * 2 + 10; c.fillStyle = '#f4f5f2'; rrect(c, 0, y, S, 60, 6); c.fill(); c.strokeStyle = '#1b1b1b'; c.lineWidth = 3; rrect(c, 3, y + 3, S - 6, 54, 5); c.stroke(); if (dist === '→') wingArrow(c, S / 2, y + 30, 50, -Math.PI / 4, '#1b1b1b'); else drawSignText(c, dist, S / 2, y + 30, 26, '#1b1b1b', 'center', L2, S - 20, { raw: true, italic: true }); }
+  weather(c, S, H, .4); return finish(THREE, cv, key);
+}
 // --- Voie réservée covoiturage (losange) -------------------------------
-export function hovTexture(THREE, active = true) {
-  const key = `hov:${active}`;
+// v52 : écran portrait sur mât de terre-plein (losange blanc, flèche vers la voie de gauche, porte et temps en ambre)
+export function hovTexture(THREE, dest = '', mn = 0, limit = false) {
+  const key = `hov:${dest}${mn}${limit}`;
   if (texCache.has(key)) return texCache.get(key);
-  const W = 384, H = 448, cv = makeCanvas(W, H), ctx = cv.getContext('2d');
-  ctx.fillStyle = '#0c0d0e'; rrect(ctx, 0, 0, W, H, 18); ctx.fill();
-  ctx.strokeStyle = '#3c4044'; ctx.lineWidth = 8; rrect(ctx, 6, 6, W - 12, H - 12, 14); ctx.stroke();
-  // losange lumineux (points LED blancs)
-  const cx = W / 2, cy = 175, rx = 110, ry = 140;
-  ctx.fillStyle = active ? '#f2f6ff' : '#2a2c2f';
-  for (let t = 0; t < 1; t += 1 / 64) {
-    const a = t * Math.PI * 2;
-    const x = cx + rx * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 1, y = cy + ry * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 1;
-    const k = Math.abs(Math.cos(a)) + Math.abs(Math.sin(a));
-    ctx.beginPath(); ctx.arc(cx + (x - cx) / k, cy + (y - cy) / k, 7, 0, Math.PI * 2); ctx.fill();
+  const W = 256, H = 400, cv = makeCanvas(W, H), ctx = cv.getContext('2d');
+  ctx.fillStyle = '#2b2e31'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#0b0c0e'; ctx.fillRect(8, 8, W - 16, H - 16);
+  ctx.lineJoin = 'miter';
+  const path = (p, w, col) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); p.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.stroke(); };
+  if (limit) { ctx.strokeStyle = '#ff3524'; ctx.lineWidth = 20; ctx.beginPath(); ctx.arc(W / 2, 150, 92, 0, 7); ctx.stroke(); drawSignText(ctx, '50', W / 2, 150, 80, '#f4f8ff', 'center', L2); }
+  else {
+    path([[24, 22], [232, 22], [232, 218], [24, 218]], 7, '#f2f6ff'); path([[128, 40], [172, 120], [128, 200], [84, 120]], 11, '#f2f6ff');
+    ctx.strokeStyle = '#f2f6ff'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(152, 238); ctx.lineTo(106, 284); ctx.moveTo(104, 250); ctx.lineTo(104, 286); ctx.lineTo(142, 286); ctx.stroke();
   }
-  text(ctx, 'COVOITURAGE', W / 2, 360, 42, active ? '#f2f6ff' : '#3a3d40', 'center', 600);
-  text(ctx, '2+', W / 2, 408, 40, active ? '#f2f6ff' : '#3a3d40', 'center', 600);
-  return finish(THREE, cv, key);
+  const row = (s, y) => { const px = Math.min(3.9, (W - 24) / (s.length * 6)); let x = W / 2 - s.length * 3 * px + px / 2; for (const ch of s) { const R = rowsOf(ch); if (R) R.forEach((v, r) => { for (let k = 0; k < 5; k++) if ((v >> (4 - k)) & 1) { ctx.fillStyle = '#ff7a1c'; ctx.beginPath(); ctx.arc(x + k * px, y + r * px, px * 0.52, 0, 7); ctx.fill(); } }); x += 6 * px; } };
+  if (dest) { row('P.' + dest, 314); row(mn + 'MN', 352); }
+  const out = finish(THREE, cv, key); out.tex.led = true; return out;
 }
-
-// --- Signal d'affectation de voie (tunnels) : flèche verte / croix rouge ----
-export function laneSignalTexture(THREE, open = true) {
-  const key = `lanesig:${open}`;
-  if (texCache.has(key)) return texCache.get(key);
-  const S = 128, cv = makeCanvas(S, S), ctx = cv.getContext('2d');
-  ctx.fillStyle = '#0b0c0d'; ctx.fillRect(0, 0, S, S);
-  ctx.fillStyle = open ? '#39ff7a' : '#ff2b2b';
-  const dots = [];
-  if (open) { // flèche vers le bas
-    for (let y = 18; y < 82; y += 10) dots.push([64, y]);
-    for (let i = 1; i < 5; i++) { dots.push([64 - i * 10, 82 - i * 10]); dots.push([64 + i * 10, 82 - i * 10]); }
-    dots.push([64, 92]);
-  } else {
-    for (let i = -4; i <= 4; i++) { dots.push([64 + i * 10, 64 + i * 10]); dots.push([64 + i * 10, 64 - i * 10]); }
-  }
-  for (const [x, y] of dots) { ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill(); }
+// v52 : grand panneau d'information de la voie réservée (terre-plein)
+export function hovInfoTexture(THREE) {
+  const key = 'hovinfo'; if (texCache.has(key)) return texCache.get(key);
+  const W = 256, H = 440, cv = makeCanvas(W, H), c = cv.getContext('2d'), k = '#17191b';
+  c.fillStyle = '#e58a2a'; c.fillRect(0, 0, W, H); c.fillStyle = '#4b5055'; c.fillRect(7, 7, W - 14, 96); c.fillStyle = '#f4f5f2'; c.fillRect(7, 108, W - 14, H - 115);
+  textSys(c, 'VOIE DE GAUCHE', W / 2, 38, 27, '#f4f5f2', 'center', 700); textSys(c, 'RÉSERVÉE', W / 2, 74, 27, '#f4f5f2', 'center', 700);
+  c.fillStyle = k; c.beginPath(); c.moveTo(26, 176); c.lineTo(38, 144); c.lineTo(90, 144); c.lineTo(102, 176); c.lineTo(108, 186); c.lineTo(108, 216); c.lineTo(20, 216); c.lineTo(20, 186); c.closePath(); c.fill(); c.fillRect(24, 214, 16, 16); c.fillRect(88, 214, 16, 16); c.fillStyle = '#f4f5f2'; c.fillRect(42, 152, 44, 20);
+  textSys(c, '2 et +', 64, 256, 30, k, 'center', 700); textSys(c, 'TAXIS', 64, 312, 32, k, 'center', 700); textSys(c, 'BUS', 64, 354, 32, k, 'center', 700);
+  c.fillStyle = k; c.fillRect(134, 126, 104, 130); c.fillRect(134, 270, 104, 100); c.strokeStyle = '#f4f5f2'; c.lineWidth = 9; c.beginPath(); c.moveTo(186, 140); c.lineTo(212, 191); c.lineTo(186, 242); c.lineTo(160, 191); c.closePath(); c.stroke();
+  c.beginPath(); c.moveTo(214, 292); c.lineTo(162, 344); c.moveTo(160, 306); c.lineTo(160, 346); c.lineTo(202, 346); c.stroke(); textSys(c, 'ACCÈS CMI', W / 2, 404, 30, k, 'center', 700);
   return finish(THREE, cv, key);
 }
 
@@ -507,55 +534,57 @@ export function goreTexture(THREE) {
 // ============================================================
 // PMV — panneau à messages variables (LED ambre, matrice de points)
 // ============================================================
+// ============================================================
+// v52 : écrans à messages variables — matrice 5×7 ambre, 18 caractères par ligne, 2 lignes,
+// caisson sombre (graphie relevée : « P.BERCY:    6MN », « A4->A86 :   6MN », « BOUCHON A 400M »)
+// ============================================================
+const F57 = {
+  A: '0E11111F111111', B: '1E11111E11111E', C: '0E11101010110E', D: '1E11111111111E', E: '1F10101E10101F', F: '1F10101E101010', G: '0E11101713110F',
+  H: '1111111F111111', I: '0E04040404040E', J: '0702020202120C', K: '11121418141211', L: '1010101010101F', M: '111B1515111111', N: '11191513111111', O: '0E11111111110E',
+  P: '1E11111E101010', Q: '0E11111115120D', R: '1E11111E141211', S: '0F10100E01011E', T: '1F040404040404', U: '1111111111110E', V: '11111111110A04', W: '11111115151B11',
+  X: '11110A040A1111', Y: '11110A04040404', Z: '1F01020408101F', 0: '0E11131519110E', 1: '040C040404040E', 2: '0E11010204081F', 3: '1F02040201110E', 4: '02060A121F0202',
+  5: '1F101E0101110E', 6: '0608101E11110E', 7: '1F010204080808', 8: '0E11110E11110E', 9: '0E11110F01020C', '.': '00000000000C0C', ':': '000C0C000C0C00', '-': '0000001F000000',
+  '>': '08040201020408', '/': '00010204081000', "'": '0C040800000000', '+': '0004041F040400',
+};
+const rowsOf = (ch) => { const h = F57[ch]; return h ? [0, 1, 2, 3, 4, 5, 6].map((i) => parseInt(h.substr(i * 2, 2), 16)) : null; };
 export class VMSPanel {
-  constructor(THREE, cols = 18, rows = 3) {
-    this.cols = cols; this.rows = rows;
-    this.cv = makeCanvas(768, 256);
+  // opts.slim : bandeau sous couverture ; opts.big : écran à pictogramme (éteint hors incident) ; opts.duo : temps en rouge
+  constructor(THREE, opts = {}) {
+    this.o = opts; this.cols = 18;
+    const px = (this.px = opts.big ? 6 : 8), txt = 18 * 6 * px;
+    this.pic = opts.big ? 200 : 0;
+    this.cv = makeCanvas(txt + 40 + this.pic, opts.slim ? 168 : opts.big ? 232 : 280);
     this.ctx = this.cv.getContext('2d');
     this.tex = new THREE.CanvasTexture(this.cv);
-    this.tex.colorSpace = THREE.SRGBColorSpace;
-    this.tex.anisotropy = 8;
-    // masque texte → points
-    this.mask = makeCanvas(this.cv.width / 4, this.cv.height / 4);
-    this.mctx = this.mask.getContext('2d', { willReadFrequently: true });
-    this.last = '';
-    this.setText(['PERIPHERIQUE', 'FLUIDE', '']);
+    this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8; this.tex.led = true;
+    this.last = null;
+    this.setText([]);
   }
-  setText(lines) {
-    const key = lines.join('|');
+  setText(lines, sym = false) {
+    const key = lines.join('|') + sym;
     if (key === this.last) return;
     this.last = key;
-    const { ctx, cv, mctx, mask } = this;
-    // rendu basse résolution du texte (1 pixel = 1 LED)
-    mctx.fillStyle = '#000'; mctx.fillRect(0, 0, mask.width, mask.height);
-    mctx.fillStyle = '#fff';
-    mctx.textBaseline = 'middle';
-    const lh = mask.height / 3;
-    lines.slice(0, 3).forEach((ln, i) => {
-      if (!ln) return;
-      const parts = ln.split('\t'); // gauche \t droite (ex. destination \t temps)
-      let fs = Math.round(lh * 0.82);
-      mctx.font = `600 ${fs}px ${FONT}`;
-      const wmax = mask.width - 10;
-      const tw = mctx.measureText(parts.join('   ')).width;
-      if (tw > wmax) { fs = Math.max(10, Math.floor(fs * wmax / tw)); mctx.font = `600 ${fs}px ${FONT}`; }
-      if (parts.length > 1) {
-        mctx.textAlign = 'left'; mctx.fillText(parts[0], 6, lh * (i + 0.55));
-        mctx.textAlign = 'right'; mctx.fillText(parts[1], mask.width - 6, lh * (i + 0.55));
-      } else {
-        mctx.textAlign = 'center'; mctx.fillText(ln, mask.width / 2, lh * (i + 0.55));
-      }
-    });
-    const data = mctx.getImageData(0, 0, mask.width, mask.height).data;
-    ctx.fillStyle = '#0a0b0c'; ctx.fillRect(0, 0, cv.width, cv.height);
-    for (let y = 0; y < mask.height; y++) {
-      for (let x = 0; x < mask.width; x++) {
-        const v = data[(y * mask.width + x) * 4];
-        ctx.fillStyle = v > 110 ? '#ffb21e' : '#1b1a17';
-        ctx.beginPath(); ctx.arc(x * 4 + 2, y * 4 + 2, v > 110 ? 1.7 : 1.1, 0, Math.PI * 2); ctx.fill();
+    const { ctx, cv, px, pic } = this, W = cv.width, H = cv.height;
+    ctx.fillStyle = '#25282b'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#08090a'; ctx.fillRect(8, 8, W - 16, H - 16);
+    if (pic) { ctx.fillStyle = '#25282b'; ctx.fillRect(pic + 2, 8, 5, H - 16); }
+    const lh = px * 7, gap = px * 3.2, y0 = (H - lh * 2 - gap) / 2, x0 = pic + 20 + px / 2;
+    const dot = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill(); };
+    for (let l = 0; l < 2; l++) for (let c = 0; c < 18; c++) {
+      const s = String(lines[l] || '').toUpperCase(), ch = s[c], R = ch && ch !== ' ' ? rowsOf(ch) : null;
+      const lit = this.o.duo ? (c > 10 ? '#ff4a24' : '#ffd21f') : '#ff9a1f';
+      for (let r = 0; r < 7; r++) for (let k = 0; k < 5; k++) {
+        const on = R && (R[r] >> (4 - k)) & 1, x = x0 + (c * 6 + k) * px, y = y0 + l * (lh + gap) + (r + 0.5) * px;
+        if (on) { dot(x, y, px * 0.62, 'rgba(255,120,20,.28)'); dot(x, y, px * 0.44, lit); } else dot(x, y, px * 0.24, '#191a1a');
       }
     }
-    ctx.strokeStyle = '#2b2e31'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, cv.width - 10, cv.height - 10);
+    if (pic) { // carré à pictogramme : triangle de danger allumé pendant un incident
+      const n = 26, q = (pic - 24) / n;
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const u = i - 12.5, a = Math.abs(u) * 1.75 + 3, on = sym && ((j >= a && j <= a + 4.4 && j < 24) || (j > 20.6 && j < 24 && j >= a) || (Math.abs(u) < 1.1 && ((j > 9.5 && j < 16) || (j > 17 && j < 19.2))));
+        dot(16 + (i + 0.5) * q, (H - pic + 24) / 2 + (j + 0.5) * q, q * (on ? 0.42 : 0.2), on ? (Math.abs(u) < 1.1 && j < 19.5 && j > 9 ? '#f4f6f4' : '#ff3a24') : '#191a1a');
+      }
+    }
     this.tex.needsUpdate = true;
   }
 }

@@ -62,6 +62,8 @@ const G = {
   '–': [0.5, [P([0, 0.45], [0.5, 0.45])]],
   '.': [0, [{ dot: [0, 0.06] }]],
   ',': [0.04, [P([0.04, 0.1], [0, -0.14])]],
+  '(': [0.2, [arc(0.42, 0.5, 0.42, 0.66, 128, 232)]],
+  ')': [0.2, [arc(-0.22, 0.5, 0.42, 0.66, 52, -52)]],
   '/': [0.42, [P([0, -0.05], [0.42, 1.05])]],
   '+': [0.56, [P([0, 0.5], [0.56, 0.5]), P([0.28, 0.22], [0.28, 0.78])]],
   ':': [0, [{ dot: [0, 0.06] }, { dot: [0, 0.62] }]],
@@ -69,6 +71,8 @@ const G = {
   ' ': [0.32, []],
   // « m » minuscule des distances (500 m) — x-height 0,72
   // minuscules (hauteur d'x 0,72) : « vers », unité « m »
+  a: [0.56, [arc(0.28, 0.36, 0.28, 0.36, 0, 360, 36), P([0.56, 0], [0.56, 0.72])]],
+  b: [0.56, [P([0, 1], [0, 0]), arc(0.28, 0.36, 0.28, 0.36, 0, 360, 36)]],
   v: [0.62, [P([0, 0.72], [0.31, 0], [0.62, 0.72])]],
   e: [0.66, [P([0.02, 0.38], [0.64, 0.38], arc(0.33, 0.36, 0.32, 0.36, 2, 318))]],
   r: [0.44, [P([0, 0], [0, 0.72]), P([0, 0.4], arc(0.3, 0.42, 0.3, 0.3, 180, 70))]],
@@ -90,12 +94,13 @@ const ACCENTED = {
 
 function norm(str) {
   // tout en capitales, sauf l'unité « m » des distances (« 500 m »)
+  if (/^[AND] ?\d+[ab]$/.test(str)) return str;   // « A 6a », « A 6b »
   return str.toUpperCase().replace(/[’]/g, "'").replace(/Œ/g, 'OE').replace(/(\d) M$/, '$1 m');
 }
 
 // styles réglementaires
-export const L1 = { sw: 0.17, track: 0.15 };   // gras, noir sur blanc
-export const L2 = { sw: 0.135, track: 0.21 }; // plus fin, blanc sur couleur
+export const L1 = { sw: 0.18, track: 0.225, wx: 0.8 };   // gras, noir sur blanc
+export const L2 = { sw: 0.14, track: 0.27, wx: 0.8 }; // plus fin, blanc sur couleur
 
 function glyphOf(ch) {
   if (G[ch]) return { g: G[ch] };
@@ -111,7 +116,7 @@ export function signTextWidth(str, cap, style = L1, opts = {}) {
   let w = 0;
   for (let i = 0; i < s.length; i++) {
     const { g } = glyphOf(s[i]);
-    w += (g[0] + style.sw + (i < s.length - 1 ? style.track : 0)) * cap;
+    w += (g[0] * (style.wx || 1) + style.sw + (i < s.length - 1 ? style.track : 0)) * cap;
   }
   return w;
 }
@@ -133,9 +138,9 @@ export function drawSignText(ctx, str, x, y, cap, color, align = 'left', style =
   ctx.lineCap = 'butt';
   const half = sw / 2;
   for (let i = 0; i < s.length; i++) {
-    const { g, acc, ced } = glyphOf(s[i]);
+    const { g, acc, ced } = glyphOf(s[i]), wx = style.wx || 1;
     const ox = cx + half * scaleX;
-    const Xb = (gx) => ox + gx * cap * scaleX, Y = (gy) => base - half - gy * (cap - sw);
+    const Xb = (gx) => ox + gx * wx * cap * scaleX, Y = (gy) => base - half - gy * (cap - sw);
     let curGy = 0;
     const X = (gx) => Xb(gx) + ital * curGy * cap;
     const paths = g[1].slice();
@@ -164,7 +169,7 @@ export function drawSignText(ctx, str, x, y, cap, color, align = 'left', style =
       if (Math.hypot(a[0] - z[0], a[1] - z[1]) < 1e-3) ctx.closePath();
       ctx.stroke();
     }
-    cx += (g[0] + style.sw + style.track) * cap * scaleX;
+    cx += (g[0] * wx + style.sw + style.track) * cap * scaleX;
   }
   ctx.restore();
   return w;
@@ -182,7 +187,7 @@ export function richWidth(segs, cap, style = L1) {
   segs.forEach((g, i) => {
     w += signTextWidth(g.t, cap * K[g.k || 'big'], style, { raw: g.raw });
     const next = segs[i + 1];
-    if (next) w += next.k === 'sup' ? cap * 0.04 : g.join ? cap * 0.14 : cap * 0.42;
+    if (next) w += next.k === 'sup' ? cap * 0.07 : g.join ? cap * 0.17 : cap * 0.46;
   });
   return w;
 }
@@ -197,7 +202,7 @@ export function drawRich(ctx, segs, x, y, cap, color, align = 'left', style = L1
     const yy = g.k === 'sup' ? y - c / 2 + sz / 2 : y + c / 2 - sz / 2;
     cx += drawSignText(ctx, g.t, cx, yy, sz, color, 'left', style, 0, { raw: g.raw, italic: g.italic });
     const next = segs[i + 1];
-    if (next) cx += next.k === 'sup' ? c * 0.04 : g.join ? c * 0.14 : c * 0.42;
+    if (next) cx += next.k === 'sup' ? c * 0.07 : g.join ? c * 0.17 : c * 0.46;
   });
   return w;
 }
@@ -215,14 +220,15 @@ export function porteSegments(name) {
   }
   return segs.concat(wordSegments(m[2]));
 }
-function wordSegments(str) {
+export function wordSegments(str) {
   const segs = [];
-  for (const part of str.split(/\s+/)) {
+  for (const part of str.replace(/-(Sainte?-)/gi, ' $1').split(/\s+/)) {
     const sm = part.match(/^Saint-(.*)$/i) || part.match(/^Sainte-(.*)$/i);
     if (sm) {
       const fem = /^Sainte/i.test(part);
       segs.push({ t: 'S', k: 'big' }, { t: fem ? 'TE' : 'T', k: 'sup' }, { t: sm[1].toUpperCase(), k: 'big' });
-    } else if (/^(de|la|le|les|du|des|sur|en)$/i.test(part)) segs.push({ t: part.toUpperCase(), k: 'small' });
+    } else if (/^[dl]['’]./i.test(part)) segs.push({ t: part.slice(0, 2).toUpperCase().replace('’', "'"), k: 'small', join: true }, { t: part.slice(2).toUpperCase(), k: 'big' });
+    else if (/^(de|la|le|les|du|des|sur|en)$/i.test(part)) segs.push({ t: part.toUpperCase(), k: 'small' });
     else segs.push({ t: part.toUpperCase(), k: 'big' });
   }
   return segs;

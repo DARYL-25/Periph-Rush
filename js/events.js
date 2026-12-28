@@ -227,7 +227,6 @@ export class Events {
     }
     for (const dz of [200, 380]) this.roadSign(e, s0 - dz, right, dz === 200 ? 'TRAVAUX' : `TRAVAUX ${dz} m`);
     this.finalize(e, cones, statics);
-    this.world.setVMSAhead(wrap(s0 - 500, L), ['TRAVAUX', right ? 'VOIE DE DROITE NEUTRALISEE' : 'VOIE DE GAUCHE NEUTRALISEE']);
   }
 
   // ---------- v22 : véhicule arrêté sur la bande dérasée / BAU de droite --------
@@ -392,7 +391,6 @@ export class Events {
     }
     for (const dz of [150, 320]) this.roadSign(e, s0 - dz, true, 'ACCIDENT');
     this.finalize(e, cones, statics);
-    this.world.setVMSAhead(wrap(s0 - 500, L), ['ACCIDENT', laneA >= 2 ? 'VOIE DE DROITE NEUTRALISEE' : 'VOIE DE GAUCHE NEUTRALISEE']);
     return e;
   }
 

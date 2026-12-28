@@ -179,7 +179,6 @@ export const SPOTS = [
   { off: 7800, kind: 'fuel', side: 1 },
   /* v35 : ponts relevés dans releve28.js */ { off: 13380, kind: 'flyover', h: 13.5, skew: -0.25 },
 
-  { off: 14380, kind: 'radarMed' },
   { off: 23570, kind: 'billboard', side: 1, ad: 4 },
 ];
 

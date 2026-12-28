@@ -131,7 +131,6 @@ export class Game {
     this.applyNight();
     this.world.prebuild(this.player.s);
     this.ui.showHUD();
-    this.world.setVMSAhead(this.player.s, [['PERIPH FLUIDE', 'BONNE ROUTE'], ['TRAFIC CHARGE', 'RALENTISSEMENTS'], ['PERIPH SATURE', 'BOUCHONS · PRUDENCE'], ['TRAFIC DENSE', 'ATTENTION RALENTISSEMENTS']][this.traffic.level]);
     this.world.updateVMS(this.player.s, true);
     this.applyCamera();
   }

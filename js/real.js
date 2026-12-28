@@ -486,7 +486,7 @@ vec3 nonPerturbedNormal = normal;`);
         continue;
       }
       if (o.k === 'devi') { // panneau de déviation « E » fixé aux mâts des portiques
-        if (!inn(o)) continue; const r = w.rowAt(o.s), la = o.m ? .1 : w.ramps.outerEdge(o.s, r.h) + 1.15; if (o.v === 'if') { boxAt(B.metal, r, la + .5, r.h, .12, 3.6, .12, rgb(0x8f9a90)); w.addSign(ctx, o.s - .2, la + .5, r.h + 3.3, interFilesTexture(this.T), 1.5, 2); } else w.addSign(ctx, o.s - .45, la, r.h + 3.1, deviationTexture(this.T), .95, 1.9); continue;
+        if (!inn(o)) continue; const r = w.rowAt(o.s), la = o.m ? .1 : Math.min(w.ramps.outerEdge(o.s, r.h) + 1.15, w.riveFor(o.s).gore ? w.riveFor(o.s).post - .5 : 99); if (o.v === 'if') { boxAt(B.metal, r, la + .5, r.h, .12, 3.6, .12, rgb(0x8f9a90)); w.addSign(ctx, o.s - .2, la + .5, r.h + 3.3, interFilesTexture(this.T), 1.5, 2); } else w.addSign(ctx, o.s - .45, la, r.h + 3.1, deviationTexture(this.T), .95, 1.9); continue;
       }
       if (o.k === 'lapi') { // portique de contrôle : poutre treillis claire, caissons et caméras au-dessus de chaque file
         if (!inn(o)) continue; const r = w.rowAt(o.s), sd = o.sd, E = sd > 0 ? w.ramps.outerEdge(o.s, r.h) : t.mainEdgeAt(o.s), a = -.2, b = E + 1.5, W = b - a, c = rgb(0xcfd3d4), m = (a + b) / 2, y = r.h + 5.6;
@@ -617,12 +617,13 @@ vec3 nonPerturbedNormal = normal;`);
     for (const i of list) {
       const x = REAL_TREES[i + 1] / 10, z = REAL_TREES[i + 2] / 10; let k = REAL_TREES[i + 3]; const h = REAL_TREES[i + 4] / 10, y = this.groundAt(REAL_TREES[i], x, z, ctx.rows[clamp(Math.round((REAL_TREES[i] - ctx.s0) / 5), 0, ctx.rows.length - 1)]);
       const c = LT[k] || LT[0], j = .84 + rd() * .32, warm = 1 + (rd() - .5) * .22, ro = rd() * 6.28, wd = .88 + rd() * .3, au = k !== 2 && k < 6 && rd() < .06 ? 1.3 : 1; if (k === 6) k = 0;
-      const rw = ctx.rows[clamp(Math.round((REAL_TREES[i] - ctx.s0) / 5), 0, ctx.rows.length - 1)], la = (x - rw.x) * rw.rx + (z - rw.z) * rw.rz, loin = (la > 0 ? la - rw.R : -la - rw.Lft) > 20;   // au-delà de 20 m du bord, jamais le modèle le plus fin
+      const rw = ctx.rows[clamp(Math.round((REAL_TREES[i] - ctx.s0) / 5), 0, ctx.rows.length - 1)], la = (x - rw.x) * rw.rx + (z - rw.z) * rw.rz, loin = (la > 0 ? la - rw.R : -la - rw.Lft) > 20; if (h > 2.4 && la > -5 && la < 42 && this.w.masksSign(REAL_TREES[i], la, h * .3 + .6)) continue;   // au-delà de 20 m du bord, jamais le modèle le plus fin
       (loin ? by2 : by)[k].push([x, y - .12, z, ro, h * wd, h, [c[0] * j * warm * au, c[1] * j * (au > 1 ? .92 : 1), c[2] * j / warm / au], rd() * .07]);
     }
-    for (const [x, y, z, h, g] of ctx.weeds || []) (g ? by[3] : by[6]).push([x, y, z, rd() * 6.28, h * (g ? 1.2 : 1.5), h, [1.05 * (.8 + rd() * .5), 1.0, .85], 0]);
+    for (const [x, y, z, h, g] of ctx.weeds || []) { const rw = ctx.rows.reduce((a, r) => ((r.x - x) ** 2 + (r.z - z) ** 2 < (a.x - x) ** 2 + (a.z - z) ** 2 ? r : a)); if (this.w.nearSign(rw.s, (x - rw.x) * rw.rx + (z - rw.z) * rw.rz)) continue; (g ? by[3] : by[6]).push([x, y, z, rd() * 6.28, h * (g ? 1.2 : 1.5), h, [1.05 * (.8 + rd() * .5), 1.0, .85], 0]); }
     const sets = { near: [], mid: [], far: [] };
     for (const [B, LODS] of [[by, ['near', 'mid', 'far']], [by2, ['mid', 'far']]]) B.forEach((L, k) => { if (!L.length) return; let first = null; for (const lod of LODS) { const me = new T.InstancedMesh(geo[k][lod], this.leafMat, L.length); if (!first) { L.forEach((e, i) => { q.setFromEuler(eu.set(e[7], e[3], e[7] * .6)); m.compose(v.set(e[0], e[1], e[2]), q, s3.set(e[4], e[5], e[4])); me.setMatrixAt(i, m); me.setColorAt(i, col.setRGB(e[6][0], e[6][1], e[6][2])); }); first = me; } else { me.instanceMatrix = first.instanceMatrix; me.instanceColor = first.instanceColor; } me.castShadow = lod === 'near' && k < 6; me.receiveShadow = false; me.computeBoundingSphere(); ctx.group.add(me); if (B === by) sets[lod].push(me); else if (lod === 'mid') sets.near.push(me); else { sets.mid.push(me); sets.far.push(me); } } });
+    if (ctx.vine?.length) ctx.vine = ctx.vine.filter((e) => { const rw = ctx.rows.reduce((a, r) => ((r.x - e[0]) ** 2 + (r.z - e[2]) ** 2 < (a.x - e[0]) ** 2 + (a.z - e[2]) ** 2 ? r : a)); return !this.w.nearSign(rw.s, (e[0] - rw.x) * rw.rx + (e[2] - rw.z) * rw.rz); });
     if (ctx.vine?.length) { const me = new T.InstancedMesh(this.vineGeo, this.leafMat, ctx.vine.length); ctx.vine.forEach((e, i) => { q.setFromEuler(eu.set(0, e[3], 0)); m.compose(v.set(e[0], e[1], e[2]), q, s3.set(e[4], e[5], 1)); me.setMatrixAt(i, m); const j = .8 + rd() * .35; me.setColorAt(i, col.setRGB(j * 1.05, j, j * .85)); }); me.computeBoundingSphere(); ctx.group.add(me); }
     ctx.group.userData.lod = sets; ctx.group.userData.idx = ctx.idx; this.applyLod(ctx.group);
   }

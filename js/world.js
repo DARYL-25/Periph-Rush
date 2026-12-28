@@ -15,13 +15,13 @@ import { CFG } from './config.js';
 import { rng, wrap, clamp, lerp, smoothstep } from './utils.js';
 import { Batch, TileView, rgb, shade, P, band, boxAt, boxWorld, cylinder } from './geo.js';
 import { Survey } from './survey.js';
-import { inSector, FEATURES as F28 } from './releve28.js';
+import { inSector } from './releve28.js';
+import { FEATURES as F28, RADARS } from './signal52.js';
 import { makeAtlas, makeAtlasLike, atlasify } from './atlas.js';
 import * as TX from './textures.js';
 import {
-  directionPanel, gantryPanel, signBackTexture, speedLimitTexture, radarTexture, hovTexture, laneSignalTexture,
-  sosTexture, prPlateTexture, goreTexture, VMSPanel, bpStack, exitLines,
-  noStoppingTexture, fuelSignTexture, fuelPanelTexture, touristTexture, nicheSignTexture, dangerTexture, sosDistTexture, textPanelTexture, tunnelSignTexture,
+  directionPanel, gantryPanel, signBackTexture, speedLimitTexture, radarTexture, hovTexture, sosTexture, svcTexture, radarFaceTexture, hovInfoTexture, prPlateTexture, goreTexture, VMSPanel, bpStack, exitLines,
+  noStoppingTexture, touristTexture, nicheSignTexture, dangerTexture, sosDistTexture, textPanelTexture, tunnelSignTexture,
 } from './signs.js';
 import { Scenery, buildLandmarks, geoToLocal } from './scenery.js';
 import { buildDetailedLandmarks } from './landmarks.js';
@@ -73,6 +73,21 @@ function makeTreeGeometry(T) {
 }
 
 // ============================================================
+const RIVE_T = new Set(['presign', 'board', 'danger', 'textPanel', 'tunnelSign', 'sosDist', 'limit', 'noStop', 'tourist', 'radarSign', 'svc', 'sos']);
+// v52 : répartit les panneaux d'un portique sans aucun chevauchement (écrans compris) : on garde la position relevée,
+// on écarte ce qui se touche, et on ne réduit l'ensemble que si la portée du portique ne suffit pas
+function spread(P, x0, x1, gap = 0.22) {
+  if (!P.length) return;
+  P.sort((a, b) => a.lat - b.lat);
+  const need = P.reduce((a, p) => a + p.w, 0) + gap * (P.length - 1), k = Math.min(1, (x1 - x0) / need);
+  if (k < 1) for (const p of P) { p.w *= k; p.h *= k; }
+  gap *= k;
+  let x = x1;
+  for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.lat = Math.min(p.lat, x - p.w / 2); x = p.lat - p.w / 2 - gap; }
+  x = x0;
+  for (const p of P) { p.lat = Math.max(p.lat, x + p.w / 2); x = p.lat + p.w / 2 + gap; }
+}
+
 export class World {
   constructor(THREE, scene, track, realTex = null) {
     this.T = THREE;
@@ -90,8 +105,8 @@ export class World {
     track.survey = this.survey;
     this.scenery = new Scenery(THREE, track, CFG.CHUNK_LEN, this.ramps);
     this.features = this.planFeatures();
-    const hasVms = (f) => f.type === 'pmv' || f.vmsAt != null;
-    this.vms = this.features.filter(hasVms).map((f) => ({ s: f.s, panel: new VMSPanel(THREE), override: 0 }));
+    const hasVms = (f) => f.vmsAt != null;
+    this.vms = this.features.filter(hasVms).map((f) => ({ s: f.s, f, panel: new VMSPanel(THREE, { slim: f.type === 'ceilVms', big: !!f.big, duo: !!f.duo }), override: 0 }));
     this.features.filter(hasVms).forEach((f, i) => { f.vms = this.vms[i]; });
     this.landmarks = buildLandmarks(THREE, scene);
     this.detailed = buildDetailedLandmarks(THREE, scene, track, { parc: false });   // v17 : tour TF1, pavillon Habib-Bourguiba
@@ -182,7 +197,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
   }
   signMat(tex) {
     if (!this.mats.signCache.has(tex)) {
-      this.mats.signCache.set(tex, new this.T.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.32, transparent: false, alphaTest: 0.5, side: this.T.FrontSide }));
+      this.mats.signCache.set(tex, new this.T.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: tex.led ? 1.15 : 0.32, transparent: false, alphaTest: 0.5, side: this.T.FrontSide }));
     }
     return this.mats.signCache.get(tex);
   }
@@ -310,32 +325,9 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
     }
     // voie réservée covoiturage : potences à losange tous les 1 600 m
     for (let s = 960; s < L; s += 1600) if (isFree(s, 10)) F.push({ type: 'hov', s });
-    // radars fixes
-    // radars fixes (cabines grises et tourelles) annoncés ~250 m avant
-    // v16 : emplacements réels du sens intérieur (radars-auto.com) + 2 radars de voie réservée
-    const pS = (name) => t.portes.find((p) => p.name === name)?.s;
-    const RADARS = [['Porte de Champerret'], ["Porte d'Ivry"], ['Porte de Bagnolet'], ['Porte de Sèvres'], ['Porte Dauphine'],
-      ['Porte des Lilas'], ['Porte de la Chapelle'], ['Porte Brancion']];
-    this.radars = [];
-    RADARS.forEach(([name], i) => {
-      const s0 = pS(name);
-      if (s0 == null) return;
-      let s = s0 + 160;
-      for (let k = 0; k < 10 && (!isFree(s, 30) || this.ramps.at(s, 0).length); k++) s += 35;
-      s = wrap(s, L);
-      F.push({ type: 'radar', s, tower: i % 2 === 1 });
-      F.push({ type: 'radarSign', s: clearRive(s - 240, -15) });
-      this.radars.push({ s, kind: 'speed', name });
-    });
-    for (const [a, b] of [['Porte de Clignancourt', 'Porte de Saint-Ouen'], ['Porte de la Muette', 'Porte Dauphine']]) {
-      const sa = pS(a), sb = pS(b);
-      if (sa == null || sb == null) continue;
-      let d = wrap(sb - sa, L); if (d > L / 2) d -= L;
-      let s = wrap(sa + d / 2, L);
-      for (let k = 0; k < 10 && !isFree(s, 20); k++) s += 30;
-      F.push({ type: 'radar', s: wrap(s, L), tower: true });
-      this.radars.push({ s: wrap(s, L), kind: 'hov', name: `${a} → ${b}` });
-    }
+    // v52 : les 8 cabines fixes du sens intérieur, sur le terre-plein, à leur emplacement réel
+    this.radars = RADARS.map(([s, name]) => ({ s, kind: 'speed', name }));
+    for (const r of this.radars) F.push({ type: 'radar', s: r.s });
     // bornes d'appel d'urgence tous les 500 m, plaques PR tous les 200 m
     for (let s = 250; s < L; s += 500) F.push({ type: 'sos', s: clearRive(s, 20) });
     // mâts de caméras de vidéosurveillance (PC Rivoli) environ tous les 850 m
@@ -1150,11 +1142,6 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
           this.addSign(ctx, d, sg * (w - 0.24), p.y + 2.45, nicheSignTexture(this.T), 0.42, 0.79, sg < 0);
         }
       }
-      if (Math.round(d) % 120 < 6) {
-        for (let l = 0; l < t.lanesAt(d); l++) {
-          for (const side of [1, -1]) this.addSign(ctx, d, side * (CFG.INNER_EDGE + LW * (l + 0.5)), p.y + CEIL - 1.0, laneSignalTexture(this.T, true), 0.62, 0.62, side < 0);
-        }
-      }
     }
     // têtes de couverture : façade béton + corniche (pont de la porte), ou pont-rail
     for (const c of t.covers) {
@@ -1600,15 +1587,6 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
           for (const lat of [3.5, 7.0, 10.5]) boxAt(B.metal, this.rowAt(sp.s - 0.5), lat, r.h + 5.3, 0.3, 0.3, 0.6, rgb(0x2c2f33));
           break;
         }
-        case 'radarMed': {
-          const grey = rgb(0x6b7076), dark = rgb(0x16181a);
-          const rr = this.rowAt(sp.s - 0.4);
-          boxAt(B.metal, r, 0, r.h + 0.82, 0.18, 0.9, 0.18, grey);
-          boxAt(B.metal, r, 0, r.h + 1.7, 0.85, 1.3, 0.75, grey);
-          boxAt(B.metal, rr, 0, r.h + 2.05, 0.66, 0.55, 0.06, dark);
-          boxAt(B.metal, r, 0, r.h + 3.0, 0.95, 0.08, 0.85, rgb(0x55595e));
-          break;
-        }
         case 'fuel': {
           // station-service accessible depuis le BP (porte de la Villette)
           const Hr = r.h < -0.35 ? r.h : 0;
@@ -1703,6 +1681,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
     const d = B.v(cx + ax * hw, y + hh, cz + az * hw, 1, 1, col);
     const e = B.v(cx - ax * hw, y + hh, cz - az * hw, 0, 1, col);
     B.quad(a, b, d, e);
+    if (this.signLog) this.signLog.push({ s, lat, w, h, y, rev: reverse, c: [cx, cz], ax: [ax, az], n: [nx, nz], uuid: tex.uuid });   // contrôle automatique (tools/signcheck.py)
   }
   flushSigns(ctx) {
     if (!ctx.signs) return;
@@ -1757,10 +1736,49 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
       };
     }
     // bord intérieur autorisé : jamais au-dessus d'une voie ; au-dessus de l'accotement seulement en hauteur
-    o.inner = (b) => E + (b >= 1.9 ? 0.12 : 0.35);
+    o.inner = (b) => E + (b >= 1.9 ? -0.2 : 0.35);   // v52 : à plus de 1,9 m, le panneau peut dépasser au-dessus du muret (relevé)
     return o;
   }
   // panneau de rive : renvoie {lat, bottom, w, h} ajusté (rehaussé ou réduit si la place manque)
+  // v52 : emplacement d'un panneau de rive destiné au périphérique. Quand une bretelle se détache, le panneau se plante
+  // dans le musoir (entre la chaussée et la bretelle), jamais de l'autre côté de la bretelle ; si la place manque, on
+  // cherche le point le plus proche où il tient.
+  riveFor(s0) {
+    const R = this.ramps, t = this.track, memo = (this._riveMemo ||= new Map());
+    if (memo.has(s0)) return memo.get(s0);
+    const test = (s) => {
+      const h = t.elevationAt(s), L = R.at(s, h).filter((o) => !o.parallel); if (!L.length) return this.rive(s, 1);
+      const o = L[0], sep = R.sepOff(o, s, h, L); if (sep == null || o.g < 1.7) return null;
+      const Em = t.mainEdgeAt(s), dz = o.hr - h, W = R.SEPW || 0.3;
+      if (dz > 1.1) { const face = Em + sep - W - 0.08; return face - Em < 0.95 ? null : { s, r: this.makeRows(s, 5)[0], E: Em, H: h, side: 1, trench: true, post: face - 0.16, postY: h, face: () => face, inner: () => Em - 0.2, gore: true }; }
+      const face = Em + Math.min(o.gap - 0.2, sep + 1.4);
+      return { s, r: this.makeRows(s, 5)[0], E: Em, H: h, side: 1, trench: false, post: Em + sep, postY: Math.min(h, o.hr) + 0.6, face: () => face, inner: () => Em - 0.1, gore: true };
+    };
+    let rv = null;
+    for (let k = 0; k <= 30 && !rv; k++) for (const g of k ? [-4 * k, 4 * k] : [0]) { rv = test(s0 + g); if (rv) break; }
+    if (!rv) { rv = this.rive(s0, 1); rv.far = true; } memo.set(s0, rv); return rv;
+  }
+  // v52 : axes de vue vers les panneaux — aucun arbre ne pousse devant (comme en vrai, où ils sont élagués)
+  signViews() {
+    if (this._views) return this._views;
+    const V = (this._views = []), t = this.track;
+    for (const f of this.features) {
+      if (f.type === 'rg' || f.type === 'bridgeSign') { const nL = t.lanesAt(f.s); V.push([f.s, CFG.INNER_EDGE - 0.5, Math.max(CFG.INNER_EDGE + LW * nL + 1, Math.min(this.ramps.outerEdge(f.s, t.elevationAt(f.s)), CFG.INNER_EDGE + LW * nL + 7))]); }
+      else if (RIVE_T.has(f.type) && !f.median) { const rv = this.riveFor(f.s), w = f.type === 'tourist' || f.type === 'presign' || f.type === 'board' ? 1.6 : 0.6; V.push([rv.s, rv.post - w - 0.4, rv.post + w]); }
+      else if (f.type === 'hov' || f.type === 'hovInfo' || f.type === 'radar' || f.median || f.both) V.push([f.s, -0.6, 0.6]);
+    }
+    return V;
+  }
+  nearSign(s, lat) { return this.signViews().some(([a, l0, l1]) => a - s > -5 && a - s < 15 && lat > l0 - 1 && lat < l1 + 1 && l1 - l0 < 4); }
+  masksSign(s, lat, rad) {
+    for (const [a, l0, l1] of this.signViews()) {
+      let d = a - s; if (d > 17000) d -= this.track.length; if (d < -3.5 || d > 62) continue;
+      const rd = d < 14 && l1 - l0 < 5 ? rad * 1.5 : rad;   // houppier au ras du panneau
+      const k = Math.max(0, d) / 60, x0 = l0 + (5 - l0) * k, x1 = l1 + (8 - l1) * k;
+      if (lat > Math.min(x0, x1) - rd && lat < Math.max(x0, x1) + rd) return true;
+    }
+    return false;
+  }
   rivePanel(rv, w, h, bottom, prefer = null) {
     let b = bottom;
     let k = 1;
@@ -1775,7 +1793,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
       // v21 : jamais dans le mur. À ciel ouvert, le panneau passe en potence au-dessus de
       // l'accotement / de la voie de droite (gabarit 5 m), entièrement devant le mur ;
       // sous couverture (hauteur limitée), il est réduit pour tenir entre la DBA et la paroi.
-      if (!rv.cover) {
+      if (!rv.cover && w > 1.3 && !rv.gore) {
         b = Math.max(b, 5.0);
         const face = rv.face(b);
         return { lat: face - w / 2 - 0.08, bottom: b, w, h, cantilever: true };
@@ -1790,6 +1808,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
   }
   // panneau de rive complet : mât (hors chaussée), console si le panneau est déporté, dos métallique
   riveSign(ctx, s, rv, tex, w, h, bottom, opts = {}) {
+    if (rv.s != null && Math.abs(rv.s - s) > 0.5) s = rv.s + (s - Math.round(s));
     const B = ctx.B, sd = rv.side, rev = sd < 0;
     const pl = this.rivePanel(rv, w, h, bottom, opts.prefer);
     const y0 = rv.H + pl.bottom;
@@ -1807,6 +1826,15 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
       }
     }
     return pl;
+  }
+
+  // v52 : panneau sur mât unique planté dans le terre-plein, jamais au droit d'un candélabre
+  medSign(ctx, s, tex, w, h, bottom, depth = 0.05) {
+    if (this.survey.lampStyle(s) === 'medY') { const ph = wrap(s - 7, 37); if (ph < 4) s += 4 - ph; else if (ph > 33) s -= ph - 33; }
+    const rm = this.rowAt(s), mh = this.medianHalf(rm), y0 = rm.h + (mh > 0.42 ? 0.1 : 0.82), B = ctx.B;
+    this.addSign(ctx, s - depth / 2 - 0.02, 0, rm.h + bottom + h / 2, tex, w, h);
+    if (depth > 0.1) boxAt(B.metal, rm, 0, rm.h + bottom, w, h, depth, rgb(0x2a2d30)); else this.signBack(ctx, s, 0.04, 0, rm.h + bottom, tex, w, h, false);
+    boxAt(B.metal, this.rowAt(s + depth / 2 + 0.08), 0, y0, 0.12, rm.h + bottom + h * 0.6 - y0, 0.12, rgb(0x3c4043));
   }
 
   // dos du panneau : tôle de même silhouette pour les panneaux découpés (ronds…),
@@ -1842,7 +1870,9 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
       const Em = t.mainEdgeAt(f.s);
       const rampW = this.ramps.parallelWidth(f.s, r.h);
       const Eo = this.ramps.outerEdge(f.s, r.h);   // v17 : bord réel (bretelles divergentes comprises)
-      const rv = this.rive(f.s, 1);
+      let rv = RIVE_T.has(f.type) && !f.median ? this.riveFor(f.s) : this.rive(f.s, 1);
+      if ((rv.far || rv.gore) && f.type === 'sos') continue;   // borne qui se retrouverait de l'autre côté d'une bretelle
+      if (f.dx) { const o = rv; rv = { ...o, post: o.post + f.dx, face: (b) => o.face(b) + f.dx, inner: (b) => o.inner(b) + f.dx }; }
       const trench = r.h < -0.35 || t.coverAt(f.s);
       const viad = !!t.onViaduct(f.s) && r.h > 2;
       // position latérale d'un panneau de bord : jamais dans le mur ni derrière le parapet
@@ -1853,27 +1883,38 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
           break;
         }
         case 'rg': {
-          // v28 : portique/potence relevé — piles de plaques placées voie par voie, PMV éventuel
-          const nL = t.lanesAt(f.s);
-          const latOf = (at) => (at === 'R' ? CFG.INNER_EDGE + LW * (nL - 0.5) + rampW / 2 + (rampW > 0 ? LW / 2 : 0) : CFG.INNER_EDGE + LW * at);
+          // v28/v52 : portique ou potence relevé — piles de plaques placées voie par voie, écran éventuel, signaux éteints
+          const nL = t.lanesAt(f.s), xR = CFG.INNER_EDGE + LW * nL + rampW, apart = rampW < 0.5 && Eo - xR > 3.2 && !this.ramps.at(f.s, r.h).some((o) => !o.parallel && Math.abs(o.hr - r.h) > 1.5);   // bretelle déjà détachée : 'R' = au-dessus d'elle
+          const latOf = (at) => (at === 'R' ? apart ? Math.min(Eo - 2.4, xR + 3.4) : CFG.INNER_EDGE + LW * (nL - 0.5) + rampW / 2 + (rampW > 0 ? LW / 2 : 0) : CFG.INNER_EDGE + LW * at);
           const panels = [];
           for (const p of f.panels) {
-            if (p.sig) { panels.push({ tex: laneSignalTexture(T, true).tex || laneSignalTexture(T, true), w: 0.9, h: 0.9, lat: latOf(p.at) }); continue; }
-            const st = bpStack(T, p.lines, p.minW || 0), k = p.k || 0.92;
-            panels.push({ tex: st.tex, w: st.w * k, h: st.h * k, lat: latOf(p.at) });
+            if (p.svc != null) { const st = svcTexture(T, p.svc); panels.push({ tex: st.tex, w: st.w * 0.6, h: st.h * 0.6, lat: latOf(p.at) }); continue; }
+            const st = bpStack(T, p.lines), k = 0.86;
+            panels.push({ tex: st.tex, w: st.w * k, h: st.h * k, lat: latOf(p.at), right: p.at === 'R' });
           }
-          // jamais deux piles qui se chevauchent : resserrer vers la gauche
-          panels.sort((a, b) => a.lat - b.lat);
-          for (let k = panels.length - 2; k >= 0; k--) { const a = panels[k], b = panels[k + 1]; const ov = a.lat + a.w / 2 + 0.25 - (b.lat - b.w / 2); if (ov > 0) a.lat -= ov; }
-          if (f.vms) panels.push({ tex: f.vms.panel.tex, w: 6.4, h: 2.13, lat: CFG.INNER_EDGE + LW * f.vmsAt, vms: true });
-          this.gantry(ctx, f.s, Eo, panels, !!f.vms && !f.panels.length, { style: f.style || 'grey', cant: f.cant, cantR: f.cantR, light: f.light });
+          if (f.vms) { const c = f.vms.panel.cv, w = f.big ? 7.0 : 6.2; panels.push({ tex: f.vms.panel.tex, w, h: w * c.height / c.width, lat: latOf(f.vmsAt), vms: true, big: f.big }); }
+          spread(panels, CFG.INNER_EDGE - 0.5, Math.max(xR + 0.9, Eo + 0.35));
+          (this.gantryLog ||= new Map()).set(f.s, panels);
+          this.gantry(ctx, f.s, Eo, panels, false, { style: f.style || 'grey', cant: f.cant, cantR: f.cantR, light: f.light, sigs: f.sigs?.map(latOf), sigTop: f.sigTop });
+          break;
+        }
+        case 'ceilVms': { // écran-bandeau sous l'entrée de la couverture
+          const c = f.vms.panel.cv, w = 6.2, h = w * c.height / c.width, y = r.h + CEIL - 0.1 - h, lat = CFG.INNER_EDGE + LW * f.vmsAt;
+          this.addSign(ctx, f.s - 0.2, lat, y + h / 2, f.vms.panel.tex, w, h); boxAt(B.metal, r, lat, y - 0.05, w + 0.1, h + 0.15, 0.34, rgb(0x2a2d30));
+          break;
+        }
+        case 'svc': {
+          const st = svcTexture(T, f.dist); this.riveSign(ctx, f.s, rv, st.tex, 0.62, 0.62 * st.h / st.w, 2.2);
+          break;
+        }
+        case 'hovInfo': {
+          const st = hovInfoTexture(T); this.medSign(ctx, f.s, st.tex, 1.05, 1.05 * st.h / st.w, 2.2);
           break;
         }
         case 'presign': {
-          // v28 : présignalisation de rive sur 2 mâts (caisson d'afficheur noir + plaques)
+          // v28 : présignalisation de rive
           const st = bpStack(T, f.lines, 0), k = Math.min(1, 2.9 / st.w);
-          const pl = this.riveSign(ctx, f.s, rv, st.tex, st.w * k, st.h * k, 2.3);
-          boxAt(B.metal, this.rowAt(f.s + 0.1), pl.lat, rv.H + pl.bottom + pl.h + 0.08, pl.w, 0.85, 0.3, rgb(0x1c1e20));
+          this.riveSign(ctx, f.s, rv, st.tex, st.w * k, st.h * k, 2.3);
           break;
         }
         case 'board': {   // v31 : panneau de rive sur mâts, sans caisson
@@ -1892,7 +1933,8 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
         }
         case 'tunnelSign': {
           const st = tunnelSignTexture(T, f.name, f.dist);
-          this.riveSign(ctx, f.s, rv, st, 1.15, 2.0, 1.7);
+          this.riveSign(ctx, f.s, rv, st, 1.0, 1.74, 1.8);
+          if (f.both) this.medSign(ctx, f.s, st.tex || st, 0.9, 1.57, 1.9);
           break;
         }
         case 'eqGantry': {
@@ -1951,18 +1993,19 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
           // panneaux fixés sur la tête du pont de la porte (cf. « A13 ROUEN | Pte d'AUTEUIL | D910 100 m BOULOGNE »)
           const yb = f.top ? Math.max(r.h + 5.7, 0.35) + 0.1 : r.h + CEIL - 0.55;   // top : plaques posées sur le tablier d'un pont de porte
           const panels = this.layoutCols(f.cols, t.lanesAt(f.s), rampW);
+          if (f.svc) { const st = svcTexture(T, f.svc), R = panels.reduce((m, q) => Math.max(m, q.lat + q.w / 2), 0); panels.push({ tex: st.tex, w: 0.8, h: 0.8 * st.h / st.w, lat: R + 0.7 }); }
+          if (f.dx) for (const q of panels) q.lat += f.dx;
           const maxH = panels.reduce((m, q) => Math.max(m, q.h), 0);
           for (const q of panels) {
             const y = yb + (maxH - q.h);
             this.addSign(ctx, f.s, q.lat, y + q.h / 2, q.tex, q.w, q.h);
-            boxAt(B.metal, this.rowAt(f.s + 0.06), q.lat, y, q.w, q.h, 0.05, rgb(0x6d7177));
+            this.signBack(ctx, f.s, 0.06, q.lat, y, q.tex, q.w, q.h, false);
           }
           break;
         }
         case 'gore': {
-          // v17 : panneau planté dans le musoir, là où la séparation est assez large pour lui
-          const st = bpStack(T, f.lines, 0);
-          const sc = Math.min(1, 2.6 / st.w), pw = st.w * sc, ph = st.h * sc;
+          // v52 : balise de musoir seule (aucun nom de porte relevé dans les musoirs)
+          const pw = 0.6;
           let ss = f.s, q = null;
           for (let k = 0; k < 40; k++) {
             const hh = t.elevationAt(ss);
@@ -1974,16 +2017,12 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
           const rg = this.rowAt(ss);
           const sep = this.ramps.sepOff(q, ss, rg.h);
           const lat = Em + (this.ramps.talusSep(q, ss, rg.h) ? q.mid : sep);
-          const yb = Math.max(rg.h, q.hr) + 1.8;
-          void sep;
-          this.addSign(ctx, ss, lat, yb + ph / 2, st.tex, pw, ph);
-          boxAt(B.metal, this.rowAt(ss + 0.07), lat, yb, pw, ph, 0.05, rgb(0x6d7177), 1);
-          for (const dx of [-0.16, 0.16]) boxAt(B.metal, this.rowAt(ss + 0.14), lat + dx, Math.min(rg.h, q.hr) + 0.85, 0.1, yb - Math.min(rg.h, q.hr) - 0.85 + ph * 0.8, 0.1, rgb(0x868b91));
           // balise de musoir (chevrons) sous le panneau
           this.addSign(ctx, ss - 0.05, lat, Math.max(rg.h, q.hr) + 1.35, goreTexture(T), 0.45, 0.45);
           break;
         }
         case 'limit': {
+          if (f.radar) { const st = radarTexture(T, 50); this.riveSign(ctx, f.s, rv, st.tex, 0.95, 0.95 * st.h / st.w, 1.7); break; }
           const tex = speedLimitTexture(T, 50);
           if (f.median) {
             // v17 : jamais au droit d'un candélabre ou d'une potence plantés sur le TPC
@@ -1995,13 +2034,15 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
             this.addSign(ctx, sm, -0.47, rm.h + 2.3, tex, 0.9, 0.9, true);
             boxAt(B.metal, rm, 0, y0, 0.08, rm.h + 1.95 - y0, 0.08, rgb(0x868b91));
           } else {
-            this.riveSign(ctx, f.s, rv, tex, 0.9, 0.9, 1.95);
+            this.riveSign(ctx, f.s, rv, tex, 0.9, 0.9, f.rappel ? 2.3 : 1.95);
+            if (f.rappel) this.riveSign(ctx, f.s - 0.03, rv, textPanelTexture(T, ['RAPPEL']).tex, 0.8, 0.24, 2.0);
           }
           break;
         }
         case 'noStop': {
           const tex = noStoppingTexture(T, true);
           this.riveSign(ctx, f.s, rv, tex, 0.75, 1.0, 1.9);
+          if (f.noMed) break;
           let sm = f.s + 4;
           if (this.survey.lampStyle(sm) === 'medY') { const ph = wrap(sm - 7, 37); if (ph < 5 || ph > 32) sm += 18.5 - ph; }
           const rm = this.rowAt(sm), mh = this.medianHalf(rm);
@@ -2016,62 +2057,19 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
           this.riveSign(ctx, f.s, rv, st.tex, 3.2, 3.2 * st.h / st.w, 1.4);
           break;
         }
-        case 'fuelSign': {
-          if (f.big) { const st = fuelPanelTexture(T, f.dist); this.riveSign(ctx, f.s, rv, st.tex, 2.6, 2.6 * st.h / st.w, 2.0); }
-          else { const st = fuelSignTexture(T, f.dist); this.riveSign(ctx, f.s, rv, st.tex, 1.1, 1.1 * st.h / st.w, 1.9); }
+        case 'hov': { // v52 : écran portrait sur mât de terre-plein (jamais de potence au-dessus de la voie)
+          const st = hovTexture(T, f.msg?.[0], f.msg?.[1], !!f.limit); this.medSign(ctx, f.s, st.tex, 1.0, 1.0 * st.h / st.w, 2.3, 0.26);
           break;
         }
-        case 'pmv': {
-          this.gantry(ctx, f.s, Eo, [{ tex: f.vms.panel.tex, w: 7.2, h: 2.4, lat: CFG.INNER_EDGE + 2 * LW, vms: true }], true);
-          break;
-        }
-        case 'hov': {
-          // potence depuis le séparateur au-dessus de la voie de gauche
-          const lat = CFG.INNER_EDGE + LW / 2;
-          boxAt(B.metal, r, 0.0, r.h + 0.82, 0.25, 5.6, 0.25, rgb(0x868b91));
-          boxAt(B.metal, r, lat / 2, r.h + 6.3, lat + 0.6, 0.22, 0.22, rgb(0x868b91));
-          boxAt(B.metal, r, -lat / 2, r.h + 6.3, lat + 0.6, 0.22, 0.22, rgb(0x868b91));
-          this.addSign(ctx, f.s, lat, r.h + 5.4, hovTexture(T, true), 1.25, 1.45);
-          this.addSign(ctx, f.s, -lat, r.h + 5.4, hovTexture(T, true), 1.25, 1.45, true);
-          break;
-        }
-        case 'radar': {
-          // v17 : cabine/tourelle derrière la DBA (ou contre le mur), jamais sur l'accotement
-          const grey = rgb(0xc2c6ca), dark = rgb(0x16181a);
-          const lat = f.tower ? Math.min(rv.post, rv.face(0) - 0.32) : this.rivePanel(rv, 0.95, 1.15, 2.05).lat;
-          const yb = rv.postY;
-          const rr = this.rowAt(f.s - 0.36); // face vitrée tournée vers le trafic qui arrive
-          if (f.tower) {
-            const tw = Math.min(0.5, Math.max(0.3, (rv.face(0) - rv.post) * 2 - 0.05));
-            boxAt(B.metal, r, lat, yb, tw + 0.1, 0.35, tw + 0.1, rgb(0x5d6166));
-            boxAt(B.metal, r, lat, yb + 0.35, tw, 3.75, tw, grey);
-            boxAt(B.metal, rr, lat, yb + 2.7, tw - 0.06, 0.9, 0.06, dark);
-            boxAt(B.metal, r, lat, yb + 4.1, tw + 0.06, 0.1, tw + 0.06, rgb(0x6a6e73));
-            boxAt(B.metal, rr, lat, yb + 1.6, 0.3, 0.3, 0.06, rgb(0xf2f2f2)); // étiquette
-            for (const y of [0.6, 1.0]) boxAt(B.metal, rr, lat, yb + y, tw + 0.02, 0.12, 0.05, rgb(0xf2c500)); // bandes rétroréfléchissantes
-          } else {
-            // cabine classique sur mât (mât derrière la DBA, cabine au-dessus de l'accotement)
-            boxAt(B.metal, r, rv.post, yb, 0.16, 2.2, 0.16, grey);
-            if (Math.abs(lat - rv.post) > 0.1) boxAt(B.metal, r, (lat + rv.post) / 2, yb + 2.05, Math.abs(lat - rv.post), 0.12, 0.12, grey);
-            boxAt(B.metal, rr, rv.post, yb + 0.5, 0.2, 0.5, 0.05, rgb(0xf2c500));
-            boxAt(B.metal, r, lat, rv.H + 2.05, 0.95, 1.15, 0.75, grey);
-            boxAt(B.metal, rr, lat, rv.H + 2.25, 0.8, 0.55, 0.06, dark);
-            boxAt(B.metal, rr, lat + 0.28, rv.H + 2.9, 0.2, 0.16, 0.06, rgb(0xe8e8e8)); // flash
-            boxAt(B.metal, r, lat, rv.H + 3.2, 1.0, 0.08, 0.85, rgb(0x6a6e73));
-          }
+        case 'radar': { // v52 : cabine grise posée sur le terre-plein, face à bandes jaunes et noires tournée vers le trafic
+          const mh = this.medianHalf(r), y0 = r.h + (mh > 0.42 ? 0.1 : 0.8), top = r.h + 2.55, g = rgb(0xa4a9aa);
+          boxAt(B.metal, r, 0, y0, 0.5, top - 1.5 - y0 > 0.05 ? top - 1.5 - y0 : 0.05, 0.5, rgb(0x8f9495));
+          boxAt(B.metal, r, 0, top - 1.75, 0.54, 1.75, 0.66, g); boxAt(B.metal, r, 0, top, 0.6, 0.05, 0.72, rgb(0x83888a));
+          this.addSign(ctx, f.s - 0.345, 0, top - 0.875, radarFaceTexture(T).tex, 0.54, 1.72);
           break;
         }
         case 'radarSign': {
-          const rp = { tex: radarTexture(T, 50).tex, w: 1.5, h: 2.25 };
-          this.riveSign(ctx, f.s, rv, rp.tex, rp.w, rp.h, 2.0);
-          // rappel côté séparateur (sur le TPC, décalé des candélabres)
-          let sm = f.s + 25;
-          if (this.survey.lampStyle(sm) === 'medY') { const ph = wrap(sm - 7, 37); if (ph < 5 || ph > 32) sm += 18.5 - ph; }
-          const rm = this.rowAt(sm), mh = this.medianHalf(rm);
-          const y0 = rm.h + (mh > 0.42 ? 0.1 : 0.82);
-          this.addSign(ctx, sm, 0.62, rm.h + 2.1 + 0.82, rp.tex, 1.1, 1.65);
-          boxAt(B.metal, this.rowAt(sm + 0.07), 0.62, rm.h + 2.1, 1.1, 1.65, 0.05, rgb(0x6d7177), 1);
-          boxAt(B.metal, this.rowAt(sm + 0.14), 0.1, y0, 0.09, rm.h + 3.4 - y0, 0.09, rgb(0x868b91));
+          const st = radarTexture(T, 50); this.riveSign(ctx, f.s, rv, st.tex, 0.95, 0.95 * st.h / st.w, 1.7);
           break;
         }
         case 'sos': {
@@ -2079,9 +2077,10 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
           const lat = rv.trench ? rv.face(1) - 0.18 : rv.post + (rv.via ? 0 : 0.1);
           const yb = rv.trench ? rv.H + 0.86 : rv.postY;
           const d = rv.trench ? 0.32 : 0.4;
-          boxAt(B.metal, r, lat, yb, d, 1.35, 0.55, rgb(0xe8701a));
-          boxAt(B.metal, r, lat, yb + 1.35, d + 0.05, 0.08, 0.6, rgb(0xd0d0d0));
-          this.addSign(ctx, f.s, lat - d / 2 + 0.12, yb + 1.95, sosTexture(T), 0.45, 0.6);
+          const q = this.rowAt(rv.s);
+          boxAt(B.metal, q, lat, yb, d, 1.35, 0.55, rgb(0xe8701a));
+          boxAt(B.metal, q, lat, yb + 1.35, d + 0.05, 0.08, 0.6, rgb(0xd0d0d0));
+          this.addSign(ctx, rv.s, Math.min(lat - d / 2 + 0.12, rv.face(yb - rv.H + 1.9) - 0.26), yb + 1.95, sosTexture(T), 0.45, 0.6);
           break;
         }
         case 'cctv': {
@@ -2111,7 +2110,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
     const right = cols.find((c) => c.right);
     let xr = CFG.INNER_EDGE + LW * nL + rampW;              // bord droit disponible
     if (right && right.lines.length) {
-      const st = bpStack(T, right.lines, Math.min(LW + rampW, 4.6) - 0.3);
+      const st = bpStack(T, right.lines);
       const lat = CFG.INNER_EDGE + LW * (nL - 0.5) + rampW / 2;
       out.push({ tex: st.tex, w: st.w, h: st.h, lat });
       xr = lat - st.w / 2 - 0.3;
@@ -2158,96 +2157,63 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
     const beige = opts.style === 'beige';
     const col = beige ? rgb(0xc9b9a6) : beton ? rgb(0xc4bfb3) : red ? rgb(0x9b5a52) : rgb(0x8f979c), colD = beige ? rgb(0xa5968a) : beton ? rgb(0xa29d92) : red ? rgb(0x7d4640) : rgb(0x6f777c);
     const maxH = panels.reduce((m, p) => Math.max(m, p.h), 0);
-    const bottom = r.h + 5.0;                       // gabarit sous panneaux
-    const top = bottom + Math.max(maxH, 1.2);       // dessus de la poutre = haut des panneaux
+    // v52 : la poutre passe derrière les plaques — une plaque seule est centrée dessus, une pile s'appuie sur son bas
+    const bh = opts.light ? 0.3 : beton ? 1.0 : 0.75, yb = r.h + 5.45, top = yb + bh;
     // v17 : pied gauche dans l'axe du TPC (entre les deux DBA), pied droit derrière la DBA de rive
     const mh = this.medianHalf(r);
     const rv = this.rive(s, 1);
     const PB = beton ? B.gba : B.metal, pw = beton ? (mh > 0.42 ? Math.min(0.9, 2 * mh - 0.1) : 0.62) : 0.4;
-    const xs = [mh > 0.42 ? 0 : 0.0, Math.max(Eo + 0.75 + pw / 2, rv.post + (rv.trench ? -0.05 : 0.1))];
+    const xs = [mh > 0.42 ? 0 : 0.0, Math.max(Eo + 0.75 + pw / 2, rv.post + (rv.trench ? -0.05 : 0.1))], pm = Math.max(...panels.map((p) => p.lat + p.w / 2), 0);
+    if (opts.cantR && xs[1] - pm > 6) { const rg = this.riveFor(s); if (rg.gore && rg.s === s) xs[1] = Math.max(rg.post, pm + 0.2); }
     // v28 : potence (montant unique sur le TPC, traverse en porte-à-faux jusqu'au dernier panneau)
     if (opts.cant) xs[1] = panels.reduce((m, p) => Math.max(m, p.lat + p.w / 2), 2) + 0.2;
     if (opts.cantR) xs[0] = panels.reduce((m, p) => Math.min(m, p.lat - p.w / 2), 99);   // v33 : montant unique en rive
     for (const x of opts.cant ? [xs[0]] : opts.cantR ? [xs[1]] : xs) {
-      const y0 = x < 2 ? r.h + (mh > 0.42 ? 0.1 : 0.82) : rv.postY;
+      const y0 = x < 2 ? r.h + (mh > 0.42 ? 0.1 : 0.82) : Math.min(rv.postY, r.h + 0.8);
       boxAt(PB, r, x, y0, pw, top - y0 + 0.1, pw, col);
       boxAt(PB, r, x, y0, pw + 0.3, 0.18, pw + 0.3, colD);
     }
     const span = xs[1] - xs[0] + pw, cx = (xs[0] + xs[1]) / 2;
-    const bh = opts.light ? 0.3 : beton ? 1.0 : 0.75;
     boxAt(PB, r, cx, top - bh, span, bh, opts.light ? 0.3 : beton ? 0.9 : 0.55, col);          // poutre
     if (!beton && !opts.light) boxAt(B.metal, this.rowAt(s - 0.3), cx, top - 0.05, span, 0.08, 0.1, colD); // lisse haute
     for (const p of panels) {
-      const y = p.vms ? top - 0.4 - p.h / 2 : bottom + p.h / 2 + (maxH - p.h);
-      this.addSign(ctx, s - 0.4, p.lat, y, p.tex, p.w, p.h);
-      boxAt(B.metal, this.rowAt(s - 0.34), p.lat, y - p.h / 2, p.w, p.h, 0.05, rgb(0x5e6268));
-      if (p.vms) boxAt(B.metal, this.rowAt(s - 0.18), p.lat, y - p.h / 2 - 0.15, p.w + 0.3, p.h + 0.3, 0.3, rgb(0x2f3236));
+      const y0 = Math.max(r.h + 5.05, p.vms ? yb + bh / 2 - p.h / 2 : p.h < bh + 0.7 ? yb + bh / 2 - p.h / 2 : yb - 0.25);
+      this.addSign(ctx, s - (p.vms ? 0.62 : 0.4), p.lat, y0 + p.h / 2, p.tex, p.w, p.h);
+      if (p.vms) boxAt(B.metal, this.rowAt(s - 0.4), p.lat, y0 - 0.06, p.w + 0.12, p.h + 0.12, 0.4, rgb(0x2a2d30));
+      else this.signBack(ctx, s - 0.4, 0.05, p.lat, y0, p.tex, p.w, p.h, false);
+      if (p.big) for (const x of xs) { const q = this.rowAt(s - 0.35), xx = x < 2 ? x : x - 0.1; boxAt(B.metal, q, xx, r.h + 3.4, 0.95, 0.95, 0.24, rgb(0x1b1d1f)); boxAt(B.metal, this.rowAt(s - 0.48), xx, r.h + 3.5, 0.75, 0.75, 0.03, rgb(0x0b0c0d)); }
+    }
+    // signaux d'affectation de voies : caissons noirs éteints, aux deux seules entrées de tunnel où ils existent
+    for (const x of opts.sigs || []) {
+      const y0 = opts.sigTop ? top + 0.05 : yb - 0.95;
+      boxAt(B.metal, r, x, Math.max(r.h + 4.6, y0), 0.86, 0.86, 0.3, rgb(0x1b1d1f)); boxAt(B.metal, this.rowAt(s - 0.17), x, Math.max(r.h + 4.6, y0) + 0.09, 0.68, 0.68, 0.03, rgb(0x08090a));
+      if (opts.sigTop) boxAt(B.metal, this.rowAt(s + 0.16), x, top - 0.1, 0.12, 0.7, 0.1, colD);
     }
   }
-
-  // ---------- PMV : temps de parcours réalistes / messages d'événements ----------
   updateVMS(playerS, force = false) {
     const t = this.track, L = t.length;
     this._vmsT = (this._vmsT || 0) + 1;
     if (!force && this._vmsT % 20) return;
-    const now = performance.now();
-    for (const v of this.vms) {
-      const d = wrap(v.s - playerS, L);
-      if (d > 1400) continue;
-      if (v.override > now) continue;
-      // destinations : portes majeures à ~2, ~5 et ~9 km
-      const majors = ['Porte Maillot', 'Porte de la Chapelle', 'Porte de Bagnolet', 'Porte de Bercy', "Porte d'Italie", "Porte d'Orléans", 'Porte de Saint-Cloud', 'Porte de Clichy', 'Porte de Vincennes', 'Porte de Sèvres', 'Porte de la Villette', "Porte d'Auteuil"];
-      const ahead = t.portes.filter((p) => majors.includes(p.name)).map((p) => ({ p, d: wrap(p.s - v.s, L) })).filter((o) => o.d > 1200).sort((a, b) => a.d - b.d).slice(0, 3);
-      const abbr = (n) => n.replace(/^Porte (de la |de l'|de |d'|du |des )?/i, (m) => 'PTE ' + (m.match(/(de la |de l'|du |des )/i)?.[0] || '')).toUpperCase().replace('SAINT-', 'ST-');
-      // vitesse moyenne affichée selon le niveau de trafic choisi
-      const lvl = this.trafficLevel ?? 1;
-      const kmh = [52, 29, 12, 24][lvl] ?? 29;
-      const slow = (lvl === 0 ? 0.92 : 0.8) + (lvl === 0 ? 0.12 : 0.4) * (0.5 + 0.5 * Math.sin(v.s * 0.0013 + now * 0.00002));
-      let lines = ahead.map((o) => `${abbr(o.p.name)}\t${Math.max(1, Math.round((o.d / 1000) / (kmh * slow) * 60))} MN`);
-      const k = this.vms.indexOf(v);
-      const [a, b] = ahead;
-      if (a && b) {
-        if (lvl === 2 && k % 3 === 1) lines = ['VOIE DE GAUCHE', 'RESERVEE COVOITURAGE', 'TAXIS · BUS · SECOURS'];
-        else if (lvl === 2 && k % 2 === 0) lines = [k % 4 === 0 ? 'BOUCHON' : 'PERIPH SATURE', `${abbr(a.p.name)} > ${abbr(b.p.name)}`, k % 4 === 0 ? 'ARRETS FREQUENTS' : 'PRUDENCE'];
-        else if (this.wetLevel > 0.5 && k % 4 === 3) lines = ['PLUIE', 'CHAUSSEE GLISSANTE', 'ESPACEZ-VOUS'];
-        else if (lvl === 1 && k % 3 === 0) lines = ['RALENTISSEMENTS', `${abbr(a.p.name)} > ${abbr(b.p.name)}`, ''];
-        else if (lvl === 0 && k % 5 === 0) lines = ['PERIPH FLUIDE', '', ''];
-      }
-      // v23 : panneaux en alternance (toutes les ~8 s) : temps vers les autoroutes, messages de sécurité,
-      // et information en direct sur l'événement en aval (accident, travaux, panne)
-      const page = Math.floor(now / 8000 + k * 0.37) % 3;
-      if (page === 1) {
-        const AUTO = [['A1', 'LILLE', 'Porte de la Chapelle'], ['A3', 'BOBIGNY', 'Porte de Bagnolet'], ['A4', 'METZ NANCY', 'Porte de Bercy'],
-          ['A6', 'LYON', "Porte d'Italie"], ['A13', 'ROUEN', "Porte d'Auteuil"], ['A1', 'ROISSY CDG', 'Porte de la Chapelle']];
-        const list = AUTO.map(([a, dest, pn]) => { const p = t.portes.find((q) => q.name === pn); return p ? { a, dest, d: wrap(p.s - v.s, L) } : null; })
-          .filter((o) => o && o.d > 800).sort((x, y) => x.d - y.d).slice(0, 3);
-        if (list.length >= 2) lines = list.map((o) => `${o.a} ${o.dest}\t${Math.max(2, Math.round((o.d / 1000) / (kmh * slow) * 60) + 4)} MN`);
-      } else if (page === 2 && lvl !== 2) {
-        const MSG = [['AU VOLANT', 'LE TELEPHONE', 'TUE'], ['GARDEZ', 'VOS DISTANCES', ''], ['VITESSE', 'LIMITEE A 50', 'CONTROLES FREQUENTS'],
-          ['MOTARDS', 'EN INTERFILE', 'VIGILANCE'], ['FATIGUE ?', 'FAITES UNE PAUSE', ''], ['1 MN D INATTENTION', '= 800 M', 'A L AVEUGLE']];
-        lines = MSG[(k + Math.floor(now / 24000)) % MSG.length];
-      }
+    const now = performance.now(), lvl = this.trafficLevel ?? 1, kmh = [48, 29, 13, 24][lvl] ?? 29;
+    this.vms.forEach((v, k) => {
+      if (wrap(v.s - playerS, L) > 1400 || v.override > now) return;
+      const { msg = [], big } = v.f;
+      // temps de parcours réels d'affichage : « P.BERCY:      6MN », « A4->A86 :    6MN »
+      const slow = 0.85 + 0.3 * (0.5 + 0.5 * Math.sin(v.s * 0.0013 + now * 0.00002));
+      let lines = msg.filter(Boolean).map((m) => {
+        if (Array.isArray(m)) return `${m[0]}->${m[1]}`.padEnd(9) + ':' + `${Math.max(1, Math.round(m[2] * 29 / (kmh * slow)))}MN`.padStart(6);
+        const p = t.portes.find((q) => q.name.endsWith(m)), d = p ? wrap(p.s - v.s, L) : 5000;
+        return `P.${m.toUpperCase()}:`.padEnd(11) + `${Math.max(1, Math.round(d / 1000 / (kmh * slow) * 60))}MN`.padStart(5);
+      });
+      if (big) lines = [];                                   // les écrans à pictogramme sont éteints hors incident (relevé)
+      else if (lvl === 2 && k % 3 === 1 && lines.length) lines = ['BOUCHON A 400M', lines[0]];
       const ev = this.eventsRef?.active?.map((e) => ({ e, d: wrap(e.s0 - v.s, L) })).filter((o) => o.d > 100 && o.d < 6000).sort((x, y) => x.d - y.d)[0];
-      if (ev && page !== 1) {
-        const near = t.nextPorte ? t.nextPorte(ev.e.s0)?.porte?.name : null;
-        const what = { accident: 'ACCIDENT', travaux: 'TRAVAUX', panne: 'VEHICULE EN PANNE', controle: 'VEHICULE ARRETE' }[ev.e.type] || 'INCIDENT';
-        const side = ev.e.lanes?.includes(0) ? 'VOIE DE GAUCHE' : 'VOIE DE DROITE';
-        lines = [`${what} ${(ev.d / 1000).toFixed(ev.d < 1000 ? 1 : 0).replace('.', ',')} KM`, near ? abbr(near) : '', side + (ev.e.type === 'controle' ? ' GENEE' : ' NEUTRALISEE')];
+      if (ev) {
+        const what = { accident: 'ACCIDENT', travaux: 'TRAVAUX', panne: 'PANNE', controle: 'POLICE' }[ev.e.type] || 'INCIDENT';
+        lines = [`${what} A ${Math.round(ev.d / 100) * 100}M`, lines[0] || (ev.e.lanes?.includes(0) ? 'VOIE GAUCHE FERMEE' : 'VOIE DROITE FERMEE')];
       }
-      v.panel.setText(lines);
-    }
-  }
-
-  setVMSAhead(playerS, lines) {
-    let best = null, bestD = Infinity;
-    for (const v of this.vms) {
-      const d = wrap(v.s - playerS, this.track.length);
-      if (d < bestD) { bestD = d; best = v; }
-    }
-    if (best) {
-      best.panel.setText([...lines, ''].slice(0, 3));
-      best.override = performance.now() + 60000;
-    }
+      v.panel.setText(lines, !!ev);
+    });
   }
 }
 
