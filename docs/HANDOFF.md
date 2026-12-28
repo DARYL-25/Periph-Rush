@@ -1068,3 +1068,5 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - Restent d'origine : motos, poids lourds, bus, dépanneuse, engins de la Ville.
 
 ## v48 — plaques françaises pour la police, les secours, taxis, artisans et services de la Ville (`isLocal`, `PlatePool.get(heavy, local)`).
+
+## v49 — feux stop du joueur : ne plus agrandir le groupe au freinage appuyé (la lentille est modelée autour du centre de la voiture, l’échelle 1,6 l’éjectait à côté).

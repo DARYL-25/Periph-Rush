@@ -246,7 +246,8 @@ export class Player {
     this.updateFlash(dt);
     this.bundle.brake.visible = inp.brake > 0.05;
     // v24 : feux stop plus vifs au freinage appuyé ; warnings automatiques après un freinage d'urgence
-    for (const q of this.bundle.brake.children || []) q.scale.setScalar(inp.brake > 0.7 ? 1.6 : 1);
+    // (v49 : on ravive la lumière sans agrandir la pièce — la lentille réelle est modelée autour du centre de la voiture)
+    { const hard = inp.brake > 0.7, m = this.bundle.brakeMat; if (m) m.color.setRGB(hard ? 0.85 : 0.5, 0, 0.012); else for (const q of this.bundle.brake.children || []) q.scale.setScalar(hard ? 1.6 : 1); }
     if (inp.brake > 0.7 && this.v > 14) this._hardFrom = Math.max(this._hardFrom || 0, this.v);
     if (this._hardFrom && this.v < this._hardFrom * 0.45 && this._hardFrom > 13) { this.hazardT = 6; this._hardFrom = 0; this.onHazard?.(); }
     if (inp.brake < 0.1 && this.v > 10) this._hardFrom = 0;

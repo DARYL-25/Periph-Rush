@@ -1216,7 +1216,8 @@ export class VehicleFactory {
     // feux stop (superposition brillante au freinage)
     const brakeG = new T.PlaneGeometry(ud.moto ? 0.14 : 0.3, 0.09);
     const brake = new T.Group();
-    if (lamps) { const q = new T.Mesh(lamps.brake, this.glowBrake); q.rotation.y = -Math.PI / 2; brake.add(q); }
+    let brakeMat = null;
+    if (lamps) { brakeMat = this.glowBrake.clone(); Object.assign(brakeMat, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); const q = new T.Mesh(lamps.brake, brakeMat); q.rotation.y = -Math.PI / 2; brake.add(q); }
     else for (const side of ud.moto ? [0] : [-1, 1]) {
       const q = new T.Mesh(brakeG, this.glowBrake);
       q.position.set(side * (ud.W / 2 - 0.42), m.brakeY ?? ud.H * (m.prof ? m.prof.tailH - 0.09 : 0.35), -ud.L / 2 - 0.03);
@@ -1278,6 +1279,6 @@ export class VehicleFactory {
     }
 
     mesh.rotation.y = -Math.PI / 2;
-    return { group, mesh, spec: m, ud, brake, glows, beacon, wheels, plateText: plate.text };
+    return { group, mesh, spec: m, ud, brake, brakeMat, glows, beacon, wheels, plateText: plate.text };
   }
 }
