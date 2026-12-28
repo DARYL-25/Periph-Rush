@@ -100,20 +100,14 @@ async function boot() {
   const plates = new PlatePool(THREE, rng(777));
   const factory = new VehicleFactory(THREE, plates);
 
-  await step(36, 'Chargement de la Clio 3 (modèle Blender)…');
-  try {
-    const { GLTFLoader } = await import('../vendor/GLTFLoader.js');
-    await factory.loadGLB('clio3', 'assets/clio3.glb', GLTFLoader);
-  } catch (e) {
-    console.warn('GLB clio3 indisponible — repli sur le modèle procédural', e);
-  }
+  await step(36, 'Chargement des voitures…');
   // flotte au design original (Blender) : voiture du joueur en haute définition + modèles du trafic
   {
     const { GLTFLoader } = await import('../vendor/GLTFLoader.js');
     // v45 : modèles neufs (tools/cars) ; les autres restent dans assets/fleet
-    const V45 = new Set(['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'taxi', 'auto_ecole', 'tramontane', 'meridien', 'police_pn', 'smur_vl', 'crs_van', 'samu_umh', 'patrol_van', 'livr_bleu', 'livr_expr', 'master_b', 'pro_btp', 'pro_loc', 'pro_demen', 'pro_plomb', 'pro_elec', 'pro_charge']);
+    const V45 = new Set(['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'taxi', 'auto_ecole', 'tramontane', 'meridien', 'comete', 'police_pn', 'smur_vl', 'crs_van', 'samu_umh', 'patrol_van', 'livr_bleu', 'livr_expr', 'master_b', 'pro_btp', 'pro_loc', 'pro_demen', 'pro_plomb', 'pro_elec', 'pro_charge']);
     const dirOf = (f) => (V45.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars45/' : 'assets/fleet/');
-    const FLEET = [['lutece', 'lutece_hi'], ['lutece_t', 'lutece'], ['mistral'], ['aurore'], ['concorde'], ['taxi'], ['riviera'], ['atlas'], ['odyssee'], ['cargo'], ['furia'], ['tramontane'], ['meridien'],
+    const FLEET = [['lutece', 'lutece_hi'], ['lutece_t', 'lutece'], ['mistral'], ['aurore'], ['concorde'], ['taxi'], ['riviera'], ['atlas'], ['odyssee'], ['cargo'], ['furia'], ['tramontane'], ['meridien'], ['comete'],
       ['m_maxi'], ['m_scoot'], ['m_road'], ['m_trail'], ['m_livreur'], ['police_pn'], ['crs_van'], ['w_heavy'], ['m_police'], ['patrol_van'],
       ['smur_vl'], ['samu_umh'], ['livr_bleu'], ['livr_expr'], ['pro_plomb'], ['pro_elec'], ['pro_btp'], ['pro_loc'], ['pro_demen'], ['auto_ecole'], ['master_b'], ['pro_charge']];
     await Promise.all(FLEET.map(async ([id, file]) => {
@@ -121,7 +115,7 @@ async function boot() {
       catch (e) { console.warn('GLB ' + id + ' indisponible — repli procédural', e); }
     }));
     // LOD lointains (≈ 1/3 des triangles) pour le trafic dense
-    const FAR = ['lutece', 'mistral', 'aurore', 'concorde', 'taxi', 'riviera', 'atlas', 'odyssee', 'cargo', 'furia', 'tramontane', 'meridien', 'm_maxi', 'm_scoot', 'm_road', 'm_trail', 'm_livreur', 'police_pn', 'crs_van', 'm_police', 'patrol_van',
+    const FAR = ['lutece', 'mistral', 'aurore', 'concorde', 'taxi', 'riviera', 'atlas', 'odyssee', 'cargo', 'furia', 'tramontane', 'meridien', 'comete', 'm_maxi', 'm_scoot', 'm_road', 'm_trail', 'm_livreur', 'police_pn', 'crs_van', 'm_police', 'patrol_van',
       'smur_vl', 'samu_umh', 'livr_bleu', 'livr_expr', 'pro_plomb', 'pro_elec', 'pro_btp', 'pro_loc', 'pro_demen', 'auto_ecole', 'master_b', 'pro_charge'];
     // la variante « lutece_t » du trafic partage les LOD de la Lutèce
     for (const [id, file] of [['lutece_t_far', 'lutece_far'], ['lutece_t_ufar', 'lutece_ufar']]) {

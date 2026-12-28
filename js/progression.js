@@ -9,11 +9,13 @@ import { rng, hashStr, todayKey } from './utils.js';
 
 const KEY = 'periph-rush-save-v1';
 
+const OLD_PRICES = {megane: 900, scenic: 700, trafic: 1200, p207: 450, p208: 800, p307: 500, p308: 1100, p2008: 1000, p3008: 1400, p5008: 1500, c3: 500, c4: 1100, a250: 2200, gla250: 2400, c63s: 6000, bmw120: 1800, m5: 6500, yaris: 650, auris: 750, corolla: 950, a1: 1300, a3: 1700, q3: 2000, rs6: 7000};
+
 const DEFAULT = {
   coins: 0,
   totalKm: 0, totalLaps: 0, runs: 0,
   bestScore: 0, bestDistance: 0, bestLaps: 0, bestCombo: 0,
-  unlocked: ['lutece', 'clio3', ...NEW46],
+  unlocked: ['lutece', ...NEW46],
   purchased: [],
   selected: 'lutece',
   colors: {},
@@ -42,11 +44,16 @@ export class Progression {
         const d = JSON.parse(raw);
         const out = { ...structuredClone(DEFAULT), ...d, settings: { ...DEFAULT.settings, ...(d.settings || {}) } };
         // v13 : la Lutèce devient la voiture de départ (sélectionnée une fois pour les anciennes sauvegardes)
-        if (!out.unlocked.includes('lutece')) { out.unlocked.unshift('lutece'); if (out.selected === 'clio3') out.selected = 'lutece'; }
+        if (!out.unlocked.includes('lutece')) out.unlocked.unshift('lutece');
         // v28 : départ basculé une fois sur la Porte d'Ivry (tronçon reconstruit d'après Look Around à tester)
         if (!out.v28Ivry) { out.v28Ivry = true; out.settings.startPorte = "Porte d'Ivry"; }
         // v46 : les nouveaux modèles sont offerts
         for (const id of NEW46) if (!out.unlocked.includes(id)) out.unlocked.push(id);
+        // v47 : anciennes voitures retirées du garage — pièces dépensées rendues, sélection reportée sur la Lutèce
+        for (const id of out.purchased || []) if (!CATALOG[id]) out.coins += OLD_PRICES[id] || 0;
+        out.purchased = (out.purchased || []).filter((id) => CATALOG[id]);
+        out.unlocked = out.unlocked.filter((id) => PLAYER_IDS.includes(id));
+        if (!out.unlocked.includes(out.selected)) out.selected = 'lutece';
         return out;
       }
     } catch (e) { /* sauvegarde corrompue → repartir proprement */ }

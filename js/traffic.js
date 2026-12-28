@@ -18,8 +18,8 @@ const CAR_W = CAR_IDS.map((id) => CATALOG[id].w);
 const MOTO_IDS = TRAFFIC_IDS.filter((id) => CATALOG[id].kind === 'moto');
 const MOTO_W = MOTO_IDS.map((id) => CATALOG[id].w);
 const SPORT_IDS = ['furia'];
-const HEAVY = ['bus', 'bus_noct', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'camionnette', 'trafic', 'semi', 'semi_pv', 'semi_cit', 'semi_frigo', 'cargo', 'pro_btp', 'pro_loc', 'pro_demen', 'pro_charge', 'master_b', 'patrouilleur'];
-const EMERG_IDS = ['police', 'police', 'police', 'samu', 'smur', 'pompiers', 'crs'];
+const HEAVY = ['bus', 'bus_noct', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'camionnette', 'trafic', 'semi', 'semi_pv', 'semi_cit', 'semi_frigo', 'cargo', 'comete', 'pro_btp', 'pro_loc', 'pro_demen', 'pro_charge', 'master_b', 'patrouilleur'];
+const EMERG_IDS = ['police', 'police', 'police', 'samu', 'smur', 'pompiers'];   // v47 : les CRS ont leur propre rythme (spawnCRS)
 
 // niveaux de trafic : 0 fluide · 1 chargé · 3 dense (accordéon) · 2 heure de pointe (très bouché)
 // (l'indice 3 a été ajouté en v19 : l'ordre d'affichage est 0, 1, 3, 2)
@@ -197,7 +197,7 @@ export class Traffic {
       zz, phone, phPh: this.rand() * 10,
       forgotHaz: plain && !phone && this.rand() < 0.012,
       // v24 : épaves roulantes (fument) ; motards qui lèvent la roue avant (rare)
-      smoky: (plain || id === 'cargo' || id === 'pro_charge') && this.rand() < 0.02,
+      smoky: (plain || id === 'cargo' || id === 'comete' || id === 'pro_charge') && this.rand() < 0.02,
       wheelieAt: m.kind === 'moto' && !m.emergency && this.rand() < 0.06 ? 200 + this.rand() * 900 : -1, wheelie: 0,
       style, b: style === 'tardif' ? 4.2 + this.rand() * 0.8 : style === 'erratique' ? 3.0 : 1.5 + this.rand() * 0.5,
       id, bundle: null, s, v: v0 * 0.9, v0,
@@ -337,22 +337,49 @@ export class Traffic {
   // véhicule de secours qui remonte par le corridor (entre voie 1 et voie 2)
   spawnEmergency(playerS) {
     const id = pick(this.rand, EMERG_IDS);
-    // les CRS circulent en convoi (2 à 4 fourgons, parfois ouvert par une voiture de police)
-    const convoy = id === 'crs' ? (this.rand() < 0.4 ? ['police', 'crs', 'crs', 'crs'] : ['crs', 'crs', 'crs']).slice(0, 2 + ((this.rand() * 3) | 0)) : [id];
+    this.column([id], playerS);
+  }
+
+  // file de véhicules prioritaires, sirènes en marche, entre les voies 1 et 2
+  column(convoy, playerS) {
     const v0 = this.level === 2 ? MS(58) : this.level === 3 ? MS(72) : MS(95);
     convoy.forEach((cid, k) => {
-      const s = wrap(playerS - this.LV.winB * 0.8 - k * 15, this.track.length);
+      const s = wrap(playerS - this.LV.winB * 0.8 - k * (convoy.length > 1 ? 19 : 15), this.track.length);
       const npc = this.makeNPC(cid, s, { mode: 'emerg', eligible: true });
       npc.v0 = v0 * (1 - k * 0.01);
-      npc.v = npc.v0 * 0.8;
+      npc.v = npc.v0 * (convoy.length > 1 ? 0.5 : 0.8);
+      if (convoy.length > 1) npc.wid = Math.min(npc.wid, 1.84);   // les files s'écartent : passage au plus juste
       npc.lat = npc.latT = interfileCenter(0);
-      npc.persona = PERSONAS.normal;
-      npc.convoy = k;
+      npc.persona = convoy.length > 1 ? { ...PERSONAS.normal, T: 0.36 } : PERSONAS.normal;   // file serrée
+      npc.convoy = k; npc.crsCol = convoy.length > 1;
       npc.bundle = this.acquire(cid);
       npc.bundle.sirenOn = true;
       this.npcs.push(npc);
       if (k === 0) this.sfx.push({ type: 'sirenStart', npc });
     });
+  }
+
+  // v47 : convoi de CRS — cinq ou six véhicules qui se suivent, parfois ouvert par une voiture de police.
+  // Soit pressé (sirènes, remontée entre les files), soit en déplacement : dans une voie, gyrophares allumés, sans sirène.
+  spawnCRS(playerS, calm = this.rand() < 0.5) {
+    const n = this.rand() < 0.5 ? 5 : 6, ids = Array.from({ length: n }, (_, k) => (k === 0 && this.rand() < 0.45 ? 'police' : 'crs'));
+    if (!calm) { this.column(ids, playerS); return true; }
+    const L = this.track.length, gap = 17, span = n * gap, s0 = wrap(playerS + Math.min(this.LV.winA - 30, 190 + span), L);
+    if (this.laneCount(s0) < 3 || this.laneCount(wrap(s0 - span, L)) < 3) return false;
+    const lane = Math.max(1, this.rightLane(s0) - 1), lat = laneCenter(lane);
+    for (const o of this.npcs) { const d = loopDelta(o.s, s0, L); if (d > -span - 14 && d < 26 && (o.mode === 'lane' || o.mode === 'interfile') && Math.abs(o.lat - lat) < 2.6) o.gone = true; }
+    this.purgeGone();
+    const v = this.level === 2 ? MS(30) : this.level === 3 ? MS(48) : MS(58);
+    ids.forEach((id, k) => {
+      const c = this.makeNPC(id, wrap(s0 - k * gap, L));
+      Object.assign(c, { mode: 'lane', lane, laneFrom: lane, laneTo: lane, laneT: 1, v0: v * (1 + Math.min(k, 3) * 0.02), v: v * 0.95, phone: false, zz: false, crsCol: true, lc: 0, style: 'doux', eligible: false });
+      c.persona = { ...PERSONAS.normal, T: 0.48, lc: 0 }; c.personaKey = 'normal';
+      c.lat = c.latT = this.computeLat(c);
+      c.bundle = this.acquire(id);
+      c.bundle.sirenOn = true;
+      this.npcs.push(c);
+    });
+    return true;
   }
 
   purgeGone() {
@@ -564,6 +591,9 @@ export class Traffic {
       this.spawnEmergency(playerS);
     }
 
+    this.crsT = (this.crsT ?? 70 + this.rand() * 80) - dt;
+    if (this.crsT <= 0 && !this.npcs.some((n) => n.mode === 'emerg' || n.crsCol)) this.crsT = this.spawnCRS(playerS) ? 200 + this.rand() * 160 : 8;
+
     // pré-calcul des positions latérales
     for (const n of this.npcs) n.latT = this.computeLat(n); // trajectoire visée ; n.lat = position réelle
     const rel = (npc) => loopDelta(npc.s, playerS, L);
@@ -761,7 +791,7 @@ export class Traffic {
       const n = this.npcs[i];
       const d = loopDelta(n.s, playerS, L);
       if (n.mode === 'chase' && !n.gone) continue;
-      if (n.gone || (d > LV.winA + 60 && !(n.tow && d < 1800)) || d < -LV.winB - 60) {   // v26 : la dépanneuse reste simulée jusqu'à l'accident
+      if (n.gone || (d > LV.winA + 60 && !(n.tow && d < 1800)) || d < -LV.winB - (n.crsCol ? 260 : n.mode === 'emerg' ? 120 : 60)) {   // v26 : la dépanneuse reste simulée jusqu'à l'accident
         this.release(n.bundle);
         this.npcs.splice(i, 1);
       }
@@ -850,7 +880,7 @@ export class Traffic {
       if (this.gapOK(n, target, playerObs, accept, close)) { this.startLaneChange(n, target); n.forced = true; n.laneDur = Math.min(n.laneDur, 2.2); }
     } else n.mergeWait = 0;
     // — sorties —
-    if (!this.ramps || CATALOG[n.id].kind === 'moto' && n.mode !== 'lane') return;
+    if (!this.ramps || n.crsCol || CATALOG[n.id].kind === 'moto' && n.mode !== 'lane') return;
     const nx = this.track.nextExit(n.s);
     if (nx.exit && nx.exit !== n.decided && nx.dist < 480 && nx.dist > 200) {
       n.decided = nx.exit;
@@ -965,7 +995,7 @@ export class Traffic {
   }
 
   considerLaneChange(n, leader, gap, playerObs) {
-    if (n.convoy2 || n.cleaner) return;
+    if (n.convoy2 || n.cleaner || n.crsCol) return;
     const right = this.rightLane(n.s);
     if (n.zz) { this.zigzag(n, leader, gap, playerObs, right); return; }
     if (n.phone) return;   // au téléphone : il ne pense pas à changer de voie

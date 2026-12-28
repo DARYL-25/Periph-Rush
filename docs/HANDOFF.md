@@ -1059,3 +1059,10 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - Garage : `NEW46` / `PERF46` (vehicles.js) = 10 modèles neufs conduisibles et offerts ; version `_hi` chargée à la demande (`factory.loadHi`), alias `CATALOG[id + '_hi']` non énumérable. Panneau à droite en paysage, caméra décalée par `setViewOffset`.
 - Daryl a demandé des répliques de vraies Renault (Clio, Captur, Trafic, Symbioz) : décliné (dessin protégé même sans logo). Les anciennes voitures nommées du garage n'ont pas été touchées.
 - Restent à refaire : motos, poids lourds, bus.
+
+## v47 — Police nationale, CRS, fourgons moyens, garage épuré, convois (déc. 2026)
+- `brigade` : SUV sept places de la police (marquages d'après photo : POLICE NATIONALE, coins bleu / rouge cernés de blanc, 17, carrés) ; `crs_van` : grand fourgon vitré (`vitre=1`), doubles bandes bleues, dômes. Ni écusson ni logo.
+- Fourgons moyens `cargo` et `comete` (2 faces) : `galbe` < 1 = flancs droits, `panneaux` = emboutis (zones 23 / 24), `rail`, `coulisse`, `feux` = hauteurs des feux verticaux. Genre des utilitaires du marché, pas la copie d'un modèle.
+- Toutes les anciennes voitures nommées sont supprimées du catalogue ; `progression.js` rend les pièces dépensées et reporte la sélection sur la Lutèce. `PLAYER_IDS` = Lutèce + `NEW46`.
+- `Traffic.spawnCRS()` : 5 ou 6 véhicules, toutes les 200 à 360 s (premier entre 70 et 150 s) ; moitié avec sirènes entre les files (`column`), moitié en déplacement dans une voie (gyrophares, sans sirène). Vérifié dans les 4 niveaux de trafic : la file reste entière.
+- Restent d'origine : motos, poids lourds, bus, dépanneuse, engins de la Ville.

@@ -5,7 +5,7 @@
 // d'abord, cache interrogé avec délai maximal, gros fichiers mis en cache après le démarrage du jeu.
 // ============================================================
 
-const V = '46', CACHE = 'periph-v' + V;
+const V = '47', CACHE = 'periph-v' + V;
 const CORE = ['./', 'index.html', 'css/style.css', 'dist/app-' + V + '.js'];
 const ASSETS = [
   '.',
@@ -14,8 +14,7 @@ const ASSETS = [
   'css/style.css',
   'fonts/barlow-semi-condensed-latin-500-normal.woff2', 'fonts/barlow-semi-condensed-latin-600-normal.woff2',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  'assets/clio3.glb',
-  'assets/cars45/lutece_hi.glb', 'assets/cars45/lutece.glb', 'assets/cars45/mistral.glb', 'assets/cars45/aurore.glb', 'assets/cars45/concorde.glb', 'assets/cars45/taxi.glb', 'assets/cars45/riviera.glb', 'assets/cars45/atlas.glb', 'assets/cars45/odyssee.glb', 'assets/cars45/cargo.glb', 'assets/cars45/furia.glb', 'assets/cars45/tramontane.glb', 'assets/cars45/tramontane_far.glb', 'assets/cars45/tramontane_ufar.glb', 'assets/cars45/meridien.glb', 'assets/cars45/meridien_far.glb', 'assets/cars45/meridien_ufar.glb',
+  'assets/cars45/lutece_hi.glb', 'assets/cars45/lutece.glb', 'assets/cars45/mistral.glb', 'assets/cars45/aurore.glb', 'assets/cars45/concorde.glb', 'assets/cars45/taxi.glb', 'assets/cars45/riviera.glb', 'assets/cars45/atlas.glb', 'assets/cars45/odyssee.glb', 'assets/cars45/cargo.glb', 'assets/cars45/furia.glb', 'assets/cars45/tramontane.glb', 'assets/cars45/tramontane_far.glb', 'assets/cars45/tramontane_ufar.glb', 'assets/cars45/meridien.glb', 'assets/cars45/comete.glb', 'assets/cars45/comete_far.glb', 'assets/cars45/comete_ufar.glb', 'assets/cars45/meridien_far.glb', 'assets/cars45/meridien_ufar.glb',
   'assets/cars45/lutece_far.glb', 'assets/cars45/mistral_far.glb', 'assets/cars45/aurore_far.glb', 'assets/cars45/concorde_far.glb', 'assets/cars45/taxi_far.glb', 'assets/cars45/riviera_far.glb', 'assets/cars45/atlas_far.glb', 'assets/cars45/odyssee_far.glb', 'assets/cars45/cargo_far.glb', 'assets/cars45/furia_far.glb',
   'assets/cars45/lutece_ufar.glb', 'assets/cars45/mistral_ufar.glb', 'assets/cars45/aurore_ufar.glb', 'assets/cars45/concorde_ufar.glb', 'assets/cars45/taxi_ufar.glb', 'assets/cars45/riviera_ufar.glb', 'assets/cars45/atlas_ufar.glb', 'assets/cars45/odyssee_ufar.glb', 'assets/cars45/cargo_ufar.glb', 'assets/cars45/furia_ufar.glb',
   'assets/fleet/m_maxi.glb', 'assets/fleet/m_maxi_far.glb', 'assets/fleet/m_maxi_ufar.glb', 'assets/fleet/m_scoot.glb', 'assets/fleet/m_scoot_far.glb', 'assets/fleet/m_scoot_ufar.glb', 'assets/fleet/m_road.glb', 'assets/fleet/m_road_far.glb', 'assets/fleet/m_road_ufar.glb', 'assets/fleet/m_trail.glb', 'assets/fleet/m_trail_far.glb', 'assets/fleet/m_trail_ufar.glb', 'assets/fleet/m_livreur.glb', 'assets/fleet/m_livreur_far.glb', 'assets/fleet/m_livreur_ufar.glb',

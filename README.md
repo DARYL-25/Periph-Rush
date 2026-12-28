@@ -1,7 +1,7 @@
 # Périph' Rush 🏁
 
 **Endless runner de conduite sur le boulevard périphérique parisien.**
-Départ Porte Maillot au volant d'une Clio 3 : parcours la plus grande distance,
+Départ Porte Maillot au volant d'une Lutèce : parcours la plus grande distance,
 boucle le plus de tours du périph, frôle le trafic… sans jamais toucher personne.
 La moindre collision met fin à la partie.
 
@@ -59,10 +59,7 @@ Jouable directement dans le navigateur, installable en PWA plein écran sur iPho
   parcs, terrains de sport, voies ferrées, Seine et canaux, Tribunal de Paris,
   tours Duo, Triangle, Mercuriales, Hyatt Porte Maillot ; ligne d'horizon (Tour Eiffel,
   Sacré-Cœur, Montparnasse, La Défense, Invalides, Parc des Princes, Stade de France).
-- **35+ véhicules** modélisés procéduralement, sans logos : Clio 2→6, Mégane, Scénic,
-  Trafic, 206→5008, C1/C3/C4, A 250, GLA, C 63 S, Série 1, M5, Yaris/Auris/Corolla,
-  A1/A3/Q3, RS 6, T-Max 530/560, X-Max, GS 1250, X-ADV + génériques, taxis, bus,
-  fourgons, dépanneuses, véhicules municipaux.
+- **Plus de 30 véhicules** au dessin original, sans marque : 11 à conduire, le reste dans le trafic (police, CRS, SAMU, fourgons…)
 - **Trafic vivant** : IA de suivi (IDM), changements de voie clignotant à l'appui,
   motos en interfile, chauffards rares (RS 6, M5, C 63 S), vagues de densité,
   bouchons fantômes qui redémarrent, insertions aux portes.

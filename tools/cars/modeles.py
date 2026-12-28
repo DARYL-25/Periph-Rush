@@ -43,10 +43,11 @@ def furia(c): return dict(wb=2.88, wr=.350, hw=.945, xf=2.375, xr=-2.365, a0=1.4
     roof_pts=[(-1.4, 1.225), (-1.1, 1.300), (-.8, 1.345), (-.4, 1.372), (-.05, 1.366), (.08, 1.346), (.2, 1.31)], roofline=(-.10, -.78), dlo=(.64, -.04, -.98, -1.60, (-1.68, 1.02)), mt=((-1.16, -.70), (.44, 0)), mont=.030, ws=[(-1, .920), (.70, .920), (.52, 1.292), (-1, 1.315)], rw=[(-1, 1.012), (.58, 1.020), (.44, 1.245), (-1, 1.272)],
     plF=.36, plR=.52, av=c.av_sport, ar=c.ar_fin, flank=dict(creux=.040, aile=.034, yl=.42, sl=.10, ar=.014, yc=.73, sc=.05), jante=dict(n=10, w=.026, twin=0, evase=.1), rim=.270, tw=.245, garde=.036, voie=.036, antenne=(-.80, 1.352), poi=.79, retro=('det', c.K), seat=(-.12, -.09), dash=(.62, .80))
 
-def cargo(c): return dict(wb=3.10, wr=.345, hw=.955, xf=2.48, xr=-2.50, a0=1.62, bp=.10, cowl=1.22, Y=(.22, .33, .66, .88, 1.00, 1.09, 1.16), nose=.75, tail=.25, pf=(2.6, 2.5), pr=(3.4, 4.2), g=[(1.66, -2.475, .075), (1.36, -2.465, .095), (1.02, -2.445, .130), (.72, -2.42, .175)], prg=(3.4, 4.2), rsd=(1.09, 1.08, 1.06, 1.03), wsd=.34, bowg=.012, bow=.016,
-    belt_pts=[(-2.6, 1.20), (-1.0, 1.20), (.2, 1.160), (.9, 1.125), (1.24, 1.120), (1.64, 1.165), (1.8, 1.17)], edge_pts=[(-2.6, 1.830), (-1.5, 1.852), (-.4, 1.862), (.4, 1.856), (.62, 1.846), (.74, 1.832), (1.1, 1.74)],
-    roof_pts=[(-2.5, 1.880), (-2.2, 1.905), (-1.2, 1.930), (-.2, 1.935), (.5, 1.922), (.70, 1.898), (.9, 1.85)], roofline=(.45, -2.20), crown=.045, dlo=(1.20, .60, 0, 0, None), panneau=.20, mt=((.98, 0),), ws=[(-1, 1.170), (.79, 1.170), (.66, 1.800), (-1, 1.825)], rw=None,
-    plF=.62, plR=.56, av=c.av_van, ar=c.ar_van, retro=('det', c.K2), ret=1.25, jante=dict(n=8, w=.040, twin=0, evase=.2, plein=1), rim=.215, tw=.215, arch=.030, garde=.055, bas=.42, poi=.80, antenne=(.35, 1.935), flank=dict(creux=.018, aile=.022, yc=.76, sc=0, ar=.006), capot=[(1.93, 0), (1.92, .35), (1.84, .56), (1.66, .68), (1.4, .74), (1.1, .77)])
+def cargo(c): return dict(wb=3.27, wr=.345, hw=.975, xf=2.62, xr=-2.62, a0=1.70, bp=.22, cowl=1.34, Y=(.22, .33, .66, .88, 1.00, 1.09, 1.16), nose=.75, tail=.20, galbe=.40, pf=(2.6, 2.5), pr=(3.8, 5.0), g=[(1.80, -2.600, .030), (1.48, -2.590, .055), (1.12, -2.570, .095), (.80, -2.545, .145)], prg=(3.8, 5.0), rsd=(1.05, 1.04, 1.02, .99), wsd=.34, bowg=.008, bow=.012,
+    belt_pts=[(-2.7, 1.20), (-1.0, 1.20), (.3, 1.165), (1.0, 1.130), (1.36, 1.122), (1.78, 1.168), (1.95, 1.175)], edge_pts=[(-2.7, 1.850), (-1.6, 1.872), (-.4, 1.882), (.5, 1.875), (.70, 1.862), (.82, 1.846), (1.2, 1.75)],
+    roof_pts=[(-2.6, 1.898), (-2.3, 1.922), (-1.2, 1.945), (-.1, 1.950), (.58, 1.936), (.78, 1.910), (.98, 1.86)], roofline=(.52, -2.30), crown=.040, dlo=(1.32, .70, 0, 0, None), panneau=.32, mt=((1.10, 0),), ws=[(-1, 1.172), (.82, 1.172), (.70, 1.812), (-1, 1.838)], rw=None,
+    panneaux=((-1.00, .10), (-2.36, -1.12)), rail=(-2.30, -1.06), coulisse=-1.06, feux=(.70, 1.36), plF=.62, plR=.56, av=c.av_van, ar=c.ar_van, retro=('det', c.K2), ret=1.25, jante=dict(n=10, w=.034, twin=0, evase=.1, plein=1), rim=.215, tw=.215, arch=.026, garde=.052, bas=.44, poi=.80, antenne=(.45, 1.955), flank=dict(creux=.012, aile=.020, yc=.80, sc=0, ar=.004), capot=[(1.93, 0), (1.92, .35), (1.84, .56), (1.66, .68), (1.4, .74), (1.1, .77)])
+def comete(c): return dict(cargo(c), xf=2.58, xr=-2.58, a0=1.70, wb=3.22, Y=(.21, .32, .68, .92, 1.045, 1.125, 1.185), nose=.6, belt_pts=[(-2.7, 1.225), (-1.0, 1.225), (.3, 1.190), (1.0, 1.158), (1.36, 1.150), (1.78, 1.198), (1.95, 1.205)], ws=[(-1, 1.202), (.83, 1.202), (.70, 1.812), (-1, 1.838)], g=[(1.86, -2.560, .030), (1.52, -2.552, .055), (1.13, -2.535, .095), (.80, -2.512, .145)], av=c.av_van2, feux=(.66, 1.12), jante=dict(n=12, w=.026, twin=0, evase=0, plein=1), panneaux=((-.98, .10), (-2.32, -1.10)), rail=(-2.26, -1.04), coulisse=-1.04)
 
 def taxi(c): return dict(concorde(c), extra=c.enseigne((.75, .75, .72)))
 def auto_ecole(c): return dict(mistral(c), extra=c.enseigne((.80, .80, .78), 0, (.05, .25, .08)))
@@ -61,21 +62,26 @@ def meridien(c): return dict(wb=2.80, wr=.352, hw=.930, xf=2.255, xr=-2.255, a0=
     roof_pts=[(-1.9, 1.445), (-1.7, 1.480), (-1.3, 1.528), (-.6, 1.574), (.02, 1.568), (.23, 1.546), (.40, 1.50)], roofline=(.02, -1.52), dlo=(.80, .15, -1.36, -1.54, (-1.60, 1.155)), mt=((-1.20, .08), (.56, 0)), ws=[(-1, 1.040), (.73, 1.040), (.575, 1.492), (-1, 1.518)], rw=[(-1, 1.135), (.65, 1.15), (.56, 1.398), (-1, 1.425)],
     bequet=(-1.805, 1.442, 1.14), plF=.47, plR=.57, av=c.av_ruban, ar=c.ar_ruban, arch=.022, garde=.050, bas=.31, jante=dict(n=5, w=.075, twin=0, evase=.35, courbe=.06), rim=.258, tw=.225, antenne=(-1.48, 1.508), poi=.80, flank=dict(creux=.036, aile=.026, yl=.44, sl=.06, yc=.755, sc=.03, ar=.012))
 
-def fourgon(c): return dict(wb=3.55, wr=.355, hw=1.00, xf=2.80, xr=-2.80, a0=1.84, bp=.42, cowl=1.50, Y=(.26, .40, .78, 1.00, 1.13, 1.23, 1.31), nose=.70, tail=.20, pf=(2.7, 2.6), pr=(3.6, 4.6), g=[(1.94, -2.785, .070), (1.66, -2.780, .085), (1.35, -2.765, .115), (1.08, -2.745, .155)], prg=(3.6, 4.6), rsd=(1.02, 1.01, 1.0, .98), wsd=.36, bowg=.010, bow=.014,
+def fourgon(c): return dict(galbe=.40, panneaux=((-1.12, .28), (-2.52, -1.24)), rail=(-2.45, -1.18), coulisse=-1.18, feux=(.66, 1.32), wb=3.55, wr=.355, hw=1.00, xf=2.80, xr=-2.80, a0=1.84, bp=.42, cowl=1.50, Y=(.26, .40, .78, 1.00, 1.13, 1.23, 1.31), nose=.70, tail=.20, pf=(2.7, 2.6), pr=(3.6, 4.6), g=[(1.94, -2.785, .028), (1.66, -2.780, .048), (1.35, -2.765, .085), (1.08, -2.745, .135)], prg=(3.6, 4.6), rsd=(1.02, 1.01, 1.0, .98), wsd=.36, bowg=.010, bow=.014,
     belt_pts=[(-2.9, 1.355), (-1.0, 1.350), (.4, 1.310), (1.1, 1.275), (1.52, 1.268), (1.94, 1.320), (2.1, 1.33)], edge_pts=[(-2.9, 2.205), (-1.6, 2.225), (-.2, 2.232), (.7, 2.222), (.96, 2.206), (1.10, 2.186), (1.5, 2.05)],
     roof_pts=[(-2.8, 2.262), (-2.4, 2.288), (-1.2, 2.312), (0, 2.316), (.8, 2.298), (1.04, 2.266), (1.25, 2.20)], roofline=(.75, -2.45), crown=.045, dlo=(1.48, .98, 0, 0, None), panneau=.53, mt=((1.30, 0),), ws=[(-1, 1.325), (.84, 1.325), (.735, 2.08), (-1, 2.11)], rw=None,
     plF=.70, plR=.55, av=c.av_fourgon, ar=c.ar_van, retro=('det', c.K2), ret=1.40, jante=dict(n=8, w=.044, twin=0, evase=.2, plein=1), rim=.218, tw=.225, arch=.030, garde=.060, bas=.42, poi=.80, antenne=(.55, 2.300), flank=dict(creux=.014, aile=.020, yc=.77, sc=0, ar=.004), capot=[(1.93, 0), (1.92, .35), (1.84, .56), (1.70, .66), (1.5, .73), (1.3, .77)])
 
 import livrees as V
-def _pol(m, S):
-    X = S['X']; a0 = S['a0']; a1 = a0 - S['wb']
-    V.bande(m, 30, lambda Q: np.minimum(np.minimum(Q[:, 0] - a0 + .62 - (Q[:, 1] - .7) * .55, 2.6 - Q[:, 0]), .98 - Q[:, 1]), mask=None)                      # coin bleu sur l'aile avant
-    V.bande(m, 31, lambda Q: np.minimum(np.minimum(a1 + .55 + (Q[:, 1] - .8) * .55 - Q[:, 0], Q[:, 1] - .62), .985 - Q[:, 1]), mask=None)                   # pan rouge à l'arrière
+def brigade(c): return dict(wb=2.84, wr=.356, hw=.925, xf=2.32, xr=-2.32, a0=1.42, bp=-.34, cowl=.74, Y=(.235, .370, .615, .790, .905, 1.010, 1.095), nose=.62, tail=.55, hood=.02, pf=(2.8, 2.6), pr=(2.7, 2.9), g=[(1.14, -2.235, .105), (.865, -2.165, .140), (.540, -2.070, .190), (.245, -1.985, .245)], rsd=(.62, .48, .36, .26),
+    belt_pts=[(-2.5, 1.17), (-2.2, 1.165), (-1.7, 1.13), (-.6, 1.088), (.4, 1.055), (.76, 1.050), (1.14, 1.115), (1.35, 1.125)], edge_pts=[(-2.4, 1.50), (-2.06, 1.535), (-1.70, 1.560), (-1.0, 1.588), (-.4, 1.598), (.08, 1.588), (.26, 1.576), (.6, 1.51)],
+    roof_pts=[(-2.2, 1.555), (-2.0, 1.585), (-1.5, 1.622), (-.7, 1.648), (.0, 1.642), (.22, 1.622), (.38, 1.58)], roofline=(.02, -1.78), dlo=(.72, .14, -1.80, -1.94, (-1.99, 1.225)), mt=((-1.24, .05), (.56, 0)), ws=[(-1, 1.120), (.735, 1.120), (.59, 1.566), (-1, 1.592)], rw=[(-1, 1.185), (.67, 1.20), (.595, 1.515), (-1, 1.54)],
+    bequet=(-2.030, 1.562, 1.18), plF=.555, plR=.700, av=c.av_brigade, ar=c.ar_brigade, arch=.050, garde=.055, bas=.36, barres=(-.20, -1.85), jante=dict(n=5, w=.040, twin=.19, evase=.2), rim=.246, tw=.225, antenne=(-1.80, 1.612), ret=1.05, flank=dict(creux=.030, aile=.028, yl=.46, yc=.76, sc=.02, ar=.012))
 def _polT(C, S, m):
-    V.texte(C, S, m, 'cote', 'POLICE', -.05, .690, .175, V.BL); xs = -.75
-    for i, q in enumerate((V.BL, V.BC, V.RO)): V.forme(C, S, m, 'cote', [(-.62 - i * .050, .60), (-.575 - i * .050, .60), (-.545 - i * .050, .775), (-.59 - i * .050, .775)], q)
-    V.texte(C, S, m, 'arriere', 'POLICE', 0, .745, .085, V.BC, zones=(31,)); V.texte(C, S, m, 'avant', 'POLICE', 0, .862, .070, V.BC, zones=(0, 30)); V.rampe(C, S, -.10)
-def police_pn(c): return dict(meridien(c), livree=_pol, marquage=_polT, couleurs={30: ('det', V.BL), 31: ('det', V.RO)}, antenne=(-1.2, 1.53))
+    a0 = S['a0']; a1 = a0 - S['wb']
+    V.mots(C, S, m, 'cote', -.04, .832, .145); V.drapeau(C, S, m, (-.70, .715), .205)
+    V.coin(C, S, m, 'cote', [(a0 - .52, .985), (a0 + .02, 1.005), (a0 + .40, .905), (a0 + .32, .80), (a0 - .02, .845), (a0 - .30, .770)], V.BP)
+    V.coin(C, S, m, 'cote', [(-.80, .985), (-1.36, .985), (-1.86, .80), (-1.80, .62), (-1.62, .76), (-1.42, .822), (-1.14, .800), (-.96, .71)], V.RP)
+    V.mots(C, S, m, 'arriere', -.05, .895, .078, col2=V.GF); V.drapeau(C, S, m, (.27, .810), .125, False)
+    V.coin(C, S, m, 'arriere', [(-.70, .945), (-.46, .945), (-.70, .82)], V.BP, .007, lod=1); V.coin(C, S, m, 'arriere', [(.46, .945), (.70, .945), (.70, .82)], V.RP, .007, lod=1)
+    V.texte(C, S, m, 'arriere', '17', -.50, .735, .075, V.BP, lod=1, st='large'); V.carres(C, S, m, .592, -.56, .16, .046)
+    V.rampe(C, S, -.05, 1.16); V.dome(C, -1.30, 1.63, 0, (.35, .36, .38), .045, .09, False)
+def police_pn(c): return dict(brigade(c), marquage=_polT)
 def _smur(m, S): V.bande(m, 18, lambda Q: np.minimum(Q[:, 1] - .56, .80 - Q[:, 1])); V.damier(m, 19, .56, 2, .12, -2.4, 2.4)
 def _smurT(C, S, m): V.texte(C, S, m, 'cote', 'SAMU', .22, .880, .105, V.BL); V.texte(C, S, m, 'arriere', 'SMUR', 0, .745, .085, V.BL); V.texte(C, S, m, 'avant', 'SMUR', 0, .860, .060, V.BL); V.rampe(C, S, -.10)
 def smur_vl(c): return dict(meridien(c), livree=_smur, marquage=_smurT, couleurs={18: ('det', V.JA), 19: ('det', V.VE)}, antenne=(-1.2, 1.53))
@@ -92,30 +98,34 @@ def _van(z=(), txt=(), pl=None, chev=None, dam=None, extra=None):
         if extra: extra(C, S, m)
     return dict(livree=L, marquage=T)
 def crs_van(c):
+    P = [np.array([(-1.42, y), (-2.02 + k, y), (-2.75 + k, y + .95)]) for y, k in ((.98, 0.), (1.12, .10))]
+    def dl(Q, v): 
+        d = 9.
+        for a, b in zip(v[:-1], v[1:]): e = b - a; r = Q - a; t = np.clip((r @ e) / (e @ e), 0, 1); d = np.minimum(d, np.linalg.norm(r - t[:, None] * e, axis=1))
+        return d
     def L(m, S):
-        for i in (0, .24): V.bande(m, 18, lambda Q: np.minimum(.075 - np.abs(Q[:, 0] + 2.15 + i - (Q[:, 1] - .8) * .55), np.minimum(Q[:, 1] - .5, 1.30 - Q[:, 1])))
+        for v in P: V.bande(m, 18, lambda Q: np.minimum(.042 - dl(Q, v), Q[:, 0] + 2.72), mask=lambda m: m.N[:, 2] - .5)
     def T(C, S, m):
-        V.texte(C, S, m, 'cote', 'POLICE', -.72, 1.66, .34, V.BC); V.texte(C, S, m, 'cote', 'CRS', .98, 1.04, .15, V.BC); V.texte(C, S, m, 'arriere', 'POLICE', -.42, 1.62, .15, V.BC)
-        for i, q in enumerate((V.BL, V.BC, V.RO)): V.forme(C, S, m, 'cote', [(-1.72 - i * .085, 1.49), (-1.645 - i * .085, 1.49), (-1.645 - i * .085, 1.83), (-1.72 - i * .085, 1.83)], q)
-        V.rampe(C, S, .62, 1.35)
-        for z in (-.42, .42): C.add('det', c.tube([(2.80, .42, z), (2.90, .50, z), (2.91, .80, z), (2.86, 1.02, z)], .026, 7), V.DKK, lod=2)
-        for y in (.52, .78, 1.0): C.add('det', c.tube([(2.90 if y < .9 else 2.865, y, z) for z in (-.62, -.3, 0, .3, .62)], .024, 7), V.DKK, lod=2)
-    return dict(fourgon(c), livree=L, marquage=T, couleurs={18: ('det', (.03, .16, .75))}, antenne=(.1, 2.33))
-def samu_umh(c): return dict(fourgon(c), **_van([(18, .72, 1.02)], [('cote', 'SAMU 75', -.95, 1.72, .30, V.BL), ('cote', 'URGENCES', -.95, 1.42, .13, V.BL), ('arriere', 'SAMU', -.42, 1.70, .16, V.BL), ('avant', 'AMBULANCE', 0, 1.13, .07, V.BL)], dam=(.72, 2, .15, -2.85, 2.85), chev=(.60, 1.30, 2, .34), extra=lambda C, S, m: (V.rampe(C, S, .62, 1.35))), couleurs={18: ('det', V.JA), 19: ('det', V.VE), 30: ('det', V.JA), 31: ('det', V.RO)}, antenne=(.1, 2.33))
-def patrol_van(c): return dict(fourgon(c), **_van([(18, .74, .98)], [('cote', 'INTERVENTION', -.95, 1.70, .20, V.BL)], chev=(.60, 2.12, 2, .40), extra=lambda C, S, m: V.rampe(C, S, .62, 1.35, (.95, .32, .01))), couleurs={18: ('det', V.BL), 30: ('det', V.BC), 31: ('det', V.RO)}, antenne=(.1, 2.33))
+        V.mots(C, S, m, 'cote', -.36, 1.035, .185, col2=V.BC2); V.drapeau(C, S, m, (-1.13, .885), .235); V.texte(C, S, m, 'cote', 'CRS', .84, 1.03, .10, V.RP, st='large', lod=1)
+        V.texte(C, S, m, 'arriere', 'CRS', -.45, 1.63, .16, V.RP, st='large'); V.mots(C, S, m, 'arriere', -.45, 1.13, .092, col2=V.BC2); V.carres(C, S, m, .815, -.70, .20, .055); V.drapeau(C, S, m, (-.175, 1.03), .150, False)
+        for k in (0., .17): V.forme(C, S, m, 'arriere', [(.30 + k, .74), (.385 + k, .74), (.665 + k, 1.48), (.58 + k, 1.48)], (.03, .06, .85))
+        y = float(S['roofy'](.55)); V.dome(C, .55, y - .035, .62); V.dome(C, -2.45, float(S['roofy'](-2.4)) - .035, .66); C.add('lensR', c.outw(c.rbox((-2.765, 2.235, 0), (.05, .045, .34), .012, 2)), lod=2)
+    return dict(fourgon(c), vitre=1, livree=L, marquage=T, couleurs={18: ('det', (.03, .06, .85))}, antenne=(.1, 2.33))
+def samu_umh(c): return dict(fourgon(c), **_van([(18, .72, 1.02)], [('cote', 'SAMU 75', -.42, 1.78, .28, V.BL), ('cote', 'URGENCES', -.42, 1.50, .12, V.BL), ('arriere', 'SAMU', -.42, 1.70, .16, V.BL), ('avant', 'AMBULANCE', 0, 1.13, .07, V.BL)], dam=(.72, 2, .15, -2.85, 2.85), chev=(.60, 1.30, 2, .34), extra=lambda C, S, m: (V.rampe(C, S, .62, 1.35))), couleurs={18: ('det', V.JA), 19: ('det', V.VE), 30: ('det', V.JA), 31: ('det', V.RO)}, antenne=(.1, 2.33))
+def patrol_van(c): return dict(fourgon(c), **_van([(18, .74, .98)], [('cote', 'INTERVENTION', -.42, 1.76, .19, V.BL)], chev=(.60, 2.12, 2, .40), extra=lambda C, S, m: V.rampe(C, S, .62, 1.35, (.95, .32, .01))), couleurs={18: ('det', V.BL), 30: ('det', V.BC), 31: ('det', V.RO)}, antenne=(.1, 2.33))
 def master_b(c): return fourgon(c)
 def livr_bleu(c):
     def P(m, S): V.bande(m, 18, lambda Q: np.minimum(.040 - np.abs(Q[:, 1] - .92 - .34 * c.sm(-.6, .3, Q[:, 0])), .36 - Q[:, 0]))
-    return dict(fourgon(c), **_van((), [('cote', 'LIVRAISON', -1.0, 1.72, .24, V.BC), ('arriere', 'LIVRAISON', -.42, 1.66, .10, V.BC)], pl=P), couleurs={18: ('det', (.01, .33, .55))})
+    return dict(fourgon(c), **_van((), [('cote', 'LIVRAISON', -.42, 1.76, .23, V.BC), ('arriere', 'LIVRAISON', -.42, 1.66, .10, V.BC)], pl=P), couleurs={18: ('det', (.01, .33, .55))})
 def livr_expr(c):
     def P(m, S): V.bande(m, 18, lambda Q: -1.25 - Q[:, 0] + (Q[:, 1] - 1.4) * .5, mask=lambda m: np.minimum(m.yinv(m.P[:, 1]) - .42, -m.P[:, 0]))
     return dict(fourgon(c), **_van((), [('cote', 'EXPRESS', -.42, 1.78, .22, V.VE), ('cote', '100 % ELECTRIQUE', -.42, 1.53, .095, V.VE)], pl=P), couleurs={18: ('det', (.02, .30, .09))})
 def _pro(b, t1, t2, tel, col, x, y, h, ban, **k): return dict(b, **_van(ban, [('cote', t1, x, y, h, col), ('cote', t2, x, y - h * 1.05, h * .45, col), ('cote', tel, x, y - h * 1.75, h * .42, (.03, .03, .035)), ('arriere', t1, -.42, y, h * .42, col)], **k))
-def pro_btp(c): return dict(_pro(fourgon(c), 'TRAVAUX PUBLICS', 'VOIRIE - RESEAUX', '01 00 00 00 00', (.02, .02, .025), -1.0, 1.78, .20, [(18, .86, .98)], extra=lambda C, S, m: V.rampe(C, S, .62, .60, (.95, .32, .01))), couleurs={18: ('det', (.02, .02, .025))}, antenne=(.1, 2.33))
-def pro_loc(c): return dict(_pro(fourgon(c), 'LOCATION', 'UTILITAIRES 12 M3', '0 800 00 00 00', V.VE, -1.0, 1.78, .27, [(18, .84, .98), (19, 1.00, 1.05)]), couleurs={18: ('det', V.VE), 19: ('det', V.JA)})
-def pro_demen(c): return dict(_pro(fourgon(c), 'DEMENAGEMENTS', 'GARDE-MEUBLES', '01 00 00 00 00', (.10, .02, .22), -1.0, 1.78, .22, [(18, .84, 1.02)]), couleurs={18: ('det', (.10, .02, .22))})
-def pro_plomb(c): return dict(_pro(cargo(c), 'PLOMBERIE', 'CHAUFFAGE - SANITAIRE', '01 00 00 00 00', V.BL, -1.05, 1.56, .19, [(18, .70, .84), (19, .86, .90)], extra=lambda C, S, m: V.galerie(C, S, -2.05, .15, 'echelle')), couleurs={18: ('det', V.BL), 19: ('det', V.RO)}, antenne=(.45, 1.93))
-def pro_elec(c): return dict(_pro(cargo(c), 'ELECTRICITE', 'DEPANNAGE 7J/7', '01 00 00 00 00', (.02, .02, .025), -1.05, 1.56, .18, [(18, .70, .86), (19, .88, .91)], extra=lambda C, S, m: V.galerie(C, S, -2.05, .15, 'echelle')), couleurs={18: ('det', V.OR), 19: ('det', (.02, .02, .025))}, antenne=(.45, 1.93))
-def pro_charge(c): return dict(cargo(c), marquage=lambda C, S, m: V.galerie(C, S, -2.05, .15, 'cartons'), antenne=(.45, 1.93))
+def pro_btp(c): return dict(_pro(fourgon(c), 'TRAVAUX PUBLICS', 'VOIRIE - RESEAUX', '01 00 00 00 00', (.02, .02, .025), -.42, 1.88, .150, [(18, .86, .98)], extra=lambda C, S, m: V.rampe(C, S, .62, .60, (.95, .32, .01))), couleurs={18: ('det', (.02, .02, .025))}, antenne=(.1, 2.33))
+def pro_loc(c): return dict(_pro(fourgon(c), 'LOCATION', 'UTILITAIRES 12 M3', '0 800 00 00 00', V.VE, -.42, 1.86, .26, [(18, .84, .98), (19, 1.00, 1.05)]), couleurs={18: ('det', V.VE), 19: ('det', V.JA)})
+def pro_demen(c): return dict(_pro(fourgon(c), 'DEMENAGEMENTS', 'GARDE-MEUBLES', '01 00 00 00 00', (.10, .02, .22), -.42, 1.88, .160, [(18, .84, 1.02)]), couleurs={18: ('det', (.10, .02, .22))})
+def pro_plomb(c): return dict(_pro(cargo(c), 'PLOMBERIE', 'CHAUFFAGE - SANITAIRE', '01 00 00 00 00', V.BL, -.45, 1.62, .17, [(18, .70, .84), (19, .86, .90)], extra=lambda C, S, m: V.galerie(C, S, -2.10, .25, 'echelle')), couleurs={18: ('det', V.BL), 19: ('det', V.RO)}, antenne=(.60, 1.94))
+def pro_elec(c): return dict(_pro(comete(c), 'ELECTRICITE', 'DEPANNAGE 7J/7', '01 00 00 00 00', (.02, .02, .025), -.44, 1.63, .165, [(18, .70, .86), (19, .88, .91)], extra=lambda C, S, m: V.galerie(C, S, -2.10, .25, 'echelle')), couleurs={18: ('det', V.OR), 19: ('det', (.02, .02, .025))}, antenne=(.60, 1.94))
+def pro_charge(c): return dict(cargo(c), marquage=lambda C, S, m: V.galerie(C, S, -2.10, .25, 'cartons'), antenne=(.60, 1.94))
 
-MODELS = {f.__name__: f for f in (lutece, mistral, aurore, concorde, riviera, atlas, odyssee, furia, cargo, taxi, auto_ecole, tramontane, meridien, fourgon, police_pn, smur_vl, crs_van, samu_umh, patrol_van, master_b, livr_bleu, livr_expr, pro_btp, pro_loc, pro_demen, pro_plomb, pro_elec, pro_charge)}
+MODELS = {f.__name__: f for f in (lutece, mistral, aurore, concorde, riviera, atlas, odyssee, furia, cargo, taxi, auto_ecole, tramontane, meridien, fourgon, comete, brigade, police_pn, smur_vl, crs_van, samu_umh, patrol_van, master_b, livr_bleu, livr_expr, pro_btp, pro_loc, pro_demen, pro_plomb, pro_elec, pro_charge)}

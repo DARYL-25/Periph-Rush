@@ -19,6 +19,7 @@ def shape(p):
     S['xm'] = a0 - .055; S['xn'] = a1 + .105; S['ref'] = 6; S.setdefault('bow', .022); S.setdefault('bowg', .05); S.setdefault('wsd', .36); S.setdefault('crown', .05)
     b, c = S.get('pf', (2.7, 2.3)), S.get('pr', (2.4, 2.4)); nf, nr = S.get('nose', 1.), S.get('tail', 1.); S.setdefault('rsd', (.67, .52, .38, .26))
     of = [.322, .117, .047, .017, 0, .002, .027, .072, .162]; ore = [.362, .142, .057, .017, 0, .004, .032, .067, .097]; iw = [.20, .060, .026, .022, .018, .004, 0, .022, .050]
+    if S.get('galbe'): iw = [iw[0], iw[1]] + [q * S['galbe'] for q in iw[2:]]
     yf = [.190, .185, .250, .370, .485, .585, .660, .728, .790]; ys = [.185, .180, .245, .370, .500, .625, .715, .795, .868]; yr = S.get('yr', [.235, .250, .330, .430, .540, .660, .775, .880, .955]); kk = [2, 2, 1, 1, 1, 1, 2, 1, 2]
     pf = [(2.4, 2.6), b, b, b, b, b, b, (b[0] - .1, b[1] - .05), (b[0] - .2, b[1] - .2)]; pr = [(2.4, 2.6)] + [c] * 7 + [(c[0], c[1])]; hd = S.get('hood', 0)
     L = [('l%d' % i, xf - of[i] * (nf if i > 4 else 1), xr + ore[i] * (nr if i > 4 else 1), hw - iw[i], Yf(yf[i]) + hd * (0, 0, 0, 0, 0, 0, .3, .7, 1)[i], Yf(ys[i]), Yf(yr[i]), pf[i], pr[i], kk[i]) for i in range(9)]
@@ -42,6 +43,7 @@ def flank(m, S):
 def build(S):
     lod = S['lod']; m = body_surface(S, 330 if lod < 2 else 200); m.lod = lod; m.yinv, m.xinv, m.ks = S['Yi'], S['Xi'], S['ks']; flank(m, S); hw = S['hw']; wr = S['wr']; a0, a1 = S['ax']
     C = Car(); vitrage(m, S); S['av'](m, S); S['ar'](m, S); flancs(m, S)
+    if S.get('panneaux'): emboutis(m, S)
     if S.get('livree'): S['livree'](m, S)
     recess(m, 1, .004, 10); recess(m, 4, .012, 10); recess(m, 7, .045, 7); recess(m, 14, .014, 7); recess(m, 15, .004, 7); recess(m, 13, .003, 13)
     hole = lambda R: (lambda a: lambda Q: np.where(Q[:, 1] > wr, R - np.hypot(Q[:, 0] - a, Q[:, 1] - wr), R - np.abs(Q[:, 0] - a))); zm = lambda m: m.P[:, 2] - .45; ga = S.get('garde', .048); la = S.get('arch', 0)
@@ -51,7 +53,7 @@ def build(S):
     m.drop(9)
     if la: recess(m, 11, -.006, 22)
     hem(m, S, wr + ga, .42, 21 if la else 0, 16); recess(m, 3, .010, 3)
-    ZM = {0: ('paint', None), 1: ('glass', None), 2: ('det', K2), 3: ('det', (.006, .006, .007)), 4: ('glass', None), 5: ('lensF', None), 6: ('lensR', None), 7: ('det', (.008, .008, .009)), 8: ('bright', None), 10: ('det', K), 11: ('det', K2), 21: ('det', K2), 22: ('det', K2), 12: ('det', (.16, .006, .005)), 13: ('glass', None), 14: ('det', DK), 15: ('bright', None), 16: ('det', DK), 17: ('det', GR), **S.get('couleurs', {})}
+    ZM = {0: ('paint', None), 1: ('glass', None), 2: ('det', K2), 3: ('det', (.006, .006, .007)), 4: ('glass', None), 5: ('lensF', None), 6: ('lensR', None), 7: ('det', (.008, .008, .009)), 8: ('bright', None), 10: ('det', K), 11: ('det', K2), 21: ('det', K2), 22: ('det', K2), 12: ('det', (.16, .006, .005)), 13: ('glass', None), 14: ('det', DK), 15: ('bright', None), 16: ('det', DK), 23: ('paint', None), 24: ('paint', None), 17: ('det', GR), **S.get('couleurs', {})}
     if lod >= 3: ZM[13] = ('lensR', None); ZM[4] = ('lensF', None)
     for z, (mat, col) in ZM.items():
         f = m.F[m.R == z]
@@ -102,11 +104,25 @@ def vitrage(m, S):
     if S.get('montant'): a, b = S['montant']; zone(m, 'sideA', lambda Q: np.minimum(np.minimum(Q[:, 0] - a, b - Q[:, 0] + (Q[:, 1] - 1.2) * .3), Q[:, 1] - bl(np.clip(Q[:, 0], -2.3, 1)) - .02), 10, mask=lambda m: np.minimum(m.N[:, 2] - .2, .72 - m.N[:, 1]))
     if S.get('toit'): zone(m, 'sideA', lambda Q: Q[:, 1] - e(np.clip(Q[:, 0], *[S['edge_pts'][i][0] for i in (0, -1)])) - .006, S['toit'], mask=lambda m: np.minimum(m.N[:, 1] - .3, S['g'][3][0] + .02 - m.P[:, 0]))
 
+def emboutis(m, S):
+    """fourgons : panneaux emboutis des flancs et des portes arrière, rail de porte, baies vitrées en option"""
+    e, bl = S['edge'], S['belt']; side = lambda m: m.N[:, 2] - .55
+    for x0, x1 in S['panneaux']:
+        xs = np.linspace(x0 + .02, x1 - .02, 8); p = np.array([(x, float(e(x)) - .13) for x in xs] + [(x, float(bl(x)) - .02) for x in xs[::-1]])
+        if S.get('vitre'): zone(m, 'sideA', lambda Q: sd_poly(Q, p + [0, .02], .05) - .012, 10, mask=side); zone(m, 'sideA', lambda Q: sd_poly(Q, p + [0, .02], .05) - .034, 1, only=(10,), mask=side)
+        else: zone(m, 'sideA', p, 23, r=.06, mask=side)
+    r = S.get('rail'); 
+    if r: zone(m, 'sideA', lambda Q: np.minimum(.013 - np.abs(Q[:, 1] - bl(np.clip(Q[:, 0], -2.4, 1)) + .085), np.minimum(Q[:, 0] - r[0], r[1] - Q[:, 0])), 3, mask=side)
+    re = lambda m: -m.N[:, 0] - .75; zt = S['hw'] - S['g'][3][2]; yt = float(e(S['xr'] + .3)) - .10; yb = float(S['Yf'](.88)); zz = zt - .16
+    for a, b in ((yb + .06, yt), (float(S['Yf'](.55)), yb - .04)): zone(m, 'zy', [(.075, a), (zz, a), (zz, b), (.075, b)], 23, r=.05, mask=re)
+    if S.get('poignee', 1): zone(m, 'zy', [(.05, yb - .01), (.26, yb - .01), (.26, yb + .035), (.05, yb + .035)], 10, only=(0, 23), r=.012, mask=re)
+    recess(m, 23, .009, 24)
+
 def flancs(m, S):
     b = S.get('bas', .285); zone(m, 'side', lambda Q: np.minimum(b - Q[:, 1], 1.1 - np.abs(Q[:, 0] + .05)), 2)
-    g = .0055; sd = lambda m: np.minimum(m.N[:, 2] - .30, m.yinv(m.P[:, 1]) - .20); yt = .955; l = lambda pts, how, mask=None: line(pts, how, g, m, 3, only=(0, 2, 30, 31, 32, 33), mask=mask)
+    g = .0055; sd = lambda m: np.minimum(m.N[:, 2] - .30, m.yinv(m.P[:, 1]) - .20); yt = .955; l = lambda pts, how, mask=None: line(pts, how, g, m, 3, only=(0, 2, 23, 30, 31, 32, 33), mask=mask)
     l([(.76, .22), (.80, .40), (.815, .60), (.79, .80), (.70, .94)], 'side', sd); l([(-.345, .22), (-.345, yt)], 'side', sd); l([(-.62, b - .02), (.768, b - .02)], 'side', sd)
-    if S.get('panneau'): l([(-1.10, .60), (-.345, .60)], 'side', sd); l([(-1.02, .62), (-.99, yt)], 'side', sd)
+    if S.get('panneau'): xs = float(S['Xi'](S.get('coulisse', S['bp'] - 1.15))); l([(xs, b + .02), (xs, yt + .75)], 'side', sd); l([(-.345, yt), (-.345, yt + .75)], 'side', sd)
     else: l([(-.62, .22), (-.74, .33)] + [tuple(q) for q in curve([(-.74, .33), (-.86, .56), (-1.03, .73), (-1.17, .84), (-1.235, .97)], 24)], 'side', sd)
     l(curve(S.get('capot', [(1.86, 0), (1.845, .30), (1.76, .52), (1.55, .655), (1.2, .715), (.86, .742)]), 40), 'top', lambda m: np.minimum(m.N[:, 1] - .2, m.P[:, 0] - S['X'](.75)))
     c = lambda m: np.minimum(m.N[:, 2] - .3, .1 - np.abs(m.yinv(m.P[:, 1]) - .72)); q = np.array([(-1.50, .69), (-1.36, .69), (-1.36, .80), (-1.50, .80)]); q[:, 0] += S.get('trappe', 0)
@@ -195,6 +211,32 @@ def ar_ruban(m, S):
     for k in range(7): x = .50 + k * .082; zone(m, 'rear', [(x, .806), (x + .062, .806), (x + .062, .822), (x, .822)], 6, only=(13,), r=.003)
     bas_ar(m, .42); hayon(m, .58, .58, .795)
 
+def ar_brigade(m, S):
+    """SUV sept places : feux en deux blocs carrés reliés par un jonc, seuil haut"""
+    tl = [(.56, .790), (.56, .905), (.84, .915), (1.12, .900), (1.10, .800), (.84, .785)]; zone(m, 'rear', tl, 13, r=.016)
+    for a, b in ((.585, .70), (.725, .86)): zone(m, 'rear', lambda Q: np.minimum(.007 - np.abs(sd_poly(Q, [(a, .806), (b, .806), (b, .892), (a, .892)], .01) - .009), .3 - 0 * Q[:, 0]), 6, only=(13,))
+    zone(m, 'rear', lambda Q: np.minimum(.012 - np.abs(Q[:, 1] - .85), np.minimum(Q[:, 0] - .885, 1.07 - Q[:, 0])), 6, only=(13,)); zone(m, 'rear', lambda Q: seg(Q, .868, .008, -1, .545), 10)
+    bas_ar(m, .45, False); zone(m, 'rear', [(.62, .385), (.90, .385), (.90, .415), (.62, .415)], 12, only=(2,), r=.004); hayon(m, .57, .46, .78)
+
+def av_brigade(m, S):
+    """SUV sept places : optiques rectangulaires à double trait, calandre à lames verticales"""
+    L = [(.50, .640), (.49, .745), (.82, .775), (1.08, .785), (1.06, .690), (.84, .645)]; zone(m, 'front', L, 4, r=.014)
+    for y in (.660, .735): zone(m, 'front', lambda Q: np.minimum(.0062 - np.abs(Q[:, 1] - y - (Q[:, 0] - .5) * .075), .24 - np.abs(Q[:, 0] - .765)), 5, only=(4,))
+    modules(m, (.56, .65, .74), .688, .028, .064)
+    zone(m, 'front', [(-1, .555), (.44, .560), (.47, .64), (.455, .745), (-1, .735)], 7, r=.012)
+    for i in range(8): zone(m, 'front', lambda Q, x=.028 + i * .056: np.minimum(.0165 - np.abs(Q[:, 0] - x), .115 - np.abs(Q[:, 1] - .648)), 14, only=(7,))
+    zone(m, 'front', [(-1, .300), (.62, .300), (.68, .35), (.64, .430), (-1, .430)], 7, r=.015); bouclier(m, .37); zone(m, 'front', [(-1, .205), (.46, .205), (.54, .265), (-1, .265)], 17, only=(2,), r=.01)
+    for y in (.345, .388): zone(m, 'front', lambda Q: seg(Q, y, .008, -1, .8), 14, only=(7,))
+    zone(m, 'front', [(.78, .40), (.95, .41), (.95, .50), (.80, .49)], 7, r=.015); zone(m, 'front', lambda Q: .024 - np.hypot(Q[:, 0] - .87, Q[:, 1] - .45), 5, only=(7,))
+
+def av_van2(m, S):
+    """fourgon moyen, seconde face : optiques trapézoïdales, calandre fine sous capot, bouclier brut en deux étages"""
+    P = [(.58, .590), (.55, .735), (.80, .775), (1.02, .800), (1.03, .720), (.90, .600)]; zone(m, 'front', P, 4, r=.022); zone(m, 'front', lambda Q: np.minimum(.0070 - np.abs(Q[:, 1] - .612 - np.clip(Q[:, 0] - .86, 0, 9) * .75), .17 - np.abs(Q[:, 0] - .775)), 5, only=(4,)); modules(m, (.64, .745), .655, .050, .076)
+    zone(m, 'front', [(-1, .655), (.52, .655), (.51, .725), (-1, .735)], 7, r=.012); zone(m, 'front', lambda Q: seg(Q, .694, .008, -1, .48), 15, only=(7,))
+    bouclier(m, .53); zone(m, 'front', [(-1, .30), (.62, .30), (.68, .43), (-1, .43)], 7, only=(2,), r=.02)
+    for i in range(3): zone(m, 'front', lambda Q, y=.325 + i * .038: seg(Q, y, .009, -1, .8), 14, only=(7,))
+    zone(m, 'front', [(.78, .33), (.94, .34), (.94, .43), (.80, .43)], 7, only=(2,), r=.02); zone(m, 'front', lambda Q: .026 - np.hypot(Q[:, 0] - .865, Q[:, 1] - .385), 5, only=(7,))
+
 def ar_masque(m, S):
     M = [(-1, .745), (.42, .745), (.52, .715), (.98, .730), (1.08, .800), (1.04, .855), (.55, .860), (-1, .835)]; zone(m, 'rear', M, 13, r=.012)
     for i in range(3): zone(m, 'rear', lambda Q, y=.745 + i * .040: np.minimum(.0125 - np.abs(Q[:, 1] - y), np.minimum(sd_poly(Q, M, .012) - .006, Q[:, 0] - .56 - i * .03)), 6, only=(13,))
@@ -203,7 +245,7 @@ def ar_masque(m, S):
 def bas_ar(m, y=.425, cata=True):
     if cata: zone(m, 'rear', [(.62, .465), (.86, .468), (.86, .490), (.62, .485)], 12, r=.004)
     zone(m, 'rear', lambda Q: np.minimum(y - Q[:, 1], 1.35 - Q[:, 0]), 2)
-def hayon(m, x0=.62, y0=.60, haut=.80): line([(x0, .40), (x0 + .025, .60), (x0 + .04, haut)], 'rear', .0055, m, 3, only=(0, 2, 30, 31, 32, 33)); line([(-1, y0), (x0 + .025, y0)], 'rear', .0055, m, 3, only=(0, 2, 30, 31, 32, 33))
+def hayon(m, x0=.62, y0=.60, haut=.80): line([(x0, .40), (x0 + .025, .60), (x0 + .04, haut)], 'rear', .0055, m, 3, only=(0, 2, 23, 30, 31, 32, 33)); line([(-1, y0), (x0 + .025, y0)], 'rear', .0055, m, 3, only=(0, 2, 23, 30, 31, 32, 33))
 
 def ar_lame(m, S):
     tl = [(.50, .905), (.52, .815), (.78, .800), (1.12, .835), (1.17, .880), (1.02, .925), (.78, .925)]; zone(m, 'rear', tl, 13, r=.012)
@@ -231,7 +273,9 @@ def ar_suv(m, S):
     zone(m, 'rear', [(-1, .830), (.49, .830), (.485, .868), (-1, .868)], 10, r=.006); bas_ar(m, .47, False); zone(m, 'rear', [(-1, .27), (.46, .27), (.52, .34), (-1, .34)], 17, only=(2,), r=.01); zone(m, 'rear', [(.70, .42), (.92, .42), (.92, .443), (.70, .443)], 12, only=(2,), r=.004); hayon(m, .60, .60, .79)
 
 def ar_van(m, S):
-    tl = [(.80, .640), (.80, 1.02), (.94, 1.03), (.96, .640)]; zone(m, 'rear', tl, 13, r=.015); zone(m, 'rear', lambda Q: np.minimum(sd_poly(Q, tl, .015) - .008, np.maximum(Q[:, 1] - .80, .765 - Q[:, 1])), 6, only=(13,)); bas_ar(m, .47); line([(0.003, .47), (0.003, 1.62)], 'rear', .009, m, 3); line([(-1, .50), (.78, .50), (.785, 1.62)], 'rear', .0055, m, 3)
+    a, b = S.get('feux', (.640, 1.02)); tl = [(.815, a), (.815, b), (.945, b + .02), (.965, a)]; zone(m, 'rear', tl, 13, only=(0, 23), r=.018); h = (b - a) / 4
+    zone(m, 'rear', lambda Q: np.minimum(sd_poly(Q, tl, .018) - .010, np.maximum(np.abs(Q[:, 1] - a - h * .5) * -1 + h * .42, np.minimum(b - Q[:, 1], Q[:, 1] - a - h * 1.75))), 6, only=(13,)); zone(m, 'rear', lambda Q: np.minimum(sd_poly(Q, tl, .018) - .012, h * .30 - np.abs(Q[:, 1] - a - h * 1.35)), 15, only=(13,))
+    bas_ar(m, .47); line([(0.003, .47), (0.003, 1.62)], 'rear', .009, m, 3); line([(-1, .50), (.785, .50), (.79, 1.62)], 'rear', .0055, m, 3)
 
 # ---------- éléments rapportés
 def surf(m, x, y): f = m.F[m.R == 0]; c = m.P[f].mean(1); i = np.argmin((c[:, 0] - x) ** 2 + (c[:, 1] - y) ** 2 + 9 * (c[:, 2] < .5)); return c[i], m.N[f[i]].mean(0)
@@ -309,4 +353,4 @@ JOUEUR = ('lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odysse
 if __name__ == '__main__':
     out = sys.argv[2] if len(sys.argv) > 2 else '/tmp/cars'
     from modeles import MODELS
-    for n in ([q for q in MODELS if q != 'fourgon'] if sys.argv[1] == 'all' else sys.argv[1].split(',')): make(n, out, sys.argv[3] if len(sys.argv) > 3 else ('0123' if n in JOUEUR else '123'))
+    for n in ([q for q in MODELS if q not in ('fourgon', 'brigade')] if sys.argv[1] == 'all' else sys.argv[1].split(',')): make(n, out, sys.argv[3] if len(sys.argv) > 3 else ('0123' if n in JOUEUR else '123'))
