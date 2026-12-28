@@ -72,6 +72,8 @@ export const CATALOG = {
     cols: [P.grisNardo, P.noir, P.bleuSport, P.blancNacre, P.rougeSport, P.argent, P.jaune], w: 0 },
   tornade: { name: 'Tornade', kind: 'hatch', dims: [4.319, 1.799, 1.434], wb: 2.67, wr: 0.328, plateR: 0.71, plateF: 0.5, plateXF: 2.165, plateXR: 2.110, brakeY: 0.82,
     cols: [P.rougeSport, P.bleuSport, P.blancNacre, P.noir, P.grisF, P.argent, P.orange], w: 0 },
+  basalte: { name: 'Basalte', kind: 'suv', dims: [5.06, 1.992, 1.645], wb: 3.0, wr: 0.4, plateR: 0.805, plateF: 0.52, plateXF: 2.532, plateXR: 2.512, brakeY: 0.93, v8: true,
+    cols: [0x4b5057, 0x1550b4, P.noir, P.blancNacre, P.vertF, P.rougeSport, P.grisNardo], w: 0 },   // v63 : SUV coupé V8, dessin propre au jeu
   foudre: { name: 'Foudre', kind: 'sedan', dims: [4.756, 1.839, 1.426], wb: 2.84, wr: 0.336, plateR: 0.7, plateF: 0.45, plateXF: 2.374, plateXR: 2.348, brakeY: 0.82, v8: true,
     cols: [P.grisF, P.noir, P.blancNacre, P.argent, P.bleuNuit, P.rougeSport, P.grisNardo], w: 0 },
   zephyr: { name: 'Zéphyr', kind: 'hatch', dims: [4.284, 1.789, 1.456], wb: 2.619, wr: 0.324, plateR: 0.71, plateF: 0.44, plateXF: 2.136, plateXR: 2.093, brakeY: 0.81,
@@ -190,11 +192,11 @@ for (const id of Object.keys(CATALOG)) {
 }
 
 // alias « <id>_hi » (non énumérables : ni trafic, ni garage)
-for (const id of ['azur', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize', 'mistral', 'tramontane', 'aurore', 'meridien', 'atlas', 'riviera', 'concorde', 'odyssee', 'u6', 'u10', 'u14', 'u17', 'furia']) Object.defineProperty(CATALOG, id + '_hi', { value: CATALOG[id], enumerable: false });
+for (const id of ['azur', 'basalte', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize', 'mistral', 'tramontane', 'aurore', 'meridien', 'atlas', 'riviera', 'concorde', 'odyssee', 'u6', 'u10', 'u14', 'u17', 'furia']) Object.defineProperty(CATALOG, id + '_hi', { value: CATALOG[id], enumerable: false });
 export const TRAFFIC_IDS = Object.keys(CATALOG).filter((id) => (CATALOG[id].w || 0) > 0);
 // v46 : modèles neufs conduisibles (version _hi avec habitacle, chargée à la demande)
 const PERF46 = {
-  azur: [180, 0.50, 0.77, 0.60], garance: [200, 0.60, 0.72, 0.68], onyx: [215, 0.68, 0.75, 0.74], tornade: [220, 0.72, 0.84, 0.76], foudre: [250, 1.0, 0.80, 0.92], zephyr: [205, 0.62, 0.76, 0.70], alize: [185, 0.56, 0.74, 0.68],
+  azur: [180, 0.50, 0.77, 0.60], garance: [200, 0.60, 0.72, 0.68], onyx: [215, 0.68, 0.75, 0.74], tornade: [220, 0.72, 0.84, 0.76], foudre: [250, 1.0, 0.80, 0.92], basalte: [250, 0.96, 0.70, 0.90], zephyr: [205, 0.62, 0.76, 0.70], alize: [185, 0.56, 0.74, 0.68],
   mistral: [150, 0.42, 0.78, 0.55], tramontane: [175, 0.52, 0.66, 0.62], aurore: [195, 0.64, 0.74, 0.70], meridien: [185, 0.70, 0.62, 0.70],
   atlas: [185, 0.56, 0.58, 0.64], riviera: [205, 0.62, 0.66, 0.70], concorde: [215, 0.68, 0.68, 0.74], odyssee: [180, 0.48, 0.52, 0.60], u6: [165, 0.38, 0.48, 0.52], u10: [155, 0.32, 0.40, 0.48], u14: [150, 0.28, 0.34, 0.45], u17: [145, 0.24, 0.28, 0.42], furia: [240, 0.94, 0.78, 0.86],
 };
@@ -204,7 +206,7 @@ export const isLocal = (id, m) => !!(m.emergency || m.municipal || m.taxi || /^(
 export const teinte = (id, i) => { const m = CATALOG[id], n = m.cols.length, L = m.util ? m.livs : [], k = (i ?? 0) % (n + L.length); return k < n ? m.cols[k] : { liv: L[k - n] }; };
 export const NEW46 = Object.keys(PERF46);
 // v47 : le garage ne propose plus que les modèles neufs (les anciennes voitures nommées ont été retirées à la demande de Daryl)
-export const NEW54 = ['azur', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize'];   // v54 : en tête du garage
+export const NEW54 = ['azur', 'garance', 'onyx', 'tornade', 'foudre', 'basalte', 'zephyr', 'alize'];   // v54 : en tête du garage
 export const PLAYER_IDS = [...NEW54, 'lutece', ...NEW46.filter((id) => !NEW54.includes(id))];
 
 // ============================================================

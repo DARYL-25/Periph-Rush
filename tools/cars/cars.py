@@ -92,7 +92,7 @@ def wheels(C, S):
     L = [bar, hub] + parts; rim = (np.vstack([p[0] for p in L]), np.vstack([p[1] for p in L]), np.vstack([p[2] + o for p, o in zip(L, np.cumsum([0] + [len(p[0]) for p in L[:-1]]))]))
     for (nm, ax, s) in (('FL', 0, 1), ('FR', 0, -1), ('RL', 1, 1), ('RR', 1, -1)):
         c = np.array([S['ax'][ax], R, s * -(S['hw'] - S.get('voie', .045) - h)]); q = np.array([1, 1, -s])       # gauche = −z
-        for mat, p in (('tire', tire), ('rim', rim), ('rim', disc), ('tire', back))[:4 if lod < 3 else 2]: C.add(mat, (p[0] * q + c, p[1] * q, p[2] if -s > 0 else p[2][:, ::-1]), None, wheel='Wheel' + nm, w=99.)
+        for mat, p in (('tire', tire), ('rim', rim), ('rim', disc), ('tire', back))[:4 if lod < 3 else 2]: nr = st.get('noir') if p is rim else None; C.add('det' if nr else mat, (p[0] * q + c, p[1] * q, p[2] if -s > 0 else p[2][:, ::-1]), nr, wheel='Wheel' + nm, w=99.)
 
 def vitrage(m, S):
     e = S['edge']; bl = S['belt']; side = lambda m: m.N[:, 2] - .35; fr = lambda m: np.minimum(m.N[:, 0] - .1, m.P[:, 0] - S['g'][3][0] + .42); re = lambda m: np.minimum(-m.N[:, 0] - .10, S['g'][3][1] + .55 - m.P[:, 0])

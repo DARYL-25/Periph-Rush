@@ -1084,6 +1084,12 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `js/vegetation.js` : arbres (6 essences × 3 variantes × 3 niveaux), touffes, vigne vierge. Au-delà de 20 m du bord, un arbre n'a jamais le niveau le plus fin (`by2` dans `vegetation()`), sinon on dépasse 750 k triangles.
 - Nouveaux champs de profil : `trot` (trottoir sans muret), `ouie` (fentes au pied du muret), `bc` (couleur du garde-corps), `bush` (densité de buissons), `fo` (largeur de la bande plate devant le talus).
 
+## v63 — Basalte, SUV coupé V8
+
+- Nouveau modèle conduisible `basalte` (dessin original, généré par `tools/cars/moderne.py basalte`), fichiers `assets/cars56/basalte_{hi,far}.glb`, offert d'office, placé après la Foudre dans le garage, sept teintes. Absent du trafic (`w: 0`).
+- Générateur : la grille s'élargit avec les ailes et les hanches (sinon la tôle était coupée) ; `jante.noir` donne des jantes sombres.
+- `assets/cars58/feux.json` : entrée `basalte` ajoutée.
+
 ## v62 — habillages de flotte sobres, sans texte
 
 - `js/livrees.js` : les 9 habillages d'utilitaires et les 2 de semi-remorques sont refaits d'après des photos de flottes réelles (gabarits, gammes de couleurs, emplacement de l'emblème) : flanc uni, grand emblème derrière la cabine, couleur sur les portes arrière. Aucun texte ; seuls restent les disques de vitesse 80 / 90 à l'arrière des semi-remorques. Emblèmes originaux : ne jamais reprendre ni approcher un logo réel.

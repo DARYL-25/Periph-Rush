@@ -107,14 +107,14 @@ async function boot() {
   {
     const { GLTFLoader } = await import('../vendor/GLTFLoader.js');
     // v45 : modèles neufs (tools/cars) ; les autres restent dans assets/fleet
-    const V55 = new Set(['azur', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize']);   // v55 : tools/cars/moderne.py
+    const V55 = new Set(['azur', 'garance', 'onyx', 'tornade', 'foudre', 'basalte', 'zephyr', 'alize']);   // v55 : tools/cars/moderne.py
     const V45 = new Set(['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'taxi', 'auto_ecole', 'tramontane', 'meridien', 'police_pn', 'smur_vl', 'crs_van', 'samu_umh', 'patrol_van',
       'taxi_b', 'vtc', 'bus', 'bus_noct', 'semi', 'semi_frigo', 'semi_cit', 'semi_pv', 'convoi', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'pompiers', 'laveuse', 'm_maxi', 'm_scoot', 'm_road', 'm_trail', 'm_livreur', 'm_police']);
     const V57 = new Set(['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'tramontane', 'meridien', 'taxi', 'taxi_b', 'vtc', 'auto_ecole', 'police_pn', 'smur_vl']);   // v57 : trafic refait (tools/cars/moderne.py)
     const V58 = new Set(['u6', 'u10', 'u14', 'u17', 'semi', 'semi_frigo', 'fourgon', 'livraison']);   // v58 : utilitaires et camions à livrée
     const dirOf = (f) => /^u(6|10|14|17)(_|$)/.test(f) ? 'assets/cars61/' : V58.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars58/' : V57.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars57/' : (V55.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars56/' : V45.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars45/' : 'assets/fleet/');
     const FLEET = [['lutece', 'lutece_hi'], ['lutece_t', 'lutece'], ['mistral'], ['aurore'], ['concorde'], ['taxi'], ['riviera'], ['atlas'], ['odyssee'], ['u6'], ['u10'], ['u14'], ['u17'], ['furia'], ['tramontane'], ['meridien'], 
-      ['azur', 'azur_far'], ['garance', 'garance_far'], ['onyx', 'onyx_far'], ['tornade', 'tornade_far'], ['foudre', 'foudre_far'], ['zephyr', 'zephyr_far'], ['alize', 'alize_far'],   // v54 : version légère en attendant _hi
+      ['azur', 'azur_far'], ['garance', 'garance_far'], ['onyx', 'onyx_far'], ['tornade', 'tornade_far'], ['foudre', 'foudre_far'], ['basalte', 'basalte_far'], ['zephyr', 'zephyr_far'], ['alize', 'alize_far'],   // v54 : version légère en attendant _hi
       ['m_maxi'], ['m_scoot'], ['m_road'], ['m_trail'], ['m_livreur'], ['police_pn'], ['crs_van'], ['w_heavy'], ['m_police'], ['patrol_van'],
       ['smur_vl'], ['samu_umh'], ['auto_ecole'], 
       ['taxi_b'], ['vtc'], ['bus'], ['bus_noct'], ['semi'], ['semi_frigo'], ['semi_cit'], ['semi_pv'], ['convoi'], ['fourgon'], ['livraison'], ['depanneuse'], ['municipal'], ['pompiers'], ['laveuse']];

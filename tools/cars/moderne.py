@@ -55,7 +55,7 @@ def volume(D):
 
 def maillage(S, h=.0125):
     from skimage.measure import marching_cubes
-    yb = S['yb']; X = np.arange(S['xr'] - .05, S['xf'] + .05, h); Y = np.arange(yb, S['H'] + .03, h); Z = np.arange(0, S['hw'] + .06, h); F = np.empty((len(X), len(Y), len(Z)), np.float32); g = np.stack(np.meshgrid(Y, Z, indexing='ij'), -1)
+    yb = S['yb']; X = np.arange(S['xr'] - .05, S['xf'] + .05, h); Y = np.arange(yb, S['H'] + .03, h); Z = np.arange(0, S['hw'] + .06 + max(0, S['aile'] + S.get('hanche', .020) - .06), h); F = np.empty((len(X), len(Y), len(Z)), np.float32); g = np.stack(np.meshgrid(Y, Z, indexing='ij'), -1)
     for i in range(0, len(X), 24):
         xs = X[i:i + 24]; P = np.empty((len(xs),) + g.shape[:2] + (3,)); P[..., 0] = xs[:, None, None]; P[..., 1:] = g; F[i:i + 24] = S['comps'](P)['F']
     V, T, _, _ = marching_cubes(F, 0.); V = V * h + [X[0], yb, 0]; fz = V[:, 2] < 1e-6; fy = V[:, 1] < yb + 1e-6; e = 2e-4
@@ -344,9 +344,29 @@ def smur_vl():
             x = -1.80 + .12 * i; y = .56 + .12 * (i % 2); V.decal_sym(C, S, m, b(x, x + .12, y, y + .12), (x + .06, y + .06), (.06, .06), V.VE, lod=2, up=.0036)
     def T(C, S, m): damier(C, S, m); V.texte(C, S, m, 'cote', 'SAMU', .22, .905, .095, V.BL); V.texte(C, S, m, 'arriere', 'SMUR', 0, .872, .060, V.BL); V.texte(C, S, m, 'avant', 'SMUR', 0, .625, .060, V.BL); V.rampe(C, S, -.10)
     return dict(meridien(), marquage=T, garni=0)
+def basalte():                                                       # SUV coupé V8 : pavillon fuyant, hanches larges, bandeau arrière pleine largeur
+    H, L = 1.645, 5.06; xr = -L / 2
+    av = dict(phare=[(.54, .706), (.53, .742), (.88, .770), (1.24, .806), (1.33, .800), (1.22, .752), (.90, .720)], rp=.006,
+        drl=[([(.548, .727), (.90, .752), (1.28, .792)], .0072)], mod=[(.62, .716, .070, .017, .08), (.72, .724, .070, .017, .08), (.82, .732, .070, .017, .08)],
+        noir=[(-1, .585), (.36, .585), (.50, .690), (.52, .738), (-1, .730)],
+        grilles=[([(-1, .598), (.345, .598), (.475, .692), (.485, .722), (-1, .716)], .010, (.622, .646, .670, .694), .0040, 14), ([(-1, .268), (.70, .268), (.78, .330), (.66, .500), (-1, .520)], .014, (.318, .372, .426, .478), .0045, 14)],
+        ouies=[([(.90, .285), (1.14, .315), (1.25, .640), (1.12, .655), (1.02, .480), (.86, .400)], .012)], traits=[([(.985, .345), (1.135, .590)], .0085, 5), ([(.90, .335), (1.02, .500)], .0060, 14)])
+    ar = dict(noir=[(-1, .800), (.50, .800), (1.10, .800), (1.32, .860), (1.26, .905), (.60, .888), (-1, .880)], rn=.010,
+        feu=[(-1, .822), (.62, .824), (1.02, .816), (1.28, .862), (1.24, .893), (.62, .872), (-1, .862)], rf=.006,
+        trait=[([(-.1, .850), (.62, .856), (1.23, .882)], .0085), ([(.74, .834), (1.02, .832), (1.22, .866)], .0065)],
+        bas=[(-1, .10), (1.40, .10), (1.40, .330), (1.12, .345), (.96, .430), (.66, .470), (-1, .470)], rb=.02, cata=(.80, .515),
+        decoupes=[([(-1, .215), (.40, .215), (.50, .390), (-1, .390)], .012, 7), ([(1.08, .40), (1.15, .41), (1.22, .66), (1.17, .68)], .010, 7)], traits=[([(x, .222), (x, .384)], .0075, 14) for x in (.12, .25, .38)])
+    return dict(L=L, W=1.985, H=H, wb=3.000, fo=.935, yb=.235, wr=.400, rim=.312, tw=.300, recul=.44, bp=-.22, cot=1.78, berline=1, malle=1.215, becquet=.022,
+        nez=.945, capot=1.090, cowl_y=1.150, ceint=(1.085, 1.125, 1.200), pli=(.880, .105, .006), pente=.62, creux=.030, bas=.034, mont_bas=.10, aile=.060, la=.17, hanche=.056, dome=.030, zd=.42, cf=.25, k_coin=.18, k_nez=.10,
+        custode=(-1.78, 1.05), mt=((-1.24, .14),), hay=(.64, .640), toitr=[(xr + 1.80, H - .012), (xr + 1.20, H - .072), (xr + .72, H - .165)],
+        lun=[(1.02, .13), (1.20, .17), (1.27, .285), (1.37, .485), (1.46, .665), (1.488, .700), (1.505, .640), (1.65, .56)], kb=.62, bl=.13, lunette=(1.245, 1.442), aileron=(xr + .665, H - .172),
+        pra=[(.10, .11), (.22, .050), (.32, .010), (.42, 0), (.55, .004), (.60, .014), (.64, .036), (.78, .044), (.90, .030), (1.00, .026), (1.10, .026)],
+        arete=((.46, .670), (.62, .280), .026, .055), joue=.026, garde=.034, garni=.050, lame=.300, plF=.52, plR=.805, av=av, ar=ar, retro=('det', (.018, .018, .02)), jante=dict(n=5, w=.030, twin=.22, evase=.05, courbe=0, noir=(.050, .052, .058)),
+        pots=((.62, .300, .056, .044), (.755, .304, .056, .044)))
+
 TRAFIC = dict(mistral=mistral, lutece=lutece, aurore=aurore, concorde=concorde, riviera=riviera, furia=furia, tramontane=tramontane, atlas=atlas, meridien=meridien, odyssee=odyssee)
 SERVICE = dict(taxi=taxi, taxi_b=taxi_b, vtc=vtc, auto_ecole=auto_ecole, police_pn=police_pn, smur_vl=smur_vl)
-MODELES = dict(azur=azur, garance=garance, onyx=onyx, tornade=tornade, foudre=foudre, zephyr=zephyr, alize=alize)
+MODELES = dict(azur=azur, garance=garance, onyx=onyx, tornade=tornade, foudre=foudre, zephyr=zephyr, alize=alize, basalte=basalte)
 JOUABLES = list(MODELES); MODELES.update(TRAFIC); MODELES.update(SERVICE)
 
 def make(name, out, levels='0123'):

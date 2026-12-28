@@ -5,7 +5,7 @@
 // d'abord, cache interrogé avec délai maximal, gros fichiers mis en cache après le démarrage du jeu.
 // ============================================================
 
-const V = '62', CACHE = 'periph-v' + V;
+const V = '63', CACHE = 'periph-v' + V;
 const CORE = ['./', 'index.html', 'css/style.css', 'dist/app-' + V + '.js'];
 const ASSETS = [
   '.',
@@ -21,7 +21,7 @@ const ASSETS = [
   'assets/cars57/lutece_ufar.glb', 'assets/cars57/mistral_ufar.glb', 'assets/cars57/aurore_ufar.glb', 'assets/cars57/concorde_ufar.glb', 'assets/cars57/taxi_ufar.glb', 'assets/cars57/riviera_ufar.glb', 'assets/cars57/atlas_ufar.glb', 'assets/cars57/odyssee_ufar.glb', 'assets/cars57/furia_ufar.glb',
   'assets/cars45/m_maxi.glb', 'assets/cars45/m_maxi_far.glb', 'assets/cars45/m_maxi_ufar.glb', 'assets/cars45/m_scoot.glb', 'assets/cars45/m_scoot_far.glb', 'assets/cars45/m_scoot_ufar.glb', 'assets/cars45/m_road.glb', 'assets/cars45/m_road_far.glb', 'assets/cars45/m_road_ufar.glb', 'assets/cars45/m_trail.glb', 'assets/cars45/m_trail_far.glb', 'assets/cars45/m_trail_ufar.glb', 'assets/cars45/m_livreur.glb', 'assets/cars45/m_livreur_far.glb', 'assets/cars45/m_livreur_ufar.glb',
   'assets/cars57/police_pn.glb', 'assets/cars57/police_pn_far.glb', 'assets/cars57/police_pn_ufar.glb', 'assets/cars45/crs_van.glb', 'assets/cars45/crs_van_far.glb', 'assets/cars45/crs_van_ufar.glb', 'assets/fleet/w_heavy.glb', 'assets/cars45/m_police.glb', 'assets/cars45/m_police_far.glb', 'assets/cars45/m_police_ufar.glb', 'assets/cars45/patrol_van.glb',
-  'assets/cars56/azur_hi.glb', 'assets/cars56/azur_far.glb', 'assets/cars56/garance_hi.glb', 'assets/cars56/garance_far.glb', 'assets/cars56/onyx_hi.glb', 'assets/cars56/onyx_far.glb', 'assets/cars56/tornade_hi.glb', 'assets/cars56/tornade_far.glb', 'assets/cars56/foudre_hi.glb', 'assets/cars56/foudre_far.glb', 'assets/cars56/zephyr_hi.glb', 'assets/cars56/zephyr_far.glb', 'assets/cars56/alize_hi.glb', 'assets/cars56/alize_far.glb',
+  'assets/cars56/azur_hi.glb', 'assets/cars56/azur_far.glb', 'assets/cars56/garance_hi.glb', 'assets/cars56/garance_far.glb', 'assets/cars56/onyx_hi.glb', 'assets/cars56/onyx_far.glb', 'assets/cars56/tornade_hi.glb', 'assets/cars56/tornade_far.glb', 'assets/cars56/foudre_hi.glb', 'assets/cars56/foudre_far.glb', 'assets/cars56/basalte_hi.glb', 'assets/cars56/basalte_far.glb', 'assets/cars56/zephyr_hi.glb', 'assets/cars56/zephyr_far.glb', 'assets/cars56/alize_hi.glb', 'assets/cars56/alize_far.glb',
   'assets/cars57/taxi_b.glb', 'assets/cars57/taxi_b_far.glb', 'assets/cars57/taxi_b_ufar.glb',
   'assets/cars57/vtc.glb', 'assets/cars57/vtc_far.glb', 'assets/cars57/vtc_ufar.glb',
   'assets/cars45/bus.glb', 'assets/cars45/bus_far.glb', 'assets/cars45/bus_ufar.glb',
