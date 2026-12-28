@@ -51,14 +51,14 @@ export const CATALOG = {
   odyssee: { name: 'Odyssée', kind: 'mono', dims: [4.55, 1.86, 1.66], wb: 2.8, wr: 0.334, plateR: 0.74, plateF: 0.45, plateXF: 2.268, plateXR: 2.227, brakeY: 0.91,
     cols: [P.argent, P.bleuNuit, P.beige, ...commonCols], w: 4 },
   // ——— v58 : utilitaires (tools/cars/modeles.py) — un modèle par gabarit, livrées projetées par js/livrees.js ; 60 % de blancs dans le trafic ———
-  u6: { name: 'Fourgon 6 m³', kind: 'van', dims: [5.3, 1.95, 1.97], wb: 3.28, wr: 0.345, plateR: 0.6, plateF: 0.62, brakeY: 1.10, util: true, livZone: [-2.65, 0.28, 0.55, 1.96, 0.95], livs: [0, 1, 2, 3, 4, 5, 6], livP: 0.4,
-    cols: [P.blancVan, P.grisF, P.noir, P.bleuNuit, P.rouge], colT: [P.blancVan], w: 9 },
-  u10: { name: 'Fourgon 10 m³', kind: 'van', dims: [5.55, 2.04, 2.5], wb: 3.68, wr: 0.355, plateR: 0.62, plateF: 0.7, brakeY: 1.10, util: true, livZone: [-2.775, 0.385, 0.58, 2.49, 1.0], livs: [0, 1, 2, 3, 4, 5, 6], livP: 0.4,
-    cols: [P.blancVan, P.grisF, P.noir, P.bleuNuit, P.rouge], colT: [P.blancVan], w: 4 },
-  u14: { name: 'Fourgon 14 m³', kind: 'van', dims: [6.2, 2.04, 2.55], wb: 4.33, wr: 0.355, plateR: 0.62, plateF: 0.7, brakeY: 1.10, util: true, livZone: [-3.1, 0.71, 0.58, 2.54, 1.0], livs: [0, 1, 2, 3, 4, 5, 6], livP: 0.4,
-    cols: [P.blancVan, P.grisF, P.noir, P.bleuNuit, P.rouge], colT: [P.blancVan], w: 3.5 },
-  u17: { name: 'Fourgon 17 m³', kind: 'van', dims: [6.85, 2.04, 2.8], wb: 4.33, wr: 0.355, plateR: 0.62, plateF: 0.7, brakeY: 1.10, util: true, livZone: [-3.425, 1.035, 0.58, 2.79, 1.0], livs: [0, 1, 2, 3, 4, 5, 6], livP: 0.4,
-    cols: [P.blancVan, P.grisF, P.noir, P.bleuNuit, P.rouge], colT: [P.blancVan], w: 2 },
+  u6: { name: 'Fourgon 6 m³', kind: 'van', dims: [5.3, 1.95, 1.97], wb: 3.28, wr: 0.345, plateR: 0.6, plateF: 0.62, brakeY: 1.10, util: true, livZone: [-2.65, 0.28, 0.55, 1.96, 0.95], livs: [0, 1, 2, 3, 4, 5, 6, 7, 8], livP: 0.4,
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 9 },
+  u10: { name: 'Fourgon 10 m³', kind: 'van', dims: [5.55, 2.04, 2.5], wb: 3.68, wr: 0.355, plateR: 0.62, plateF: 0.7, brakeY: 1.10, util: true, livZone: [-2.775, 0.385, 0.58, 2.49, 1.0], livs: [0, 1, 2, 3, 4, 5, 6, 7, 8], livP: 0.4,
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 4 },
+  u14: { name: 'Fourgon 14 m³', kind: 'van', dims: [6.2, 2.04, 2.55], wb: 4.33, wr: 0.355, plateR: 0.62, plateF: 0.7, brakeY: 1.10, util: true, livZone: [-3.1, 0.71, 0.58, 2.54, 1.0], livs: [0, 1, 2, 3, 4, 5, 6, 7, 8], livP: 0.4,
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 3.5 },
+  u17: { name: 'Fourgon 17 m³', kind: 'van', dims: [6.85, 2.04, 2.8], wb: 4.33, wr: 0.355, plateR: 0.62, plateF: 0.7, brakeY: 1.10, util: true, livZone: [-3.425, 1.035, 0.58, 2.79, 1.0], livs: [0, 1, 2, 3, 4, 5, 6, 7, 8], livP: 0.4,
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 2 },
   tramontane: { name: 'Tramontane', kind: 'suv', dims: [4.19, 1.8, 1.55], wb: 2.62, wr: 0.338, plateR: 0.77, plateF: 0.5, plateXF: 2.092, plateXR: 2.046, brakeY: 0.93,
     cols: [P.orange, P.blancNacre, P.bleuNuit, ...commonCols, P.grisBleu], w: 7 },
   meridien: { name: 'Méridien', kind: 'suv', dims: [4.51, 1.87, 1.58], wb: 2.8, wr: 0.352, plateR: 0.77, plateF: 0.5, plateXF: 2.25, plateXR: 2.206, brakeY: 0.93,
@@ -114,9 +114,9 @@ export const CATALOG = {
   vtc: { name: 'VTC', kind: 'sedan', dims: [4.62, 1.83, 1.47], wb: 2.73, wr: 0.328, plateR: 0.71, plateF: 0.44, plateXF: 2.304, plateXR: 2.261, brakeY: 0.85,
     cols: [0xeeefee], w: 2.4 },
   fourgon: { name: 'Fourgon', kind: 'box', dims: [6.2, 2.18, 3.12], wb: 3.89, wr: 0.355, plateR: 0.52, plateF: 0.7,
-    livZone: [-3.08, 0.76, 0.86, 3.12, 1.08], livs: [7, 7, 2, 0], livP: 1, cols: [P.blancVan, P.blancVan, P.gris, P.jaune], w: 3 },
+    livZone: [-3.08, 0.76, 0.86, 3.12, 1.08], livs: [4, 5, 0, 1], livP: 1, cols: [P.blancVan, P.blancVan, P.gris, P.jaune], w: 3 },
   livraison: { name: 'Livraison', kind: 'box', dims: [6.6, 2.18, 3.12], wb: 4.29, wr: 0.355, plateR: 0.52, plateF: 0.7,
-    livZone: [-3.28, 0.96, 0.86, 3.12, 1.08], livs: [7, 3, 6], livP: 1, cols: [P.blancVan, P.blancVan, P.gris], w: 2, stripe: true },
+    livZone: [-3.28, 0.96, 0.86, 3.12, 1.08], livs: [6, 6, 2, 3, 8], livP: 1, cols: [P.blancVan, P.blancVan, P.gris], w: 2, stripe: true },
   // v23 : bus urbain (livrée blanche à bandeau vert jade) et bus de nuit (bleu nuit, bandeau bleu ciel), girouette à LED
   bus: { name: 'Bus', kind: 'bus', dims: [12.0, 2.55, 3.12], wb: 5.9, wr: 0.48, plateR: 0.66, plateF: 0.47,
     cols: [0xe9ebea], w: 1.2, day: true, livery: 'jade' },
@@ -140,14 +140,14 @@ export const CATALOG = {
   roadster: { glbId: 'm_road', name: 'Roadster', kind: 'moto', dims: [2.08, 0.82, 1.45], wb: 1.45, wr: 0.312, plateR: 0.62, plateX: -0.965, moto: 'naked',
     cols: [P.rougeVif, P.noir, P.grisF, P.bleu], w: 3 },
   semi: { name: 'Poids lourd', kind: 'semi', dims: [16.5, 2.55, 4.0], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
-    livZone: [-8.23, 5.46, 1.18, 3.98, 1.275], livs: [8], livP: 1, cols: [P.blanc, P.bleuF, P.rouge, P.grisF, P.vertF, P.blancVan], w: 1.2 },
+    livZone: [-8.23, 5.46, 1.18, 3.98, 1.275], livs: [9], livP: 1, cols: [P.blanc, P.bleuF, P.rouge, P.grisF, P.vertF, P.blancVan], w: 1.2 },
   // v22 : porte-voitures, citerne, frigorifique
   semi_pv: { name: 'Porte-voitures', kind: 'semi', trailer: 'carrier', dims: [16.5, 2.55, 4.1], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
     cols: [P.blanc, P.rouge, P.bleuF], w: 0.4 },
   semi_cit: { name: 'Citerne', kind: 'semi', trailer: 'tanker', dims: [14.6, 2.55, 4.0], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
     cols: [P.blanc, P.rouge, P.vertF], w: 0.3 },
   semi_frigo: { name: 'Frigorifique', kind: 'semi', trailer: 'frigo', dims: [16.5, 2.55, 4.0], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
-    livZone: [-8.23, 5.46, 1.18, 3.98, 1.275], livs: [9], livP: 1, cols: [P.blanc, P.bleuF, P.grisF], w: 0.5 },
+    livZone: [-8.23, 5.46, 1.18, 3.98, 1.275], livs: [10], livP: 1, cols: [P.blanc, P.bleuF, P.grisF], w: 0.5 },
   scooter_liv: { glbId: 'm_livreur', name: 'Scooter livraison', kind: 'moto', dims: [1.98, 0.82, 1.45], wb: 1.368, wr: 0.245, plateR: 0.52, plateX: -0.908, moto: 'scooter', topbox: true,
     cols: [P.noir, P.blanc, P.grisF, P.rouge], w: 2.6 },
   // v22 : Police nationale — SUV compact gris, livrée 2020 (flèches bleue / rouge, POLICE) — tools/blender/v22_build.py
@@ -298,6 +298,18 @@ function tireGeometry(T, wr, tw = 0.245) {
 //                      FABRIQUE
 // ============================================================
 // positions des halos : [x avant, y, z droite, vers l'avant ?]
+// v60 : optique allumée avec du relief — alvéoles lumineuses, fond de cabochon plus sombre — au lieu d'un aplat uni
+export function optique(m, fond, coeur) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'varying vec3 vOp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOp = position;');
+    sh.fragmentShader = 'varying vec3 vOp;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 oq = vec2(vOp.z - sign(vOp.z) * vOp.x, vOp.y) / vec2(0.034, 0.026); vec2 od = abs(fract(oq) - 0.5); float of_ = clamp(max(fwidth(oq.x), fwidth(oq.y)) * 1.4, 0.0, 1.0);
+      float oc = mix(1.0 - smoothstep(0.12, 0.5, length(od)), 0.36, of_);
+      diffuseColor.rgb = mix(vec3(${fond}), vec3(${coeur}), oc) * (diffuse.g > 0.05 ? 1.3 : 1.0);   // plus vif au freinage appuyé`);
+  };
+  m.customProgramCacheKey = () => 'optique' + fond + coeur; return m;
+}
+export const STOP_ON = ['0.40, 0.0, 0.004', '1.0, 0.10, 0.06'], CLIGNO_ON = ['0.72, 0.20, 0.0', '1.0, 0.56, 0.10'];
 export function haloPos(li, genre) {
   const r = [];
   if (genre === 'stop') { if (li.hs) r.push([li.hs.x - 0.07, li.hs.y, li.hs.z, 0], [li.hs.x - 0.07, li.hs.y, -li.hs.z, 0]); return r; }
@@ -1265,7 +1277,7 @@ export class VehicleFactory {
     const brakeG = new T.PlaneGeometry(ud.moto ? 0.14 : 0.3, 0.09);
     const brake = new T.Group();
     let brakeMat = null;
-    if (lamps) { brakeMat = this.glowBrake.clone(); Object.assign(brakeMat, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); const q = new T.Mesh(lamps.stop, brakeMat); q.rotation.y = -Math.PI / 2; brake.add(q); this.halos(brake, lamps, 'stop'); }
+    if (lamps) { brakeMat = optique(this.glowBrake.clone(), ...STOP_ON); Object.assign(brakeMat, { toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); const q = new T.Mesh(lamps.stop, brakeMat); q.rotation.y = -Math.PI / 2; brake.add(q); this.halos(brake, lamps, 'stop'); }
     else for (const side of ud.moto ? [0] : [-1, 1]) {
       const q = new T.Mesh(brakeG, this.glowBrake);
       q.position.set(side * (ud.W / 2 - 0.42), m.brakeY ?? ud.H * (m.prof ? m.prof.tailH - 0.09 : 0.35), -ud.L / 2 - 0.03);
@@ -1277,7 +1289,7 @@ export class VehicleFactory {
     // v58 : clignotants gauche / droite sur les optiques
     const blinkers = [new T.Group(), new T.Group()];
     if (lamps) {
-      if (!this.blinkMat) this.blinkMat = new T.MeshBasicMaterial({ color: 0xff9a10, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      if (!this.blinkMat) this.blinkMat = optique(new T.MeshBasicMaterial({ color: 0xff9a10, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), ...CLIGNO_ON);
       [lamps.blinkL, lamps.blinkR].forEach((g, i) => { const q = new T.Mesh(g, this.blinkMat); q.rotation.y = -Math.PI / 2; blinkers[i].add(q); this.halos(blinkers[i], lamps, i ? 'R' : 'L'); });
     }
     for (const q of blinkers) { q.visible = false; group.add(q); }

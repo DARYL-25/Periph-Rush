@@ -1084,6 +1084,12 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `js/vegetation.js` : arbres (6 essences × 3 variantes × 3 niveaux), touffes, vigne vierge. Au-delà de 20 m du bord, un arbre n'a jamais le niveau le plus fin (`by2` dans `vegetation()`), sinon on dépasse 750 k triangles.
 - Nouveaux champs de profil : `trot` (trottoir sans muret), `ouie` (fentes au pied du muret), `bc` (couleur du garde-corps), `bush` (densité de buissons), `fo` (largeur de la bande plate devant le talus).
 
+## v60 — utilitaires en couleurs seules, emblèmes simples, feux avec relief
+
+- `js/livrees.js` : 9 habillages d'utilitaires et 2 de semi-remorques, sans texte ni logo (plus aucune police de livrée). x = 0 à l'arrière des DEUX côtés ; bord x = w prolongé sur la cabine, y = 0 sur le pavillon. Garage : 3 teintes + 9 habillages = 12 pastilles, ne pas dépasser.
+- `js/emblemes.js` : vignette blanche et un symbole simple par région, comme l'Île-de-France ; Provence et Occitanie gardent l'écu de la v58.
+- `optique()` (vehicles.js) : feux stop et clignotants allumés avec alvéoles au lieu d'un aplat, pour tout le parc.
+
 ## v59 — livrées de flotte refaites, emblèmes régionaux modernes
 
 - `js/livrees.js` : 10 chartes originales (7 utilitaires, 1 caisse de déménagement, 2 semi-remorques). Atlas 2048², rangées de 341 px. La cabine des fourgons prolonge la colonne de bord du flanc (shader) : garder les deux bords d'un flanc identiques. Texture du joueur dessinée aux proportions exactes du gabarit (`pourJoueur(i, zone)`). Sous-titres à 0,43 m du bas de zone, sous la rainure.

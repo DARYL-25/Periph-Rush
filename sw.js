@@ -5,7 +5,7 @@
 // d'abord, cache interrogé avec délai maximal, gros fichiers mis en cache après le démarrage du jeu.
 // ============================================================
 
-const V = '59', CACHE = 'periph-v' + V;
+const V = '60', CACHE = 'periph-v' + V;
 const CORE = ['./', 'index.html', 'css/style.css', 'dist/app-' + V + '.js'];
 const ASSETS = [
   '.',
@@ -15,7 +15,7 @@ const ASSETS = [
   'fonts/barlow-semi-condensed-latin-500-normal.woff2', 'fonts/barlow-semi-condensed-latin-600-normal.woff2',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'assets/cars58/feux.json', 'assets/cars58/u6.glb', 'assets/cars58/u6_far.glb', 'assets/cars58/u6_ufar.glb', 'assets/cars58/u10.glb', 'assets/cars58/u10_far.glb', 'assets/cars58/u10_ufar.glb', 'assets/cars58/u14.glb', 'assets/cars58/u14_far.glb', 'assets/cars58/u14_ufar.glb', 'assets/cars58/u17.glb', 'assets/cars58/u17_far.glb', 'assets/cars58/u17_ufar.glb',
-  'assets/fonts/dm-serif-display-latin-400-normal.woff2', 'assets/fonts/unbounded-latin-700-normal.woff2', 'assets/fonts/outfit-latin-700-normal.woff2', 'assets/fonts/exo-2-latin-800-italic.woff2', 'assets/fonts/sora-latin-700-normal.woff2', 'assets/fonts/manrope-latin-700-normal.woff2', 
+  
   'assets/cars57/lutece_hi.glb', 'assets/cars57/lutece.glb', 'assets/cars57/mistral.glb', 'assets/cars57/aurore.glb', 'assets/cars57/concorde.glb', 'assets/cars57/taxi.glb', 'assets/cars57/riviera.glb', 'assets/cars57/atlas.glb', 'assets/cars57/odyssee.glb', 'assets/cars57/furia.glb', 'assets/cars57/tramontane.glb', 'assets/cars57/tramontane_far.glb', 'assets/cars57/tramontane_ufar.glb', 'assets/cars57/meridien.glb', 'assets/cars57/meridien_far.glb', 'assets/cars57/meridien_ufar.glb',
   'assets/cars57/lutece_far.glb', 'assets/cars57/mistral_far.glb', 'assets/cars57/aurore_far.glb', 'assets/cars57/concorde_far.glb', 'assets/cars57/taxi_far.glb', 'assets/cars57/riviera_far.glb', 'assets/cars57/atlas_far.glb', 'assets/cars57/odyssee_far.glb', 'assets/cars57/furia_far.glb',
   'assets/cars57/lutece_ufar.glb', 'assets/cars57/mistral_ufar.glb', 'assets/cars57/aurore_ufar.glb', 'assets/cars57/concorde_ufar.glb', 'assets/cars57/taxi_ufar.glb', 'assets/cars57/riviera_ufar.glb', 'assets/cars57/atlas_ufar.glb', 'assets/cars57/odyssee_ufar.glb', 'assets/cars57/furia_ufar.glb',

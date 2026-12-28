@@ -9,7 +9,7 @@
 // bundle (group / brake / glows), sans objet dans la scène.
 // ============================================================
 
-import { isLocal, haloPos } from './vehicles.js';
+import { isLocal, haloPos, optique, STOP_ON, CLIGNO_ON } from './vehicles.js';
 
 const LOD_DIST = 34, LOD_DIST2 = 95;
 
@@ -229,9 +229,9 @@ export class Fleet {
     const li = f.lampInfo ? f.lampInfo(id) : null;
     let brakeGeo = null;
     if (li) {
-      if (!this.brakeMat45) { this.brakeMat45 = f.glowBrake.clone(); this.brakeMat45.color.setRGB(1, 0.03, 0.02); Object.assign(this.brakeMat45, { toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }
+      if (!this.brakeMat45) { this.brakeMat45 = optique(f.glowBrake.clone(), ...STOP_ON); Object.assign(this.brakeMat45, { toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }
       brakeGeo = new Layer(T, this.scene, li.stop.clone(), this.brakeMat45, 96);
-      if (!this.blinkMat58) this.blinkMat58 = new T.MeshBasicMaterial({ color: 0xff9a10, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      if (!this.blinkMat58) this.blinkMat58 = optique(new T.MeshBasicMaterial({ color: 0xff9a10, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), ...CLIGNO_ON);
       li.lay = { L: new Layer(T, this.scene, li.blinkL.clone(), this.blinkMat58, 64), R: new Layer(T, this.scene, li.blinkR.clone(), this.blinkMat58, 64) };
     }
     const lf = li?.f || null;
