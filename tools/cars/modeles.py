@@ -151,16 +151,24 @@ def pro_charge(c): return dict(cargo(c), marquage=lambda C, S, m: V.galerie(C, S
 
 # ---------- utilitaires v58 : quatre gabarits réels (6, 10, 14, 17 m3), arrière droit ; les habillages sont peints par le jeu (js/livrees.js)
 def _poignees(C, S, m):
-    c = __import__('cars'); y = float(S['Yf'](.88)) + .012; x = float(S['fx'](y))
-    for z in (.17, -.17): C.add('det', c.outw(c.rbox((x - .012, y, z), (.035, .046, .21), .012, 2)), c.K, w=99.)
-    C.add('lensR', c.outw(c.rbox((S['xr'] + .015, float(S['roofy'](S['xr'] + .3)) - .055, 0), (.03, .030, .30), .008, 1)), lod=2)
+    """équipements rapportés : poignées, charnières, marchepied, feux de gabarit, troisième feu stop"""
+    c = __import__('cars'); yb = float(S['Yf'](.88)) + .012; x = float(S['fx'](yb)); R = float(S['roofy'](S['xr'] + .3)); A = (.80, .27, .015)
+    C.add('det', c.outw(c.rbox((x - .012, yb, .13), (.040, .15, .055), .014, 2)), c.K, w=99.); C.add('det', c.outw(c.rbox((float(S['fx'](.80)) - .010, .80, -.13), (.036, .050, .17), .012, 2)), c.K, w=99.)
+    for y in (.74, (.74 + R) / 2 - .06, R - .34): C.add('det', c.outw(c.rbox((float(S['fx'](y)) + .075, y, float(S['fz'](y)) - .024), (.080, .060, .045), .012, 2)), c.K, mirror=True, lod=2)
+    C.add('det', c.outw(c.rbox((S['xr'] - .045, .475, 0), (.20, .085, 1.78), .022, 2)), c.K, lod=3); C.add('det', c.outw(c.rbox((S['xr'] - .050, .520, 0), (.15, .008, 1.10), .003, 1)), (.060, .062, .066), lod=2)
+    for s in (.66, -.66): C.add('lensR', c.outw(c.rbox((S['xr'] - .143, .475, s), (.012, .040, .13), .005, 1)), lod=2)
+    a1 = S['a0'] - S['wb']
+    for q in (a1 - .62, a1 + .75, a1 + (S['wb'] / 2) + .25):
+        if q < S['xr'] + .12: continue
+        p, n = c.surf(m, q, .70); C.add('det', c.outw(c.rbox((q, .70, p[2] + .004), (.095, .036, .016), .006, 1)), A, mirror=True, lod=2)
+    C.add('lensR', c.outw(c.rbox((S['xr'] + .015, R - .055, 0), (.03, .030, .30), .008, 1)), lod=2)
 def _util(c, b, L, hw, wb, dh, monte=.55, x0=1.02, **k):
     """allonge et rehausse un fourgon : la cabine ne bouge pas, le toit monte derrière le pare-brise"""
     d = (b['xf'] - b['xr']) - L; xr = b['xr'] + d; n = lambda x: x + d if x < -1. else x; h = lambda x: dh * (1 - sm(x0 - monte, x0, x)); up = lambda P: [(n(x), y + float(h(x))) for x, y in P]
     dens = lambda P: sorted([(float(x), float(np.interp(x, *zip(*sorted(P))))) for x in np.linspace(x0 - monte, x0, 7)[1:-1]] + [q for q in P if not x0 - monte < q[0] < x0]) if dh > .3 else P
     e, r = up(dens(b['edge_pts'])), up(dens(b['roof_pts'])); g = [(q[0], q[1] + d, q[2] * k) for q, k in zip(b['g'], (.5, .7, .85, .95))]; bp = b['bp']; m = (bp - .14 + xr + .28) / 2 - .10; a1 = b['a0'] - wb
     return dict(b, xr=xr, hw=hw, wb=wb, edge_pts=e, roof_pts=r, belt_pts=[(n(x), y) for x, y in b['belt_pts']], g=g, pr=(11., 9.), prg=(11., 9.), rsd=(.62, .60, .58, .56), roofline=(b['roofline'][0] - (.35 if dh > .3 else 0), xr + .30), tail=.10, galbe=.25,
-        panneaux=((m + .06, bp - .14), (xr + .28, m - .06)), rail=(xr + .34, m), coulisse=m, bow=.006, bowg=.004, ar=c.ar_util, poignee=0, marquage=_poignees, antenne=(.55 - (.4 if dh > .3 else 0), float(np.interp(.55 - (.4 if dh > .3 else 0), *zip(*sorted(r))))), **k)
+        panneaux=None, rail=None, coulisse=m, lisse=1, bow=.006, bowg=.004, ar=c.ar_util, poignee=0, marquage=_poignees, antenne=(.55 - (.4 if dh > .3 else 0), float(np.interp(.55 - (.4 if dh > .3 else 0), *zip(*sorted(r))))), **k)
 def u6(c): b = comete(c); return _util(c, b, 5.30, .975, 3.28, .02, plR=.60, feux=(.86, 1.36))
 def u10(c): b = fourgon(c); return _util(c, b, 5.55, 1.02, 3.68, .18, plR=.62, feux=(.94, 1.66))
 def u14(c): b = fourgon(c); return _util(c, b, 6.20, 1.02, 4.33, .23, plR=.62, feux=(.94, 1.66))

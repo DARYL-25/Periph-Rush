@@ -127,7 +127,8 @@ def flancs(m, S):
     b = S.get('bas', .285); zone(m, 'side', lambda Q: np.minimum(b - Q[:, 1], 1.1 - np.abs(Q[:, 0] + .05)), 2)
     g = .0055; sd = lambda m: np.minimum(m.N[:, 2] - .30, m.yinv(m.P[:, 1]) - .20); yt = .955; l = lambda pts, how, mask=None: line(pts, how, g, m, 3, only=(0, 2, 23, 30, 31, 32, 33), mask=mask)
     l([(.76, .22), (.80, .40), (.815, .60), (.79, .80), (.70, .94)], 'side', sd); l([(-.345, .22), (-.345, yt)], 'side', sd); l([(-.62, b - .02), (.768, b - .02)], 'side', sd)
-    if S.get('panneau'): xs = float(S['Xi'](S.get('coulisse', S['bp'] - 1.15))); l([(xs, b + .02), (xs, yt + .75)], 'side', sd); l([(-.345, yt), (-.345, yt + .75)], 'side', sd)
+    if S.get('lisse'): l([(-.345, yt), (-.345, yt + .75)], 'side', sd)   # v61 : tôlerie des utilitaires dessinée par le matériau (js/livrees.js)
+    elif S.get('panneau'): xs = float(S['Xi'](S.get('coulisse', S['bp'] - 1.15))); l([(xs, b + .02), (xs, yt + .75)], 'side', sd); l([(-.345, yt), (-.345, yt + .75)], 'side', sd)
     else: l([(-.62, .22), (-.74, .33)] + [tuple(q) for q in curve([(-.74, .33), (-.86, .56), (-1.03, .73), (-1.17, .84), (-1.235, .97)], 24)], 'side', sd)
     l(curve(S.get('capot', [(1.86, 0), (1.845, .30), (1.76, .52), (1.55, .655), (1.2, .715), (.86, .742)]), 40), 'top', lambda m: np.minimum(m.N[:, 1] - .2, m.P[:, 0] - S['X'](.75)))
     c = lambda m: np.minimum(m.N[:, 2] - .3, .1 - np.abs(m.yinv(m.P[:, 1]) - .72)); q = np.array([(-1.50, .69), (-1.36, .69), (-1.36, .80), (-1.50, .80)]); q[:, 0] += S.get('trappe', 0)
@@ -289,6 +290,8 @@ def ar_util(m, S):
     c = lambda y0, y1, e: (lambda Q: np.minimum(np.minimum(w - e - d(), np.minimum(Q[:, 1] - y0 - e, y1 - e - Q[:, 1])), 9)); R = lambda m: S['ax'][1] - S['wr'] - .08 - m.P[:, 0]; t = (h - a)
     zone(m, 'sideA', c(a, h, 0), 13, only=(0, 23), mask=R); zone(m, 'sideA', c(a, a + t * .30, .010), 6, only=(13,), mask=R); zone(m, 'sideA', c(a + t * .30, a + t * .50, .006), 15, only=(13,), mask=R); zone(m, 'sideA', c(a + t * .50, h, .010), 6, only=(13,), mask=R)
     yb = S.get('ybas', .60); zone(m, 'sideA', lambda Q: yb - Q[:, 1], 2, only=(0,), mask=lambda m: np.minimum(S['ax'][1] + .9 - m.P[:, 0], 1.)); ry = float(S['roofy'](S['xr'] + .3)); g = lambda y: float(S['Yi'](y))
+    S['fz'] = fz
+    if S.get('lisse'): return
     line([(0.003, g(yb)), (0.003, g(ry - .10))], 'rear', .009, m, 3); z = float(fz(1.5)) - .175; mk = lambda m: -m.N[:, 0] - .6; line([(-.1, yb + .035), (z + .02, yb + .035), (z, ry - .16), (z - .06, ry - .10), (-.1, ry - .10)], 'zy', .0065, m, 3, mask=mk)
 
 def extraire_feux(m, S, van=False):

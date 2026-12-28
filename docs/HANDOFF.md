@@ -1084,6 +1084,12 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `js/vegetation.js` : arbres (6 essences × 3 variantes × 3 niveaux), touffes, vigne vierge. Au-delà de 20 m du bord, un arbre n'a jamais le niveau le plus fin (`by2` dans `vegetation()`), sinon on dépasse 750 k triangles.
 - Nouveaux champs de profil : `trot` (trottoir sans muret), `ouie` (fentes au pied du muret), `bc` (couleur du garde-corps), `bush` (densité de buissons), `fo` (largeur de la bande plate devant le talus).
 
+## v61 — fourgons : tôlerie en relief, emblèmes propres, équipements
+
+- **Relief** : `tolerie()` dans `js/livrees.js` calcule par gabarit une texture (pente x, pente y, noir, ombre) : panneaux emboutis, porte coulissante, rail, trappe, portes arrière ; nervures de toit dans le shader. `lisse=1` dans `_util()` retire les joints géométriques correspondants. Nouveau gabarit : ajouter son essieu arrière à `ESSIEU`.
+- **Équipements 3D** : `_poignees()` (poignées, charnières, marchepied, feux de gabarit). Modèles dans `assets/cars61/` (`cd tools/cars && python3 cars.py u6,u10,u14,u17 <dossier> 0123`).
+- **Habillages** : 11 emblèmes dessinés pour le jeu (`EMB`), posés sur le flanc, la porte de cabine (même carré, `uMk`) et l'arrière. Entre `FEN[0]` et `FEN[1]` le flanc gauche n'est pas retourné : fond uni ou bandes horizontales seulement. Aucun nom ni logo de société réelle.
+
 ## v60 — utilitaires en couleurs seules, emblèmes simples, feux avec relief
 
 - `js/livrees.js` : 9 habillages d'utilitaires et 2 de semi-remorques, sans texte ni logo (plus aucune police de livrée). x = 0 à l'arrière des DEUX côtés ; bord x = w prolongé sur la cabine, y = 0 sur le pavillon. Garage : 3 teintes + 9 habillages = 12 pastilles, ne pas dépasser.
