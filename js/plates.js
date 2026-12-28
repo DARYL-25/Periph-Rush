@@ -11,7 +11,7 @@
 
 import { pick, pickWeighted } from './utils.js';
 
-import { blason, aBlason } from './blasons.js';
+import { embleme, aEmbleme } from './emblemes.js';
 // I, O et U sont exclus du SIV
 const LETTERS = 'ABCDEFGHJKLMNPQRSTVWXYZ';
 
@@ -381,7 +381,7 @@ function drawFR(rand, choix) {
   ctx.fillStyle = '#1f4fb0';
   ctx.beginPath(); ctx.roundRect(bx, PAD, BAND, H - 2 * PAD, [0, 5, 5, 0]); ctx.fill();
   const reg = REGION_OF[dept], ecu = reg === 'dom' ? dept : reg;
-  if (aBlason(ecu)) blason(ctx, bx + BAND / 2, 31, 42, ecu);   // v58 : armoiries régionales ; l'Île-de-France garde son étoile
+  if (aEmbleme(ecu)) embleme(ctx, bx + BAND / 2, 31, ecu);   // v59 : emblèmes contemporains ; l'Île-de-France garde son étoile
   else drawRegionLogo(ctx, bx + BAND / 2, 30, 36, 38, 'star');
   ctx.strokeStyle = '#ffffff';
   if (dept.length === 2) {

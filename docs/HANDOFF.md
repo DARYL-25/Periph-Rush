@@ -1084,6 +1084,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `js/vegetation.js` : arbres (6 essences × 3 variantes × 3 niveaux), touffes, vigne vierge. Au-delà de 20 m du bord, un arbre n'a jamais le niveau le plus fin (`by2` dans `vegetation()`), sinon on dépasse 750 k triangles.
 - Nouveaux champs de profil : `trot` (trottoir sans muret), `ouie` (fentes au pied du muret), `bc` (couleur du garde-corps), `bush` (densité de buissons), `fo` (largeur de la bande plate devant le talus).
 
+## v59 — livrées de flotte refaites, emblèmes régionaux modernes
+
+- `js/livrees.js` : 10 chartes originales (7 utilitaires, 1 caisse de déménagement, 2 semi-remorques). Atlas 2048², rangées de 341 px. La cabine des fourgons prolonge la colonne de bord du flanc (shader) : garder les deux bords d'un flanc identiques. Texture du joueur dessinée aux proportions exactes du gabarit (`pourJoueur(i, zone)`). Sous-titres à 0,43 m du bas de zone, sous la rainure.
+- `js/emblemes.js` + `js/regions-data.js` (générés par `tools/regions.py`, contours IGN) remplacent `js/blasons.js`. Ce sont des emblèmes maison, pas les logos officiels.
+
 ## v58 — utilitaires et livrées, optiques, armoiries
 - **Utilitaires** `u6 u10 u14 u17` (6/10/14/17 m³, jouables) : `_util()` dans `tools/cars/modeles.py`, sortie `assets/cars58/`. Un modèle par gabarit ; les livrées sont dessinées au canvas (`js/livrees.js`, 12 enseignes inventées) et projetées par le matériau (`livZone` = [x arrière, x cabine, y bas, y haut, demi-largeur]). Trafic : attributs par instance `aLc/aLa/aLb` ; joueur : texture dédiée `pourJoueur()`. `livP` = part de véhicules habillés (0,4 pour les utilitaires).
 - Garage : `teinte(id, i)` = couleur, puis livrées (`{ liv: n }` passé comme couleur à `build`).

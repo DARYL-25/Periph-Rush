@@ -116,7 +116,7 @@ export const CATALOG = {
   fourgon: { name: 'Fourgon', kind: 'box', dims: [6.2, 2.18, 3.12], wb: 3.89, wr: 0.355, plateR: 0.52, plateF: 0.7,
     livZone: [-3.08, 0.76, 0.86, 3.12, 1.08], livs: [7, 7, 2, 0], livP: 1, cols: [P.blancVan, P.blancVan, P.gris, P.jaune], w: 3 },
   livraison: { name: 'Livraison', kind: 'box', dims: [6.6, 2.18, 3.12], wb: 4.29, wr: 0.355, plateR: 0.52, plateF: 0.7,
-    livZone: [-3.28, 0.96, 0.86, 3.12, 1.08], livs: [8, 8, 3, 6], livP: 1, cols: [P.blancVan, P.blancVan, P.gris], w: 2, stripe: true },
+    livZone: [-3.28, 0.96, 0.86, 3.12, 1.08], livs: [7, 3, 6], livP: 1, cols: [P.blancVan, P.blancVan, P.gris], w: 2, stripe: true },
   // v23 : bus urbain (livrée blanche à bandeau vert jade) et bus de nuit (bleu nuit, bandeau bleu ciel), girouette à LED
   bus: { name: 'Bus', kind: 'bus', dims: [12.0, 2.55, 3.12], wb: 5.9, wr: 0.48, plateR: 0.66, plateF: 0.47,
     cols: [0xe9ebea], w: 1.2, day: true, livery: 'jade' },
@@ -140,14 +140,14 @@ export const CATALOG = {
   roadster: { glbId: 'm_road', name: 'Roadster', kind: 'moto', dims: [2.08, 0.82, 1.45], wb: 1.45, wr: 0.312, plateR: 0.62, plateX: -0.965, moto: 'naked',
     cols: [P.rougeVif, P.noir, P.grisF, P.bleu], w: 3 },
   semi: { name: 'Poids lourd', kind: 'semi', dims: [16.5, 2.55, 4.0], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
-    livZone: [-8.23, 5.46, 1.18, 3.98, 1.275], livs: [9, 11], livP: 1, cols: [P.blanc, P.bleuF, P.rouge, P.grisF, P.vertF, P.blancVan], w: 1.2 },
+    livZone: [-8.23, 5.46, 1.18, 3.98, 1.275], livs: [8], livP: 1, cols: [P.blanc, P.bleuF, P.rouge, P.grisF, P.vertF, P.blancVan], w: 1.2 },
   // v22 : porte-voitures, citerne, frigorifique
   semi_pv: { name: 'Porte-voitures', kind: 'semi', trailer: 'carrier', dims: [16.5, 2.55, 4.1], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
     cols: [P.blanc, P.rouge, P.bleuF], w: 0.4 },
   semi_cit: { name: 'Citerne', kind: 'semi', trailer: 'tanker', dims: [14.6, 2.55, 4.0], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
     cols: [P.blanc, P.rouge, P.vertF], w: 0.3 },
   semi_frigo: { name: 'Frigorifique', kind: 'semi', trailer: 'frigo', dims: [16.5, 2.55, 4.0], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
-    livZone: [-8.23, 5.46, 1.18, 3.98, 1.275], livs: [10], livP: 1, cols: [P.blanc, P.bleuF, P.grisF], w: 0.5 },
+    livZone: [-8.23, 5.46, 1.18, 3.98, 1.275], livs: [9], livP: 1, cols: [P.blanc, P.bleuF, P.grisF], w: 0.5 },
   scooter_liv: { glbId: 'm_livreur', name: 'Scooter livraison', kind: 'moto', dims: [1.98, 0.82, 1.45], wb: 1.368, wr: 0.245, plateR: 0.52, plateX: -0.908, moto: 'scooter', topbox: true,
     cols: [P.noir, P.blanc, P.grisF, P.rouge], w: 2.6 },
   // v22 : Police nationale — SUV compact gris, livrée 2020 (flèches bleue / rouge, POLICE) — tools/blender/v22_build.py
