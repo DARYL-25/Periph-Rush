@@ -52,12 +52,12 @@ export class Police {
     const covers = t.covers.map((c) => ({ c, d: wrap(c.s0 - fromS, L) })).filter((q) => q.d > 0 && q.d < 6000).sort((a, b) => a.d - b.d);
     for (const { c } of covers) {
       if (wrap(c.s1 - c.s0, L) > 160) continue;           // pont de porte, pas un long tunnel
-      const entry = R.list.filter((r) => r.kind === 'E').map((r) => ({ r, d: wrap(r.j.s - c.s1, L) }))
+      const entry = R.list.filter((r) => r.kind === 'E').map((r) => ({ r, d: wrap(r.n - c.s1, L) }))
         .filter((q) => q.d > 120 && q.d < 1100).sort((a, b) => a.d - b.d)[0];
       if (!entry) continue;
       // emplacement des motards : sur la bretelle, avant l'insertion, à niveau de la chaussée
       for (const back of [70, 95, 120, 55]) {
-        const sm = wrap(entry.r.j.s - back, L);
+        const sm = wrap(entry.r.n - back, L);
         t.pointAt(sm, this._p);
         const o = R.one(entry.r, sm, this._p.y);
         if (!o || o.g < 2.5 || Math.abs(o.hr - this._p.y) > 1.5) continue;

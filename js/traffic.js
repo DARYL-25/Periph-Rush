@@ -284,7 +284,7 @@ export class Traffic {
     });
     if (!cands.length) return;
     const e = pick(this.rand, cands), r = this.rampOf(e, 'E');
-    const s = wrap(e.s - (40 + this.rand() * 150), L);
+    const s = wrap(r.b - (6 + this.rand() * Math.max(20, Math.min(130, r.div - r.B - 16))), L);
     if (wrap(s - playerS, L) < 110 || wrap(s - playerS, L) > LV.winA) return;
     const id = this.pickId(this.rand() < 0.08);
     const npc = this.makeNPC(id, s, { mode: 'enter', ramp: r, rampBlend: 1 });
@@ -310,13 +310,13 @@ export class Traffic {
     this._queued = j;
     const want = this.level === 2 ? 14 : this.level === 3 ? 10 : 6;
     const spill = this.level === 2 ? 5 : this.level === 3 ? 3 : 0; // véhicules qui attendent sur la voie de droite
-    let sq = wrap(j.s + r.div * 0.8, L);
+    let sq = wrap(r.n + r.div * 0.8, L);
     let onR = 0, onL = 0;
     for (let k = 0; k < 40; k++) {
       const dp = loopDelta(sq, playerS, L);
       if (dp < 110) break;                   // jamais sous les yeux du joueur
       if (dp > this.LV.winA + 40) { sq = wrap(sq - 7, L); continue; } // hors fenêtre de simulation
-      const onRamp = loopDelta(sq, j.s, L) > -r.par + 6;
+      const onRamp = loopDelta(sq, r.n, L) > -r.par + 6;
       if (onRamp ? onR >= want : onL >= spill) { if (!onRamp) break; sq = wrap(sq - 7, L); continue; }
       const id = this.pickId(this.rand() < 0.06);
       const npc = this.makeNPC(id, sq, onRamp ? { mode: 'exit', ramp: r, rampBlend: 1 } : {});
@@ -634,7 +634,7 @@ export class Traffic {
           || (myMoving && Math.abs(o.lat - n.latT) < thr && d < 45)
           || (Math.abs(o.latT - o.lat) > 0.4 && Math.abs(o.latT - myLat) < thr - 0.2 && d < 30);
         // fermeture à franchir : on laisse s'insérer « en fermeture éclair » le véhicule arrêté devant
-        const zip = !hit && n.mode === 'lane' && o.mergeReq != null && o.mergeReq === n.laneTo && n.laneT >= 1 && d < 24
+        const zip = !hit && n.mode === 'lane' && o.mergeReq != null && o.mergeReq === n.laneTo && n.laneT >= 1 && d < 24 && d > (o.len + n.len) / 2 + 0.6   // v53 : à sa hauteur, on ne l'attend pas (sinon blocage mutuel)
           && Math.abs(o.lat - myLat) < 4.4 && !(n.personaKey === 'presse' && n.aggro > 0.8);
         if (hit || zip) {
           const g = d - (o.len + n.len) / 2;
@@ -692,7 +692,7 @@ export class Traffic {
         if (n.panicAt < 0) { n.panicAt = 2500 + this.rand() * 5000; n.brakeFlash = 0.6 + this.rand() * 0.6; }
       }
       if (n.brakeFlash > 0) { n.brakeFlash -= dt; v0 = Math.min(v0, n.v * 0.7); }
-      if (n.courtesyT > 0) { n.courtesyT -= dt; v0 = Math.min(v0, n.v * 0.86); }   // v26 : laisse la place (clignotant du joueur)
+      if (n.courtesyT > 0) { n.courtesyT -= dt; v0 = Math.min(v0, Math.max(n.v * 0.86, MS(6))); }   // v26 : laisse la place (clignotant du joueur)
 
       // — IDM —
       let free = Math.max(1 - Math.pow(n.v / Math.max(v0, 0.1), 4), -2);
@@ -889,7 +889,7 @@ export class Traffic {
       if (r && this.rand() < pE) n.exitPlan = { j: nx.exit, r, busy: this.isBusyExit(nx.exit) };
     }
     if (n.exitPlan) {
-      const dj = loopDelta(n.exitPlan.j.s, n.s, L); // >0 : sortie devant
+      const dj = loopDelta(n.exitPlan.r.n, n.s, L); // >0 : sortie devant
       if (dj < -40) { n.exitPlan = null; n.blinker = 0; return; }
       if (dj < 320) n.blinker = 1;
       if (n.laneT >= 1 && n.lane < right) {
@@ -926,7 +926,7 @@ export class Traffic {
   }
   exitApproachSpeed(n) {
     // attente en voie de droite si la bretelle est saturée
-    const L = this.track.length, dj = loopDelta(n.exitPlan.j.s, n.s, L);
+    const L = this.track.length, dj = loopDelta(n.exitPlan.r.n, n.s, L);
     if (n.lane !== this.rightLane(n.s) || dj > 160) return Infinity;
     return this.rampFree(n, n.exitPlan.r) || dj > 90 ? Infinity : MS(6);
   }
@@ -965,7 +965,8 @@ export class Traffic {
       const remain = n.ramp.par + n.ramp.taper * 0.6 + o.vv;
       // priorité aux véhicules qui entrent : on force le passage, de plus en plus au bout de la voie
       // v27 : priorité à droite (comme sur le vrai périph) — l'entrant s'insère franchement
-      const accept = (remain < 40 ? 0.12 : remain < 80 ? 0.24 : 0.4) * n.persona.accept;
+      n.enterW = n.v < 1.2 ? (n.enterW || 0) + dt : Math.max(0, (n.enterW || 0) - dt * 0.5);   // v53 : voie d'insertion réelle (courte) — il force après deux secondes d'arrêt
+      const accept = (n.enterW > 2 ? 0.04 : remain < 40 ? 0.12 : remain < 80 ? 0.24 : 0.4) * n.persona.accept;
       n.mergeReq = this.rightLane(n.s);
       const right = this.rightLane(n.s);
       // v24 : en bout de voie d'accélération, ça force — klaxon si le joueur ne laisse pas la place
@@ -1013,7 +1014,7 @@ export class Traffic {
         if (d > -5 && d < 60) {
           courtesy = this.rand() < (n.personaKey === 'dimanche' ? 0.8 : n.personaKey === 'presse' ? 0.15 : 0.5);
           // v27 : priorité à droite — si on ne peut pas se décaler, on lève le pied pour laisser entrer
-          if (!courtesy && n.personaKey !== 'presse' && d > -3 && d < 35) n.courtesyT = Math.max(n.courtesyT || 0, 2.5);
+          if (!courtesy && n.personaKey !== 'presse' && d > 6 && d < 35) n.courtesyT = Math.max(n.courtesyT || 0, 2.5);
           break;
         }
       }
@@ -1202,10 +1203,11 @@ export class Traffic {
       const d = loopDelta(o.s, n.s, this.track.length);
       if (Math.abs(oLat - lat) > (o.wid + n.wid) / 2 + 0.5) return true;
       if (d > 0) return d - (o.len + n.len) / 2 > (n.v * 0.9 + 4) * accept;
-      return -d - (o.len + n.len) / 2 > Math.max(fromRamp ? 3 : 6, ((o.v - n.v) * 1.4 + 5) * accept);
+      return -d - (o.len + n.len) / 2 > Math.max(fromRamp ? (n.enterW > 2 ? 1.1 : 3) : 6, ((o.v - n.v) * 1.4 + 5) * accept);
     };
     for (const o of this.npcs) {
       if (o === n || o.mode === 'exit' || o.mode === 'enter' && !o.merging) continue;
+      if (fromRamp && o.mode === 'interfile' && Math.abs(o.lat - lat) > 1.2) continue;   // v53 : les deux-roues qui remontent entre les files n'empêchent pas de s'insérer
       if (Math.abs(loopDelta(o.s, n.s, this.track.length)) < 80 && (!check(o, o.lat) || (Math.abs(o.latT - o.lat) > 0.4 && !check(o, o.latT)))) return false;
     }
     if (!check(playerObs, playerObs.lat)) return false;

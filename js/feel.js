@@ -111,11 +111,8 @@ export class Feel {
       const ds = loopDelta(s, prev, L);
       if (ds > 0 && ds < 20) {
         const a = prev, b = prev + ds;
-        // joints de dilatation des ouvrages (tous les 42 m, cf. world.buildPaint)
-        for (let d = Math.ceil(a / 42) * 42; d < b; d += 42) {
-          const dw = wrap(d, L);
-          if (t.onViaduct(dw) || t.onBridge(dw)) this.bump(0.045, 'joint', p);
-        }
+        // joints de dilatation des ouvrages (positions relevées, cf. world.joints)
+        for (const _ of W.joints(a, b)) this.bump(0.045, 'joint', p);
         for (const d of W.seams(a, b)) this.bump(0.018, 'seam', p);
         // tampons de regard (un tous les 140 m, alterné entre les deux sens)
         for (let d = Math.ceil(a / 140) * 140; d < b; d += 140) {

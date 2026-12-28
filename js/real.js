@@ -617,7 +617,8 @@ vec3 nonPerturbedNormal = normal;`);
     for (const i of list) {
       const x = REAL_TREES[i + 1] / 10, z = REAL_TREES[i + 2] / 10; let k = REAL_TREES[i + 3]; const h = REAL_TREES[i + 4] / 10, y = this.groundAt(REAL_TREES[i], x, z, ctx.rows[clamp(Math.round((REAL_TREES[i] - ctx.s0) / 5), 0, ctx.rows.length - 1)]);
       const c = LT[k] || LT[0], j = .84 + rd() * .32, warm = 1 + (rd() - .5) * .22, ro = rd() * 6.28, wd = .88 + rd() * .3, au = k !== 2 && k < 6 && rd() < .06 ? 1.3 : 1; if (k === 6) k = 0;
-      const rw = ctx.rows[clamp(Math.round((REAL_TREES[i] - ctx.s0) / 5), 0, ctx.rows.length - 1)], la = (x - rw.x) * rw.rx + (z - rw.z) * rw.rz, loin = (la > 0 ? la - rw.R : -la - rw.Lft) > 20; if (h > 2.4 && la > -5 && la < 42 && this.w.masksSign(REAL_TREES[i], la, h * .3 + .6)) continue;   // au-delà de 20 m du bord, jamais le modèle le plus fin
+      const rw = ctx.rows[clamp(Math.round((REAL_TREES[i] - ctx.s0) / 5), 0, ctx.rows.length - 1)], la = (x - rw.x) * rw.rx + (z - rw.z) * rw.rz, loin = (la > 0 ? la - rw.R : -la - rw.Lft) > 20; if (la > 0 && la < rw.R + 1 && (rw.ramps.some((o) => la > rw.Em + o.gap - 1.1 && la < rw.Em + o.gap + o.w + 1.1 || !o.parallel && o.room < 3.6 && la < rw.Em + o.gap + 1) || la < rw.Em + 1)) continue;   // v53 : jamais d'arbre sur une bretelle ni dans un musoir étroit
+      if (h > 2.4 && la > -5 && la < 42 && this.w.masksSign(REAL_TREES[i], la, h * .3 + .6)) continue;   // au-delà de 20 m du bord, jamais le modèle le plus fin
       (loin ? by2 : by)[k].push([x, y - .12, z, ro, h * wd, h, [c[0] * j * warm * au, c[1] * j * (au > 1 ? .92 : 1), c[2] * j / warm / au], rd() * .07]);
     }
     for (const [x, y, z, h, g] of ctx.weeds || []) { const rw = ctx.rows.reduce((a, r) => ((r.x - x) ** 2 + (r.z - z) ** 2 < (a.x - x) ** 2 + (a.z - z) ** 2 ? r : a)); if (this.w.nearSign(rw.s, (x - rw.x) * rw.rx + (z - rw.z) * rw.rz)) continue; (g ? by[3] : by[6]).push([x, y, z, rd() * 6.28, h * (g ? 1.2 : 1.5), h, [1.05 * (.8 + rd() * .5), 1.0, .85], 0]); }
@@ -630,7 +631,7 @@ vec3 nonPerturbedNormal = normal;`);
   groundAt(s, x, z, r) { // altitude du terrain sous un arbre : talus éventuel
     const t = this.w.track, p = this._p || (this._p = {}); t.pointAt(s, p); const la = (x - p.x) * p.rx + (z - p.z) * p.rz; if (Math.abs(la) < 1) return p.y + .5;
     const sd = la > 0 ? 1 : -1, E = sd > 0 ? r.R : r.Lft, H = sd > 0 ? r.RH : r.LH, f = (sd > 0 ? profileR : profileL)(s), d = Math.abs(la) - E;
-    if (sd > 0 && d < 0) for (const q of r.ramps) if (!q.parallel && q.g > 1.3 && la > r.Em + q.ref && la < r.Em + q.gap) return r.h + .85 + (q.hr - r.h - .85) * clamp((la - r.Em - q.ref - .95) / Math.max(.5, q.gap - q.ref - 1.35), 0, 1) - .1;   // talus entre chaussée et bretelle
+    if (sd > 0 && d < 0) for (const q of r.ramps) if (!q.parallel && q.phys && la > r.Em + q.ref && la < r.Em + q.gap) return r.h + .85 + (q.hr - r.h - .85) * clamp((la - r.Em - q.ref - .95) / Math.max(.5, q.gap - q.ref - 1.35), 0, 1) - .1;   // talus entre chaussée et bretelle
     if (r.cover) return 0; if (H > .1) return r.viaduct ? 0 : f.plat ? H * clamp(1 - (d - f.plat) / 16, 0, 1) : Math.max(0, H * (1 - d / 12)); if (H > -.35) return Math.min(0, H);
     if (f.slope) { const sx = f.foot ? (f.fo || 1.45) + .05 : 1.0, sy = H + (f.foot || (f.dba ?? .82) - .1), run = Math.max(2.2, -sy * (f.slope.k || 1.7)), u = clamp((d - sx) / run, 0, 1); return u < .5 ? sy + (sy * .42 - sy) * u * 2 : sy * .42 * (1 - (u - .5) * 2); }
     return d < 1.25 + (f.gap || 0) ? H + .5 : 0;

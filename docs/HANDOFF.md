@@ -1084,6 +1084,14 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `js/vegetation.js` : arbres (6 essences × 3 variantes × 3 niveaux), touffes, vigne vierge. Au-delà de 20 m du bord, un arbre n'a jamais le niveau le plus fin (`by2` dans `vegetation()`), sinon on dépasse 750 k triangles.
 - Nouveaux champs de profil : `trot` (trottoir sans muret), `ouie` (fentes au pied du muret), `bc` (couleur du garde-corps), `bush` (densité de buissons), `fo` (largeur de la bande plate devant le talus).
 
+## v53 — la route : chaque entrée et chaque sortie relevée
+- `js/bretelles53.js` : relevé des 72 bretelles sur l'orthophoto IGN 20 cm déroulée le long de la piste (pointe du musoir n, nez du muret b, largeur g, début/fin o, tirets serrés d, ligne continue c, tirets larges t, dessin z, bande hachurée h, changement de file S), `LANE_STEPS` (nombre de voies), `WEAVE`, `ARROWS`, `RAMP_ARROWS`, `JOINTS`, `TAPIS` (teinte des enrobés). Sous couverture (vis: 0) : d'après le tracé IGN seulement.
+- `js/bretelles-prof.js` : GÉNÉRÉ par `node tools/real/bretelles.mjs` (écart, largeur, montée ; données `data/real/bretelles_ign.json`). À relancer si le relevé change.
+- `js/ramps.js` : `raw/at/one`, `hasSep` (muret présent), `refH` (cote du voisin). Repère des bretelles = `r.n` (musoir), plus `r.j.s`.
+- Marquage (`world.buildPaint`) : T1 décalées, pas de ligne de rive en section courante (comme en vrai), musoirs chevrons/hachures/triangle, axe des bretelles à deux files.
+- Équipements : `riveFor` les met dans le musoir (plan établi une fois) ; pied droit des portiques aussi. Le tablier des viaducs ne recouvre plus les bretelles qui descendent.
+- Trafic : insertion courte réelle, plus de blocage mutuel entrant/voie de droite.
+
 ## v52 — signalisation relue sur tout le tour (déc. 2026)
 - Relevé : `docs/SURVEY-v52.md`. Données : `js/signal52.js` (`FEATURES`, `RADARS`) — remplace la liste `FEATURES` de `releve28.js`.
 - `signs.js` : `bpStack` (plaques groupées par couleur, cartouche seul, flèches en aile, joints vides, dos découpé), `VMSPanel` (matrice 5×7, 2 lignes de 18, variantes `big`/`slim`/`duo`), `hovTexture` (écran portrait), `radarTexture`, `radarFaceTexture`, `svcTexture`, `hovInfoTexture`. Lettrage : `signfont.js` (`wx` = chasse).

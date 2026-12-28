@@ -8,6 +8,7 @@
 // Le sens intérieur tourne dans le sens horaire : Paris est à droite.
 // ============================================================
 
+import { LANE_STEPS } from './bretelles53.js';
 import { clamp, lerp, smoothstep, wrap } from './utils.js';
 import { RING_PTS, RING_RUNS, JUNCTIONS } from './periph-data.js';
 import { CFG } from './config.js';
@@ -233,8 +234,9 @@ export class Track {
 
   // fermetures permanentes de voies (sections à 2 ou 3 voies)
   buildLaneDrops() {
+    this.laneRuns = LANE_STEPS.map(([s0, lanes], i) => ({ s0, s1: (LANE_STEPS[i + 1] || [this.length])[0], lanes }));   // v53 : voies relevées sur l'orthophoto
     this.laneDrops = [];
-    for (const r of this.runs) {
+    for (const r of this.laneRuns) {
       const main = Math.min(r.lanes, CFG.LANES);
       if (main >= CFG.LANES) continue;
       const lanes = [];
@@ -297,17 +299,10 @@ export class Track {
   }
 
   // nombre de voies principales (≤ CFG.LANES) et voies auxiliaires (entrecroisement)
-  lanesAt(s) { return clamp(this.runAtS(s).lanes, 2, CFG.LANES); }
+  lanesAt(s) { s = wrap(s, this.length); let n = 4; for (const [a, l] of LANE_STEPS) if (s >= a) n = l; return n; }
   auxLanesAt(s) { return Math.max(0, this.runAtS(s).lanes - CFG.LANES); }
-  // largeur de chaussée lissée (transitions de 90 m) en nombre de voies
-  laneWidthAt(s, fn = (q) => this.lanesAt(q) + this.auxLanesAt(q)) {
-    const a = fn(s - 45), b = fn(s), c = fn(s + 45);
-    if (a === b && b === c) return b;
-    // transition douce : moyenne glissante sur 90 m
-    let acc = 0;
-    for (let k = -4; k <= 4; k++) acc += fn(s + k * 11.25);
-    return acc / 9;
-  }
+  // v53 : le nombre de voies change au droit d'une bretelle (la file de droite devient la sortie, ou l'entrée devient une file) : pas de fuseau
+  laneWidthAt(s, fn = (q) => this.lanesAt(q) + this.auxLanesAt(q)) { return fn(s); }
   edgeAt(s) { return CFG.INNER_EDGE + CFG.LANE_WIDTH * this.laneWidthAt(s); }
   mainEdgeAt(s) { return CFG.INNER_EDGE + CFG.LANE_WIDTH * this.laneWidthAt(s, (q) => this.lanesAt(q)); }
 

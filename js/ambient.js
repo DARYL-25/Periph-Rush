@@ -12,7 +12,7 @@
 import { wrap, loopDelta, rng } from './utils.js';
 import { personGeometry } from './people.js';
 
-const STOP_VV = 110;        // ligne d'arrêt : 110 m avant le raccordement
+const STOP_VV = 78;         // ligne d'arrêt : 78 m avant la pointe du musoir
 const CYCLE = 11, GREEN = 3.2;
 
 export class RampLife {
@@ -47,7 +47,7 @@ export class RampLife {
   stopGap(n) {
     const Lt = this.lights.get(n.ramp);
     if (!Lt || !this.isRed(Lt)) return null;
-    const vv = loopDelta(n.ramp.j.s, n.s, this.track.length);
+    const vv = loopDelta(n.ramp.n, n.s, this.track.length);
     const d = vv - STOP_VV;
     if (d < n.len / 2 - 0.5 || d > 140) return null;     // déjà engagé : on passe
     return Math.max(0.3, d - n.len / 2 - 0.6);
@@ -55,7 +55,7 @@ export class RampLife {
 
   buildLight(r) {
     const T = this.T, t = this.track, R = t.ramps, L = t.length, p = this._p;
-    const s = wrap(r.j.s - STOP_VV, L);
+    const s = wrap(r.n - STOP_VV, L);
     t.pointAt(s, p);
     const o = R.one(r, s, p.y);
     if (!o || o.g < 2) return null;
@@ -199,12 +199,12 @@ export class RampLife {
   spawnBike(playerS) {
     const t = this.track, R = t.ramps, L = t.length;
     if (!R) return;
-    const cands = R.list.filter((r) => r.kind !== 'W' && (() => { const d = wrap(r.j.s - playerS, L); return d > 220 && d < 650; })());
+    const cands = R.list.filter((r) => r.kind !== 'W' && (() => { const d = wrap(r.n - playerS, L); return d > 220 && d < 650; })());
     if (!cands.length) return false;
     const r = cands[(this.rand() * cands.length) | 0];
     // sur une sortie : il monte la bretelle ; sur une entrée : il la descend vers la porte… à contresens ? non :
     // il suit le sens de circulation sur la bande de droite
-    const s = r.kind === 'X' ? wrap(r.j.s + 40 + this.rand() * 60, L) : wrap(r.j.s - 200 + this.rand() * 40, L);
+    const s = r.kind === 'X' ? wrap(r.b + 15 + this.rand() * 50, L) : wrap(r.b - 70 + this.rand() * 40, L);
     const h = this.hour ?? 14, rush = (h > 7 && h < 10) || (h > 16.5 && h < 20);
     const scoot = rush && this.rand() < 0.55;
     if (scoot && !this.scootGeom) this.scootGeom = this.makeScooter();
@@ -221,7 +221,7 @@ export class RampLife {
     if (!R) return;
     // feux : construits à l'approche, retirés derrière
     for (const r of this.equipped) {
-      const d = loopDelta(r.j.s, player.s, L);
+      const d = loopDelta(r.n, player.s, L);
       const near = d > -80 && d < 650;
       if (near && !this.lights.has(r)) { const Lt = this.buildLight(r); if (Lt) this.lights.set(r, Lt); else this.lights.set(r, { ramp: r, phase: 0, group: null, dead: true }); }
       if (!near && this.lights.has(r)) { const Lt = this.lights.get(r); if (Lt.group) this.scene.remove(Lt.group); this.lights.delete(r); }
