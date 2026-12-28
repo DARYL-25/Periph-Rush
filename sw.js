@@ -5,7 +5,7 @@
 // d'abord, cache interrogé avec délai maximal, gros fichiers mis en cache après le démarrage du jeu.
 // ============================================================
 
-const V = '53', CACHE = 'periph-v' + V;
+const V = '53', CACHE = 'periph-v' + V + 'b';
 const CORE = ['./', 'index.html', 'css/style.css', 'dist/app-' + V + '.js'];
 const ASSETS = [
   '.',

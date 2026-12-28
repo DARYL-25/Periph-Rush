@@ -563,7 +563,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
     // bretelles (côté droit)
     for (const slot of [0, 1]) {
       band(B.road, rows,
-        (r) => { const o = r.ramps[slot]; return o ? [r.Em + (o.pave && !o.parallel ? Math.max(0, o.ref - 0.2) : o.r.d?.z === 'hach' && o.r.kind === 'E' && o.vv - o.r.B < 75 && Math.abs(o.hr - r.h) < 3 ? Math.min(o.gap - 0.6, o.mid + 0.1) : o.gap - (o.parallel ? 0.3 : 0.6)), o.pave && !o.parallel ? Math.min(o.hr, r.h) : o.hr, shade(base, 0.92 * r.tapis)] : null; },
+        (r) => { const o = r.ramps[slot]; return o ? [r.Em + (o.pave && !o.parallel ? Math.max(0, o.ref - 0.2) : o.hach ? Math.min(o.gap - 0.6, o.mid + 0.1) : o.gap - (o.parallel ? 0.3 : 0.6)), o.pave && !o.parallel ? Math.min(o.hr, r.h) : o.hr, shade(base, 0.92 * r.tapis)] : null; },
         (r) => { const o = r.ramps[slot]; return o ? [r.Em + o.gap + o.w + 0.6, o.hr, shade(base, 0.86 * r.tapis)] : null; },
         base, 8, 8);
     }
@@ -1068,12 +1068,12 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
         (r) => { const q = sep(r); if (!q) return null; return q.hr >= q.refH ? [r.Em + q.mid, q.refH] : [r.Em + q.gap - 0.5, q.hr]; },
         rgb(0xb8b8b8), 8, 8);
       // v53 : large interstice — herbe entre le muret et la bretelle (de plain-pied ou en contrebas)
-      this.segBand(rows, (r) => { const q = sep(r); return q && !talus(r) && q.room > 3.2 && q.hr <= q.refH + 0.6 ? herbe(r) : null; },
+      this.segBand(rows, (r) => { const q = sep(r); return q && !talus(r) && !q.hach && q.room > 3.2 && q.hr <= q.refH + 0.6 ? herbe(r) : null; },
         (r) => { const q = sep(r); return q && !talus(r) ? [r.Em + q.mid + SW - 0.02, q.hr + 0.04] : null; },
         (r) => { const q = sep(r); return q && !talus(r) ? [r.Em + Math.max(q.mid + SW, q.gap - 0.5), q.hr + 0.02] : null; }, rgb(0xffffff), 6, 6);
       // remblai/dalle couvrant l'interstice du côté le plus haut
       this.segBand(rows, herbe,
-        (r) => { const q = sep(r); return q && !talus(r) && Math.abs(q.hr - q.refH) > 0.6 ? [q.hr > q.refH ? r.Em + q.mid : r.Em + Math.min(q.mid - 0.3, q.ref + (q.ref > 0.1 ? 0.5 : r.viaduct ? 0.95 : 1.25)), Math.max(q.hr, q.refH) + 0.015] : null; },
+        (r) => { const q = sep(r); return q && !talus(r) && !(q.hach && q.hr > q.refH) && Math.abs(q.hr - q.refH) > 0.6 ? [q.hr > q.refH ? r.Em + q.mid : r.Em + Math.min(q.mid - 0.3, q.ref + (q.ref > 0.1 ? 0.5 : r.viaduct ? 0.95 : 1.25)), Math.max(q.hr, q.refH) + 0.015] : null; },
         (r) => { const q = sep(r); return q && Math.abs(q.hr - q.refH) > 0.6 ? [q.hr > q.refH ? r.Em + q.gap - 0.4 : r.Em + q.mid, Math.max(q.hr, q.refH)] : null; },
         rgb(0xffffff), 6, 6);
       // mur entre chaussée et bretelle haute : parement de la rive relevée (meulière, pierre…) ou béton

@@ -1090,7 +1090,8 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `js/ramps.js` : `raw/at/one`, `hasSep` (muret présent), `refH` (cote du voisin). Repère des bretelles = `r.n` (musoir), plus `r.j.s`.
 - Marquage (`world.buildPaint`) : T1 décalées, pas de ligne de rive en section courante (comme en vrai), musoirs chevrons/hachures/triangle, axe des bretelles à deux files.
 - Équipements : `riveFor` les met dans le musoir (plan établi une fois) ; pied droit des portiques aussi. Le tablier des viaducs ne recouvre plus les bretelles qui descendent.
-- Trafic : insertion courte réelle, plus de blocage mutuel entrant/voie de droite.
+- Trafic : insertion courte réelle ; en trafic dense, des entrants attendent encore jusqu'à ~28 s (même niveau que v52, à reprendre).
+- `sw.js` : CACHE suffixé « b » (v53 republiée le même jour : hachures sur bitume, tympans parasites). Retirer le suffixe à la v54.
 
 ## v52 — signalisation relue sur tout le tour (déc. 2026)
 - Relevé : `docs/SURVEY-v52.md`. Données : `js/signal52.js` (`FEATURES`, `RADARS`) — remplace la liste `FEATURES` de `releve28.js`.

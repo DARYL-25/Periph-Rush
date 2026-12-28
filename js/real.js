@@ -336,6 +336,7 @@ vec3 nonPerturbedNormal = normal;`);
     // naissance / fin d'une bretelle : le bord extérieur saute de plusieurs mètres → tympan maçonné + sol, jamais de jour
     for (let i = 0; i < rows.length - 1; i++) {
       const a = rows[i], b = rows[i + 1]; if (Math.abs(E(a) - E(b)) < 2.5 || a.cover || b.cover) continue;
+      if (sd > 0) { const la = a.ramps[a.ramps.length - 1], lb = b.ramps[b.ramps.length - 1]; if (la && lb && la.r === lb.r) continue; }   // v53 : même bretelle, simple courbe serrée → rien à fermer
       const e0 = Math.min(E(a), E(b)) + .3, e1 = Math.max(E(a), E(b)) + 1.6, lo = Math.min(H(a), H(b), a.h, b.h) - .35, hi = Math.max(H(a), H(b)) + .02, vw = V[pf(a).wall || 'lisse'] || V.lisse, q = (r, x, y) => P(r, X(x), y);
       for (const r of [a, b]) if (hi - lo > .5) { const p = [q(r, e0, lo), q(r, e1, lo), q(r, e1, hi), q(r, e0, hi)]; vw.quad(vw.v(...p[0], 0, 0, W1), vw.v(...p[1], (e1 - e0) / 6, 0, W1), vw.v(...p[2], (e1 - e0) / 6, (hi - lo) / 6, W1), vw.v(...p[3], 0, (hi - lo) / 6, W1)); }
       const w2 = V.rue; for (const y of hi - lo > .5 ? [lo + .3, hi] : [lo + .3]) w2.quad(w2.v(...q(a, e0, y), 0, 0, W1), w2.v(...q(a, e1, y), (e1 - e0) / 5, 0, W1), w2.v(...q(b, e1, y), (e1 - e0) / 5, 1, W1), w2.v(...q(b, e0, y), 0, 1, W1));

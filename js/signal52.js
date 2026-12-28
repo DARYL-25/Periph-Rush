@@ -143,7 +143,7 @@ export const FEATURES = [
   { type: "obridge", s: 18345, len: 34, parapet: "rail" },
   { type: "limit", s: 18402, median: true },
   { type: "obridge", s: 18425, len: 24, parapet: "rail" },
-  { type: "bridgeSign", s: 18560.4, dx: -3.3, cols: [{ lines: [{ kind: "porte", name: "Porte d'Asnières" }], left: true }, { lines: [{ kind: "ref", ref: "D 908", dist: "250 m" }, { kind: "porte", name: "Porte de Champerret" }], right: true }] },
+  { type: "bridgeSign", s: 18560.4, dx: -2.6, cols: [{ lines: [{ kind: "porte", name: "Porte d'Asnières" }], left: true }, { lines: [{ kind: "ref", ref: "D 908", dist: "250 m" }, { kind: "porte", name: "Porte de Champerret" }], right: true }] },
   { type: "noStop", s: 18786 },
   { type: "limit", s: 18792 },
   { type: "radarSign", s: 18902 },

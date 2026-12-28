@@ -58,7 +58,8 @@ export class Ramps {
       o.gap = o.parallel ? 0 : ref > 0.1 ? Math.max(o.g, ref + 1.7) : o.g;
       o.ref = ref; o.refH = refH; o.room = o.gap - ref; o.pw = 0;
       // séparation : au milieu d'un interstice étroit, au bord de la chaussée quand il s'élargit ; le long d'une entrée hachurée, le muret longe la chaussée
-      const k = !o.parallel && o.r.kind === 'E' && o.r.d.z === 'hach' ? 1 - smoothstep(50, 75, o.vv - o.r.B) : 0;
+      const h = o.r.d?.h || 0, k = !o.parallel && h ? 1 - smoothstep(h + 4, h + 28, o.vv - o.r.B) : 0;
+      o.hach = !o.parallel && h > 0 && o.vv - o.r.B < h + 6;   // bande hachurée : enrobé jusqu'au muret
       o.mid = ref + Math.min(o.room * 0.5, lerp(1.6, 0.95, k));
       ref = Math.max(ref, o.gap + o.w); if (!o.parallel) refH = o.hr;
       res.push(o);
@@ -85,7 +86,7 @@ export class Ramps {
   // séparation en DBA de pied de talus (rive en talus, bretelle qui monte) — seulement pour la bretelle la
   // plus proche (sinon la DBA couperait l'autre)
   talusSep(o, s, hMain, list = null) {
-    if (!this.hasSep(o)) return false;
+    if (!this.hasSep(o) || o.hach) return false;
     if (o.room < 2.8 + Math.max(0, o.hr - hMain) * 1.2) return false;   // v53 : pas la place d'un talus → mur
     const sv = this.track.survey ? this.track.survey.side(s, 1) : null;
     const inner = (list || this.at(s, hMain)).some((q) => q !== o && !q.parallel && q.gap < o.gap);
