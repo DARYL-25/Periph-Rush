@@ -99,6 +99,7 @@ def hem(m, S, R, z, col_zone, liner_zone):
     e = np.concatenate([m.F[:, [0, 1]], m.F[:, [1, 2]], m.F[:, [2, 0]]]); key = np.sort(e, 1); _, ix, ct = np.unique(key, axis=0, return_index=True, return_counts=True); b = e[ix[ct == 1]]
     for a in S['ax']:
         r = np.hypot(m.P[:, 0] - a, m.P[:, 1] - S['wr']); on = (np.abs(np.where(m.P[:, 1] > S['wr'], r, np.abs(m.P[:, 0] - a)) - R) < .004) & (m.P[:, 2] > .47) & (m.N[:, 1] > -.45); q = b[on[b].all(1)]
+        if not len(q): continue
         for z0, z1, zn in ((0, .035, col_zone), (.035, None, liner_zone)):
             w, qi = np.unique(q, return_inverse=True); qi = qi.reshape(-1, 2); k = len(w); p = m.P[w] - [0, 0, z0]; p2 = p.copy(); p2[:, 2] = p[:, 2] - z1 if z1 else z; o = len(m.P); Q = np.vstack([p, p2]); n = np.array([a, S['wr'], 0]) - Q; n[:, 2] = 0; n[:, 1] = np.where(Q[:, 1] < S['wr'], 0, n[:, 1]); n /= np.linalg.norm(n, axis=1)[:, None]
             m.P = np.vstack([m.P, Q]); m.N = np.vstack([m.N, n])

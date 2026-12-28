@@ -24,7 +24,7 @@ def patch(m, keep, fine):
         q.P = np.vstack([q.P, (q.P[U[:, 0]] + q.P[U[:, 1]]) / 2]); q.N = np.vstack([q.N, n / np.linalg.norm(n, axis=1)[:, None]]); f = q.F; q.F = np.vstack([np.stack([f[:, 0], a, c], 1), np.stack([a, f[:, 1], b], 1), np.stack([c, b, f[:, 2]], 1), np.stack([a, b, c], 1)])
     q.R = np.zeros(len(q.F), int); return q
 
-def decal(C, S, m, face, sdf, box, col, h, lod=2, zones=(0, 23), up=.003):
+def decal(C, S, m, face, sdf, box, col, h, lod=2, zones=(0, 23), up=.003, cotes=(1, -1), cote1=False):
     """sdf(u, v) > 0 dans le motif ; box = demi-largeur, demi-hauteur autour du centre (cx, cy) ; face : cote / arriere / avant"""
     L = S['lod']
     if L > lod: return
@@ -33,15 +33,15 @@ def decal(C, S, m, face, sdf, box, col, h, lod=2, zones=(0, 23), up=.003):
     if face == 'cote':
         k = okz & (np.abs(c[:, 0] - cx) < bw + .03) & (np.abs(c[:, 1] - cy) < bh + .03) & (n[:, 2] > .3)
         if not k.any(): return
-        for s in (1, -1):
+        for s in cotes:
             q = patch(m, k, fine); q.split(sdf(s * (q.P[:, 0] - cx), q.P[:, 1] - cy), 1); f = q.F[q.R == 1]
-            if len(f): f = simplify(q.P, q.N, f, bud, wn=.05); P = (q.P + q.N * up) * [1, 1, s]; C.add('det', (P, q.N * [1, 1, s], f if s > 0 else f[:, ::-1]), col, w=99., lod=lod)
+            if len(f): f = simplify(q.P, q.N, f, bud, wn=.05); P = (q.P + q.N * up) * [1, 1, s]; C.add(col if isinstance(col, str) else 'det', (P, q.N * [1, 1, s], f if s > 0 else f[:, ::-1]), None if isinstance(col, str) else col, w=99., lod=lod)
     else:
         sg = -1 if face == 'arriere' else 1; k = okz & (np.abs(c[:, 1] - cy) < bh + .03) & (c[:, 2] < abs(cx) + bw + .03) & (n[:, 0] * sg > .25)
         if not k.any(): return
         for s in (1, -1):                                                 # deux moitiés, u continu à travers l'axe
             q = patch(m, k, fine); u = q.P[:, 2] * s * (1 if face == 'arriere' else -1); q.split(sdf(u - cx, q.P[:, 1] - cy), 1); f = q.F[q.R == 1]
-            if len(f): f = simplify(q.P, q.N, f, bud // 2, wn=.05); P = (q.P + q.N * up) * [1, 1, s]; C.add('det', (P, q.N * [1, 1, s], f if s > 0 else f[:, ::-1]), col, w=99., lod=lod)
+            if len(f): f = simplify(q.P, q.N, f, bud // 2, wn=.05); P = (q.P + q.N * up) * [1, 1, s]; C.add(col if isinstance(col, str) else 'det', (P, q.N * [1, 1, s], f if s > 0 else f[:, ::-1]), None if isinstance(col, str) else col, w=99., lod=lod)
 
 def texte(C, S, m, face, txt, x, y, h, col, lod=2, st='étroit', gras=0., pente=0., **k):
     d, w, H, pad = champ(txt, st); d = d + gras

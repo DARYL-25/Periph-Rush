@@ -143,8 +143,8 @@ export class Fleet {
       // v23 : lumineux de taxi parisien (vert : libre, rouge : occupé)
       // v24 : appel de phares (éclat blanc sur les optiques avant)
       flashF: new Layer(T, scene, quad(0.5, 0.28), glowMat(0xfff6e0, true, 0.95), 64, { order: 2 }),
-      taxiG: new Layer(T, scene, new T.BoxGeometry(0.44, 0.13, 0.22), glowMat(0x2dff6a), 64),
-      taxiR: new Layer(T, scene, new T.BoxGeometry(0.44, 0.13, 0.22), glowMat(0xff2a2a), 64),
+      taxiG: new Layer(T, scene, new T.BoxGeometry(0.47, 0.042, 0.13), glowMat(0x2dff6a), 64),
+      taxiR: new Layer(T, scene, new T.BoxGeometry(0.47, 0.042, 0.13), glowMat(0xff2a2a), 64),
       spray: new Layer(T, scene, quad(1.6, 1.0), new T.MeshBasicMaterial({ color: 0xc8d2da, map: softTexture(T), transparent: true, opacity: 0.32, depthWrite: false }), 256, { order: 3 }),
     };
     // plaques : atlas + décalage d'UV par instance
@@ -189,8 +189,10 @@ export class Fleet {
     let wheels = null;
     if (gb && g.userData.wheels?.length) {
       const W = g.userData.wheels;
-      const rightT = W.find((w) => w.center.z > 0.05) || W[0];
-      const leftT = W.find((w) => w.center.z < -0.05) || rightT;
+      // v50 : un gabarit par côté ET par taille (les essieux jumelés des camions sont plus larges) ; seul l'essieu avant braque
+      const xMax = Math.max(...W.map((w) => w.center.x));
+      const wide = (w) => { if (!w.geom.boundingBox) w.geom.computeBoundingBox(); return w.geom.boundingBox.max.z - w.geom.boundingBox.min.z; };
+      const like = (w) => W.find((q) => Math.sign(q.center.z) === Math.sign(w.center.z) && Math.abs(q.radius - w.radius) < 0.02 && Math.abs(wide(q) - wide(w)) < 0.02) || w;
       const layers = new Map();
       const mkW = (tpl) => {
         if (!layers.has(tpl)) {
@@ -202,7 +204,7 @@ export class Fleet {
       };
       wheels = {
         layers: null,
-        list: W.map((w) => ({ c: w.center, layer: w.center.z > 0.05 ? mkW(rightT) : w.center.z < -0.05 ? mkW(leftT) : mkW(w), front: w.center.x > 0.05, r: w.radius || 0.3 })),
+        list: W.map((w) => ({ c: w.center, layer: Math.abs(w.center.z) > 0.05 ? mkW(like(w)) : mkW(w), front: w.center.x > xMax - 0.3, r: w.radius || 0.3 })),
       };
       wheels.layers = [...new Set(wheels.list.map((w) => w.layer))];
     }
@@ -214,14 +216,14 @@ export class Fleet {
     const li = f.lampInfo ? f.lampInfo(id) : null;
     let brakeGeo = null;
     if (li) {
-      if (!this.brakeMat45) { this.brakeMat45 = f.glowBrake.clone(); Object.assign(this.brakeMat45, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }
+      if (!this.brakeMat45) { this.brakeMat45 = f.glowBrake.clone(); this.brakeMat45.color.setRGB(0.85, 0, 0.012); Object.assign(this.brakeMat45, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }
       brakeGeo = new Layer(T, this.scene, li.brake.clone(), this.brakeMat45, 96);
     }
     const lf = li?.f || null, lr = li?.r || null;
     const b = {
       brakeGeo,
       id, m, ud, near, far, ufar, rot, moto, wheels,
-      plates: moto ? [lm(0, ud.wr + 0.35, -L / 2 - 0.02, Math.PI, 0.6)]
+      plates: moto ? [lm(0, m.plateR ?? ud.wr + 0.35, m.plateX ?? -L / 2 - 0.02, Math.PI, 0.42)]
         : [lm(0, m.plateR ?? (m.plateHigh ? H * 0.37 : ud.yBot + 0.26), -L / 2 - 0.02, Math.PI), lm(0, m.plateF ?? ud.yBot + 0.22, L / 2 + 0.02)],
       brakes: moto ? [lm(0, ud.wr + 0.55, -L / 2 - 0.03, Math.PI, 0.5)] : [-1, 1].map((sd) => lm(sd * (W / 2 - 0.42), by, -L / 2 - 0.03, Math.PI)),
       // clignotants : [gauche…], [droite…] (la droite du véhicule = -X local)
@@ -232,7 +234,7 @@ export class Fleet {
         : (m.kind === 'tow' || m.municipal) ? [lm(0, H + 0.08, L * 0.17)] : [],
       streakR: moto ? [lm(0, 0.03, -L / 2 - 1.7)] : [-1, 1].map((sd) => lm(sd * (W / 2 - 0.42), 0.03, -L / 2 - 1.7)),
       streakF: moto ? [lm(0, 0.03, L / 2 + 2.4)] : [-1, 1].map((sd) => lm(sd * (W / 2 - 0.35), 0.03, L / 2 + 2.4)),
-      taxi: m.taxi ? lm(0, H + 0.06, 0.15) : null,
+      taxi: m.taxi ? (m.sign ? lm(0, m.sign[1], m.sign[0]) : lm(0, H + 0.06, 0.15)) : null,
       headF: moto ? [lm(0, Math.max(0.9, H * 0.62), L / 2 + 0.05)] : [-1, 1].map((sd) => lm(sd * (W / 2 - 0.32), m.plateF != null ? m.plateF + 0.22 : ud.yBot + 0.45, L / 2 + 0.05)),
       spray: moto ? [lm(0, 0.45, -L / 2 - 0.5, 0)] : [lm(0, 0.5, -L / 2 - 0.6, 0, 1 + W * 0.25)],
     };

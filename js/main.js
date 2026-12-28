@@ -105,18 +105,21 @@ async function boot() {
   {
     const { GLTFLoader } = await import('../vendor/GLTFLoader.js');
     // v45 : modèles neufs (tools/cars) ; les autres restent dans assets/fleet
-    const V45 = new Set(['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'taxi', 'auto_ecole', 'tramontane', 'meridien', 'comete', 'police_pn', 'smur_vl', 'crs_van', 'samu_umh', 'patrol_van', 'livr_bleu', 'livr_expr', 'master_b', 'pro_btp', 'pro_loc', 'pro_demen', 'pro_plomb', 'pro_elec', 'pro_charge']);
+    const V45 = new Set(['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'taxi', 'auto_ecole', 'tramontane', 'meridien', 'comete', 'police_pn', 'smur_vl', 'crs_van', 'samu_umh', 'patrol_van', 'livr_bleu', 'livr_expr', 'master_b', 'pro_btp', 'pro_loc', 'pro_demen', 'pro_plomb', 'pro_elec', 'pro_charge',
+      'taxi_b', 'vtc', 'bus', 'bus_noct', 'semi', 'semi_frigo', 'semi_cit', 'semi_pv', 'convoi', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'pompiers', 'laveuse', 'm_maxi', 'm_scoot', 'm_road', 'm_trail', 'm_livreur', 'm_police']);
     const dirOf = (f) => (V45.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars45/' : 'assets/fleet/');
     const FLEET = [['lutece', 'lutece_hi'], ['lutece_t', 'lutece'], ['mistral'], ['aurore'], ['concorde'], ['taxi'], ['riviera'], ['atlas'], ['odyssee'], ['cargo'], ['furia'], ['tramontane'], ['meridien'], ['comete'],
       ['m_maxi'], ['m_scoot'], ['m_road'], ['m_trail'], ['m_livreur'], ['police_pn'], ['crs_van'], ['w_heavy'], ['m_police'], ['patrol_van'],
-      ['smur_vl'], ['samu_umh'], ['livr_bleu'], ['livr_expr'], ['pro_plomb'], ['pro_elec'], ['pro_btp'], ['pro_loc'], ['pro_demen'], ['auto_ecole'], ['master_b'], ['pro_charge']];
+      ['smur_vl'], ['samu_umh'], ['livr_bleu'], ['livr_expr'], ['pro_plomb'], ['pro_elec'], ['pro_btp'], ['pro_loc'], ['pro_demen'], ['auto_ecole'], ['master_b'], ['pro_charge'],
+      ['taxi_b'], ['vtc'], ['bus'], ['bus_noct'], ['semi'], ['semi_frigo'], ['semi_cit'], ['semi_pv'], ['convoi'], ['fourgon'], ['livraison'], ['depanneuse'], ['municipal'], ['pompiers'], ['laveuse']];
     await Promise.all(FLEET.map(async ([id, file]) => {
       try { await factory.loadGLB(id, `${dirOf(file || id)}${file || id}.glb`, GLTFLoader); }
       catch (e) { console.warn('GLB ' + id + ' indisponible — repli procédural', e); }
     }));
     // LOD lointains (≈ 1/3 des triangles) pour le trafic dense
     const FAR = ['lutece', 'mistral', 'aurore', 'concorde', 'taxi', 'riviera', 'atlas', 'odyssee', 'cargo', 'furia', 'tramontane', 'meridien', 'comete', 'm_maxi', 'm_scoot', 'm_road', 'm_trail', 'm_livreur', 'police_pn', 'crs_van', 'm_police', 'patrol_van',
-      'smur_vl', 'samu_umh', 'livr_bleu', 'livr_expr', 'pro_plomb', 'pro_elec', 'pro_btp', 'pro_loc', 'pro_demen', 'auto_ecole', 'master_b', 'pro_charge'];
+      'smur_vl', 'samu_umh', 'livr_bleu', 'livr_expr', 'pro_plomb', 'pro_elec', 'pro_btp', 'pro_loc', 'pro_demen', 'auto_ecole', 'master_b', 'pro_charge',
+      'taxi_b', 'vtc', 'bus', 'bus_noct', 'semi', 'semi_frigo', 'semi_cit', 'semi_pv', 'convoi', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'pompiers', 'laveuse'];
     // la variante « lutece_t » du trafic partage les LOD de la Lutèce
     for (const [id, file] of [['lutece_t_far', 'lutece_far'], ['lutece_t_ufar', 'lutece_ufar']]) {
       try { await factory.loadGLB(id, `${dirOf(file)}${file}.glb`, GLTFLoader); } catch (e) { console.warn('LOD ' + id, e); }

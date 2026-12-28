@@ -1070,3 +1070,10 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 ## v48 — plaques françaises pour la police, les secours, taxis, artisans et services de la Ville (`isLocal`, `PlatePool.get(heavy, local)`).
 
 ## v49 — feux stop du joueur : ne plus agrandir le groupe au freinage appuyé (la lentille est modelée autour du centre de la voiture, l’échelle 1,6 l’éjectait à côté).
+
+## v50 — bus, camions, taxis, VTC, deux-roues (déc. 2026)
+- `tools/cars/gros.py` : bus parisien (jour / nuit), semi-remorques (bâche, frigo, citerne, porte-voitures, convoi), porteurs légers (location, messagerie, dépanneuse, Ville) et lourds (pompiers, laveuse). `tools/cars/deux.py` : deux-roues et pilotes sculptés par champs de distance (unions lissées → marching cubes → simplification ; demande scikit-image). Trois niveaux de détail partout. Générer un modèle à la fois (mémoire).
+- Tout est dans `assets/cars45/` ; les anciens `assets/fleet/m_*` restent pour la page figée `/v41/`.
+- Taxis `taxi` (berline) et `taxi_b` (break) : lumineux modelé, liseré vert / rouge posé par le jeu dessous (`sign: [x, y]`). `vtc` : break blanc à marquage de portes. Aucun nom ni logo d'entreprise réelle.
+- `fleet.js` : gabarits de roues par côté ET par taille (essieux jumelés), seul l'essieu avant braque, `plateX` pour les deux-roues, feux stop = lentilles réelles pour tous (`brakeMat45` rouge fixe, hors gain HDR).
+- Restent procéduraux : `balayeuse`.

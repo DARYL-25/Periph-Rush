@@ -49,7 +49,27 @@ def cargo(c): return dict(wb=3.27, wr=.345, hw=.975, xf=2.62, xr=-2.62, a0=1.70,
     panneaux=((-1.00, .10), (-2.36, -1.12)), rail=(-2.30, -1.06), coulisse=-1.06, feux=(.70, 1.36), plF=.62, plR=.56, av=c.av_van, ar=c.ar_van, retro=('det', c.K2), ret=1.25, jante=dict(n=10, w=.034, twin=0, evase=.1, plein=1), rim=.215, tw=.215, arch=.026, garde=.052, bas=.44, poi=.80, antenne=(.45, 1.955), flank=dict(creux=.012, aile=.020, yc=.80, sc=0, ar=.004), capot=[(1.93, 0), (1.92, .35), (1.84, .56), (1.66, .68), (1.4, .74), (1.1, .77)])
 def comete(c): return dict(cargo(c), xf=2.58, xr=-2.58, a0=1.70, wb=3.22, Y=(.21, .32, .68, .92, 1.045, 1.125, 1.185), nose=.6, belt_pts=[(-2.7, 1.225), (-1.0, 1.225), (.3, 1.190), (1.0, 1.158), (1.36, 1.150), (1.78, 1.198), (1.95, 1.205)], ws=[(-1, 1.202), (.83, 1.202), (.70, 1.812), (-1, 1.838)], g=[(1.86, -2.560, .030), (1.52, -2.552, .055), (1.13, -2.535, .095), (.80, -2.512, .145)], av=c.av_van2, feux=(.66, 1.12), jante=dict(n=12, w=.026, twin=0, evase=0, plein=1), panneaux=((-.98, .10), (-2.32, -1.10)), rail=(-2.26, -1.04), coulisse=-1.04)
 
-def taxi(c): return dict(concorde(c), extra=c.enseigne((.75, .75, .72)))
+def lumineux(C, S, m, c, x):
+    """« TAXI PARISIEN » : dôme trapézoïdal blanc sur son socle (les voyants vert / rouge sont posés par le jeu, juste dessous)"""
+    y = float(S['roofy'](x)); t = lambda P: np.stack([P[:, 0], P[:, 1], P[:, 2] * (1 - .30 * np.clip((P[:, 1] + .065) / .13, 0, 1))], 1); C.add('det', c.outw(c.rbox((x, y + .010, 0), (.17, .03, .50), .012, 2)), c.K); C.add('det', c.outw(c.rbox((x, y + .118, 0), (.115, .130, .46), .028, 3, None, t)), (.84, .85, .85))
+    import gros as G; Z = {'lod': S['lod']}
+    for s in (1, -1): G.plan(C, Z, 'TAXI', s, 0, y + .142, .056, (.60, .012, .015), x + s * .0585, st='large', lod=1, axe='x'); G.plan(C, Z, 'PARISIEN', s, 0, y + .083, .030, (.012, .012, .014), x + s * .0585, st='large', lod=1, axe='x')
+def _taxi(num, tel):
+    VT = (.16, .50, .03)
+    def T(C, S, m):
+        c = __import__('cars'); lumineux(C, S, m, c, -.02 if S['roofline'][0] > -.09 else -.12); yb = S['plR'] + .155
+        V.forme(C, S, m, 'arriere', [(-.10, yb - .030), (.035, yb - .030), (.075, yb + .030), (-.06, yb + .030)], VT); V.texte(C, S, m, 'arriere', 'TAXIS', -.235, yb, .044, V.BC2, st='large', lod=1); V.texte(C, S, m, 'arriere', 'PARIS', -.012, yb, .036, (.02, .02, .02), st='large', lod=1, up=.006); V.texte(C, S, m, 'arriere', tel, .24, yb, .044, V.BC2, st='large', lod=1)
+        V.texte(C, S, m, 'cote', 'TAXI PARISIEN  ' + num, float(S['X'](-.70)), float(S['belt'](-1.)) - .085, .042, V.BC2, lod=1)
+    return T
+def taxi(c): return dict(concorde(c), marquage=_taxi('2614', 'ECO'), antenne=(-1.02, 1.413))
+def taxi_b(c): return dict(riviera(c), marquage=_taxi('7523', 'ECO'), antenne=(-1.62, 1.428))
+def vtc(c):
+    """voiture avec chauffeur : grand disque turquoise à cheval sur les portes"""
+    B = (.0, .34, .40); 
+    def T(C, S, m):
+        x = S['bp'] + .02; y = .60; f = lambda P: np.minimum(.52 - np.hypot(P[:, 0] - x, (P[:, 1] - y) * 1.15), .905 - P[:, 1]); V.decal_sym(C, S, m, f, (x, y), (.52, .46), B, zones=(0,)); V.decal_sym(C, S, m, lambda P: np.minimum(.018 - np.abs(np.hypot(P[:, 0] - x, (P[:, 1] - y) * 1.15) - .455), .905 - P[:, 1]), (x, y), (.50, .46), (.93, .62, .03), zones=(0,), up=.0045)
+        V.texte(C, S, m, 'cote', 'VTC', x, .655, .205, V.BC2, st='large', up=.006); V.texte(C, S, m, 'cote', 'PARIS', x, .435, .085, V.BC2, st='large', up=.006, lod=1); V.texte(C, S, m, 'arriere', 'VTC PARIS', 0, S['plR'] + .160, .050, B, st='large', lod=1)
+    return dict(riviera(c), marquage=T, couleurs={}, jonc=0)
 def auto_ecole(c): return dict(mistral(c), extra=c.enseigne((.80, .80, .78), 0, (.05, .25, .08)))
 
 def tramontane(c): return dict(wb=2.62, wr=.338, hw=.895, xf=2.095, xr=-2.095, a0=1.275, bp=-.36, cowl=.62, Y=(.225, .355, .585, .755, .870, .970, 1.055), nose=.7, tail=.75, hood=.01, pf=(2.7, 2.45), pr=(2.5, 2.6), g=[(1.01, -1.985, .105), (.740, -1.895, .145), (.420, -1.775, .200), (.130, -1.675, .260)], rsd=(.62, .48, .36, .26),
@@ -128,4 +148,4 @@ def pro_plomb(c): return dict(_pro(cargo(c), 'PLOMBERIE', 'CHAUFFAGE - SANITAIRE
 def pro_elec(c): return dict(_pro(comete(c), 'ELECTRICITE', 'DEPANNAGE 7J/7', '01 00 00 00 00', (.02, .02, .025), -.44, 1.63, .165, [(18, .70, .86), (19, .88, .91)], extra=lambda C, S, m: V.galerie(C, S, -2.10, .25, 'echelle')), couleurs={18: ('det', V.OR), 19: ('det', (.02, .02, .025))}, antenne=(.60, 1.94))
 def pro_charge(c): return dict(cargo(c), marquage=lambda C, S, m: V.galerie(C, S, -2.10, .25, 'cartons'), antenne=(.60, 1.94))
 
-MODELS = {f.__name__: f for f in (lutece, mistral, aurore, concorde, riviera, atlas, odyssee, furia, cargo, taxi, auto_ecole, tramontane, meridien, fourgon, comete, brigade, police_pn, smur_vl, crs_van, samu_umh, patrol_van, master_b, livr_bleu, livr_expr, pro_btp, pro_loc, pro_demen, pro_plomb, pro_elec, pro_charge)}
+MODELS = {f.__name__: f for f in (lutece, mistral, aurore, concorde, riviera, atlas, odyssee, furia, cargo, taxi, taxi_b, vtc, auto_ecole, tramontane, meridien, fourgon, comete, brigade, police_pn, smur_vl, crs_van, samu_umh, patrol_van, master_b, livr_bleu, livr_expr, pro_btp, pro_loc, pro_demen, pro_plomb, pro_elec, pro_charge)}

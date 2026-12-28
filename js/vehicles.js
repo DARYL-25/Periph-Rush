@@ -60,20 +60,20 @@ export const CATALOG = {
     cols: [P.bleuNuit, P.blancNacre, P.grisNardo, ...commonCols, P.kaki], w: 4.5 },
   furia: { name: 'Furia', kind: 'fastback', dims: [4.74, 1.9, 1.37], wb: 2.88, wr: 0.35, plateR: 0.52, plateF: 0.36, brakeY: 0.78, sport: 1,
     cols: [P.noir, P.argent, P.rougeVif, P.bleuNuit], w: 0.45 },
-  gs: { glbId: 'm_trail', name: 'GS 1250', kind: 'moto', dims: [2.21, 0.95, 1.43], wb: 1.52, wr: 0.32, moto: 'adv',
+  gs: { glbId: 'm_trail', name: 'Grande routière', kind: 'moto', dims: [2.24, 1.0, 1.5], wb: 1.53, wr: 0.33, plateR: 0.64, plateX: -1.085, moto: 'adv',
     cols: [P.blanc, P.noir, P.bleuSport, P.rouge, P.kaki], w: 2,
     perf: { vmax: 210, acc: 0.85, man: 0.9, frein: 0.7 }, unlock: { laps: 2, coins: 3000 } },
   // ——— deux-roues ———
-  tmax530: { glbId: 'm_maxi', name: 'T-Max 530', kind: 'moto', dims: [2.20, 0.78, 1.42], wb: 1.58, wr: 0.26, moto: 'maxiscooter',
+  tmax530: { glbId: 'm_maxi', name: 'Maxi-scooter 530', kind: 'moto', dims: [2.18, 0.82, 1.45], wb: 1.52, wr: 0.285, plateR: 0.52, plateX: -1.005, moto: 'maxiscooter',
     cols: [P.noir, P.grisF, P.blanc, P.bleuNuit], w: 5,
     perf: { vmax: 175, acc: 0.75, man: 0.95, frein: 0.6 }, unlock: { coins: 1600 } },
-  tmax560: { glbId: 'm_maxi', name: 'T-Max 560', kind: 'moto', dims: [2.20, 0.78, 1.42], wb: 1.58, wr: 0.26, moto: 'maxiscooter',
+  tmax560: { glbId: 'm_maxi', name: 'Maxi-scooter 560', kind: 'moto', dims: [2.18, 0.82, 1.45], wb: 1.52, wr: 0.285, plateR: 0.52, plateX: -1.005, moto: 'maxiscooter',
     cols: [P.noir, P.grisNardo, P.blancNacre, P.jaune], w: 3,
     perf: { vmax: 180, acc: 0.78, man: 0.95, frein: 0.62 }, unlock: { coins: 2000 } },
-  xmax: { glbId: 'm_scoot', name: 'X-Max', kind: 'moto', dims: [2.18, 0.79, 1.41], wb: 1.54, wr: 0.25, moto: 'scooter',
+  xmax: { glbId: 'm_scoot', name: 'Scooter 300', kind: 'moto', dims: [1.98, 0.82, 1.45], wb: 1.368, wr: 0.245, plateR: 0.52, plateX: -0.908, moto: 'scooter',
     cols: [P.noir, P.grisF, P.bleu, P.blanc], w: 4.5,
     perf: { vmax: 160, acc: 0.65, man: 0.92, frein: 0.55 }, unlock: { coins: 1100 } },
-  xadv: { glbId: 'm_maxi', name: 'X-ADV', kind: 'moto', dims: [2.24, 0.91, 1.34], wb: 1.59, wr: 0.28, moto: 'adv',
+  xadv: { glbId: 'm_maxi', name: 'Crossover 750', kind: 'moto', dims: [2.18, 0.82, 1.45], wb: 1.52, wr: 0.285, plateR: 0.52, plateX: -1.005, moto: 'adv',
     cols: [P.noir, P.rouge, P.grisF, P.kaki], w: 2,
     perf: { vmax: 185, acc: 0.8, man: 0.88, frein: 0.65 }, unlock: { coins: 2600 } },
   // ——— trafic générique (non jouable) ———
@@ -86,48 +86,52 @@ export const CATALOG = {
   suv_g: { name: 'SUV', kind: 'suv', dims: [4.5, 1.85, 1.65], wb: 2.7, wr: 0.33,
     prof: { nose: 0.43, hood: 0.55, hoodX: 0.24, roofX: 0.42, roofH: 0.96, roofEndX: 0.79, tailH: 0.71 },
     glass: { belt: 0.60, endX: 0.93 }, lights: 'oval', cols: commonCols, w: 0, clearance: 0.35 },
-  taxi: { name: 'Taxi', kind: 'sedan', dims: [4.68, 1.85, 1.44], wb: 2.8, wr: 0.335, plateR: 0.6, plateF: 0.4, brakeY: 0.82,
-    prof: { nose: 0.34, hood: 0.45, hoodX: 0.28, roofX: 0.46, roofH: 0.95, roofEndX: 0.72, tailH: 0.56 },
-    glass: { belt: 0.58, endX: 0.86 }, lights: 'oval', cols: [P.taxiG, P.noir, P.grisF, P.bleuNuit], w: 3, taxi: true },
-  fourgon: { name: 'Fourgon', kind: 'box', dims: [5.6, 2.05, 2.5], wb: 3.4, wr: 0.35,
+  // v50 : taxis parisiens (berline et break noirs, lumineux « TAXI PARISIEN ») et VTC blanc à grand marquage de porte
+  taxi: { name: 'Taxi parisien', kind: 'sedan', dims: [4.68, 1.85, 1.44], wb: 2.8, wr: 0.335, plateR: 0.6, plateF: 0.4, brakeY: 0.82,
+    cols: [P.noir], w: 2.4, taxi: true, sign: [-0.02, 1.475] },
+  taxi_b: { name: 'Taxi parisien (break)', kind: 'sedan', dims: [4.65, 1.84, 1.47], wb: 2.8, wr: 0.335, plateR: 0.6, plateF: 0.4, brakeY: 0.82,
+    cols: [P.noir], w: 1.5, taxi: true, sign: [-0.05, 1.483] },
+  vtc: { name: 'VTC', kind: 'sedan', dims: [4.65, 1.84, 1.47], wb: 2.8, wr: 0.335, plateR: 0.6, plateF: 0.4, brakeY: 0.82,
+    cols: [0xeeefee], w: 2.4 },
+  fourgon: { name: 'Fourgon', kind: 'box', dims: [6.2, 2.18, 3.12], wb: 3.89, wr: 0.355, plateR: 0.52, plateF: 0.7,
     cols: [P.blancVan, P.blancVan, P.gris, P.jaune], w: 3 },
-  livraison: { name: 'Livraison', kind: 'box', dims: [6.2, 2.1, 2.7], wb: 3.8, wr: 0.36,
-    cols: [P.blancVan, P.jaune, P.marron], w: 2, stripe: true },
+  livraison: { name: 'Livraison', kind: 'box', dims: [6.6, 2.18, 3.12], wb: 4.29, wr: 0.355, plateR: 0.52, plateF: 0.7,
+    cols: [P.blancVan, P.blancVan, P.gris], w: 2, stripe: true },
   camionnette: { name: 'Camionnette', kind: 'van', dims: [4.4, 1.85, 1.85], wb: 2.9, wr: 0.31,
     prof: { nose: 0.32, hood: 0.45, hoodX: 0.15, roofX: 0.32, roofH: 0.99, roofEndX: 0.96, tailH: 0.94, mono: true },
     glass: { belt: 0.48, endX: 0.45, panel: true }, lights: 'oval', cols: [P.blancVan, P.blancVan, P.gris, P.bleu], w: 0 },
   // v23 : bus urbain (livrée blanche à bandeau vert jade) et bus de nuit (bleu nuit, bandeau bleu ciel), girouette à LED
-  bus: { name: 'Bus', kind: 'bus', dims: [12.0, 2.55, 3.1], wb: 6.0, wr: 0.45,
-    cols: [0xd9dde0], w: 1.2, day: true, livery: 'jade' },
-  bus_noct: { name: 'Bus de nuit', kind: 'bus', dims: [12.0, 2.55, 3.1], wb: 6.0, wr: 0.45,
+  bus: { name: 'Bus', kind: 'bus', dims: [12.0, 2.55, 3.12], wb: 5.9, wr: 0.48, plateR: 0.66, plateF: 0.47,
+    cols: [0xe9ebea], w: 1.2, day: true, livery: 'jade' },
+  bus_noct: { name: 'Bus de nuit', kind: 'bus', dims: [12.0, 2.55, 3.12], wb: 5.9, wr: 0.48, plateR: 0.66, plateF: 0.47,
     cols: [0x1f2c63], w: 0, night: true, livery: 'noct' },
-  depanneuse: { name: 'Dépanneuse', kind: 'tow', dims: [6.5, 2.2, 2.6], wb: 3.6, wr: 0.37,
-    cols: [P.jaune, P.blancVan, P.orange], w: 0.5, beacon: { x: 2.0, y: 2.7, z: 0.55 } },   // v26 : gyrophares orange (intervention)
-  municipal: { name: 'Ville de Paris', kind: 'box', dims: [5.4, 2.05, 2.4], wb: 3.3, wr: 0.34,
+  depanneuse: { name: 'Dépanneuse', kind: 'tow', dims: [7.0, 2.18, 2.6], wb: 4.29, wr: 0.355, plateR: 0.52, plateF: 0.7,
+    cols: [P.jaune, P.blancVan, P.orange], w: 0.5, beacon: { x: 1.67, y: 2.50, z: 0.40 } },   // v26 : gyrophares orange (intervention)
+  municipal: { name: 'Ville de Paris', kind: 'box', dims: [6.2, 2.18, 2.8], wb: 3.89, wr: 0.355, plateR: 0.52, plateF: 0.7, beacon: { x: 1.27, y: 2.37, z: 0.28 },
     cols: [P.vertParis], w: 1, municipal: true },
   // v27 : engins de nettoyage de nuit (laveuse à citerne, balayeuse) — gyrophares orange, warnings, jets d'eau
-  laveuse: { name: 'Laveuse', kind: 'box', dims: [6.2, 2.4, 2.95], wb: 3.6, wr: 0.4, cols: [P.vertParis], w: 0, municipal: true, washer: true, tank: true,
-    beacon: { x: 1.3, y: 2.95, z: 0.6 } },
+  laveuse: { name: 'Laveuse', kind: 'box', dims: [6.6, 2.42, 3.1], wb: 3.55, wr: 0.45, plateR: 0.6, plateF: 0.56, cols: [P.vertParis], w: 0, municipal: true, washer: true, tank: true,
+    beacon: { x: 2.30, y: 3.05, z: 0.40 } },
   balayeuse: { name: 'Balayeuse', kind: 'box', dims: [4.8, 1.75, 2.55], wb: 2.6, wr: 0.34, cols: [P.vertParis], w: 0, municipal: true, sweeper: true,
     beacon: { x: 0.9, y: 2.55, z: 0.45 } },
   // v27 : convoi exceptionnel de nuit (porte-engins surbaissé + module hors gabarit) et voitures pilotes
-  convoi: { name: 'Convoi exceptionnel', kind: 'semi', trailer: 'convoi', dims: [22, 4.3, 4.3], wb: 3.8, wr: 0.5, cols: [P.blanc, P.jaune], w: 0,
-    beacon: { x: 9.8, y: 3.95, z: 0.8 } },
+  convoi: { name: 'Convoi exceptionnel', kind: 'semi', trailer: 'convoi', dims: [16.5, 4.3, 4.6], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6, cols: [P.blanc, P.jaune], w: 0,
+    beacon: { x: 7.0, y: 4.58, z: 0.45 } },
   pilote: { name: 'Voiture pilote', glbId: 'cargo', kind: 'van', dims: [5.24, 1.96, 1.96], wb: 3.27, wr: 0.345, cols: [0xf2f3f4], w: 0,
     beacon: { x: 0.2, y: 2.00, z: 0.45 } },
   // v16 : variété du trafic (designs génériques)
-  roadster: { glbId: 'm_road', name: 'Roadster', kind: 'moto', dims: [2.1, 0.8, 1.42], wb: 1.45, wr: 0.31, moto: 'naked',
+  roadster: { glbId: 'm_road', name: 'Roadster', kind: 'moto', dims: [2.08, 0.82, 1.45], wb: 1.45, wr: 0.312, plateR: 0.62, plateX: -0.965, moto: 'naked',
     cols: [P.rougeVif, P.noir, P.grisF, P.bleu], w: 3 },
-  semi: { name: 'Poids lourd', kind: 'semi', dims: [16.5, 2.55, 3.95], wb: 3.8, wr: 0.5,
+  semi: { name: 'Poids lourd', kind: 'semi', dims: [16.5, 2.55, 4.0], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
     cols: [P.blanc, P.bleuF, P.rouge, P.grisF, P.vertF, P.blancVan], w: 1.2 },
   // v22 : porte-voitures, citerne, frigorifique
-  semi_pv: { name: 'Porte-voitures', kind: 'semi', trailer: 'carrier', dims: [16.5, 2.55, 3.95], wb: 3.8, wr: 0.5,
+  semi_pv: { name: 'Porte-voitures', kind: 'semi', trailer: 'carrier', dims: [16.5, 2.55, 4.1], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
     cols: [P.blanc, P.rouge, P.bleuF], w: 0.4 },
-  semi_cit: { name: 'Citerne', kind: 'semi', trailer: 'tanker', dims: [14.5, 2.55, 3.6], wb: 3.8, wr: 0.5,
+  semi_cit: { name: 'Citerne', kind: 'semi', trailer: 'tanker', dims: [14.6, 2.55, 4.0], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
     cols: [P.blanc, P.rouge, P.vertF], w: 0.3 },
-  semi_frigo: { name: 'Frigorifique', kind: 'semi', trailer: 'frigo', dims: [16.5, 2.55, 4.0], wb: 3.8, wr: 0.5,
+  semi_frigo: { name: 'Frigorifique', kind: 'semi', trailer: 'frigo', dims: [16.5, 2.55, 4.0], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
     cols: [P.blanc, P.bleuF, P.grisF], w: 0.5 },
-  scooter_liv: { glbId: 'm_livreur', name: 'Scooter livraison', kind: 'moto', dims: [1.95, 0.72, 1.32], wb: 1.35, wr: 0.22, moto: 'scooter', topbox: true,
+  scooter_liv: { glbId: 'm_livreur', name: 'Scooter livraison', kind: 'moto', dims: [1.98, 0.82, 1.45], wb: 1.368, wr: 0.245, plateR: 0.52, plateX: -0.908, moto: 'scooter', topbox: true,
     cols: [P.noir, P.blanc, P.grisF, P.rouge], w: 2.6 },
   // v22 : Police nationale — SUV compact gris, livrée 2020 (flèches bleue / rouge, POLICE) — tools/blender/v22_build.py
   police: { name: 'Police nationale', kind: 'suv', glbId: 'police_pn', dims: [4.64, 1.86, 1.66], wb: 2.84, wr: 0.356, plateR: 0.7, plateF: 0.555, brakeY: 0.98,
@@ -136,7 +140,7 @@ export const CATALOG = {
   patrouilleur: { name: 'Fourgon d\'intervention', kind: 'van', glbId: 'patrol_van', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
     cols: [0xd5e81e], w: 0.5, beacon: { x: 0.62, y: 2.375, z: 0.45 } },   // v24 : aussi en patrouille dans le trafic (gyrophares orange)
   // v22 : motard de la Police nationale (grande routière carénée blanche) ; patrouille en binôme en interfile
-  police_moto: { glbId: 'm_police', name: 'Motard de police', kind: 'moto', dims: [2.3, 0.98, 1.55], wb: 1.50, wr: 0.32, moto: 'adv',
+  police_moto: { glbId: 'm_police', name: 'Motard de police', kind: 'moto', dims: [2.24, 1.0, 1.6], wb: 1.53, wr: 0.33, plateR: 0.64, plateX: -1.085, moto: 'adv',
     cols: [0xf2f3f5], w: 0.18, emergency: 'police', beacon: { x: 0.86, y: 0.98, z: 0.24 } },
   // v22 : CRS — fourgon tôlé à toit haut bleu nuit, grilles, pare-buffle
   crs: { name: 'CRS', kind: 'van', glbId: 'crs_van', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
@@ -173,7 +177,7 @@ export const CATALOG = {
     cols: [0x5c6166, 0x1e2126, 0x25344d], w: 0.25, noLights: true },
   auto_ecole: { name: 'Auto-école', kind: 'hatch', glbId: 'auto_ecole', dims: [3.75, 1.74, 1.52], wb: 2.5, wr: 0.312, plateR: 0.53, plateF: 0.5, brakeY: 0.89,
     cols: [0xdadcdf], w: 0.7, slow: true },
-  pompiers: { name: 'Pompiers', kind: 'box', dims: [6.6, 2.3, 2.95], wb: 3.7, wr: 0.42,
+  pompiers: { name: 'Pompiers', kind: 'box', dims: [7.2, 2.42, 3.1], wb: 4.15, wr: 0.45, plateR: 0.6, plateF: 0.56, beacon: { x: 2.60, y: 3.08, z: 0.58 },
     cols: [0xb3121a], w: 0, emergency: 'pompiers', stripe: true, stripeCol: 0xe8eaed },
 };
 
@@ -197,7 +201,7 @@ const PERF46 = {
   atlas: [185, 0.56, 0.58, 0.64], riviera: [205, 0.62, 0.66, 0.70], concorde: [215, 0.68, 0.68, 0.74], odyssee: [180, 0.48, 0.52, 0.60], cargo: [155, 0.34, 0.42, 0.48], furia: [240, 0.94, 0.78, 0.86],
 };
 for (const id in PERF46) { const [vmax, acc, man, frein] = PERF46[id]; CATALOG[id].perf = { vmax, acc, man, frein }; CATALOG[id].unlock = { start: true }; }
-export const isLocal = (id, m) => !!(m.emergency || m.municipal || m.taxi || /^(pro_|livr|auto_ecole|patrouilleur|police|bus|depanneuse|scooter_liv)/.test(id));
+export const isLocal = (id, m) => !!(m.emergency || m.municipal || m.taxi || /^(pro_|livr|vtc|auto_ecole|patrouilleur|police|bus|depanneuse|scooter_liv)/.test(id));
 export const NEW46 = Object.keys(PERF46);
 // v47 : le garage ne propose plus que les modèles neufs (les anciennes voitures nommées ont été retirées à la demande de Daryl)
 export const PLAYER_IDS = ['lutece', ...NEW46];
@@ -1205,7 +1209,7 @@ export class VehicleFactory {
     // plaque arrière sur le hayon (Clio 3…) ou sur le bouclier selon le modèle
     rearPlate.position.set(0, m.plateR ?? (m.plateHigh ? ud.H * 0.37 : ud.yBot + 0.26), -ud.L / 2 - 0.02);
     rearPlate.rotation.y = Math.PI;
-    if (ud.moto) { rearPlate.scale.setScalar(0.6); rearPlate.position.y = ud.wr + 0.35; }
+    if (ud.moto) { rearPlate.scale.setScalar(0.42); rearPlate.position.set(0, m.plateR ?? ud.wr + 0.35, m.plateX ?? -ud.L / 2 - 0.02); }
     group.add(rearPlate);
     if (!ud.moto) {
       const frontPlate = new T.Mesh(this.plateGeom, plate.mat);

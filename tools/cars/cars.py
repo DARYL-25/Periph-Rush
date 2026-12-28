@@ -50,6 +50,7 @@ def build(S):
     for a in S['ax']:
         zone(m, 'sideA', hole(wr + ga)(a), 9, only=range(0, 40), mask=zm)
         if la: zone(m, 'sideA', hole(wr + ga + la)(a), 11, only=(0, 2, 3), mask=lambda m: np.minimum(m.P[:, 2] - .45, m.N[:, 1] + .75))
+    if S.get('coupe') is not None: m.split(S['coupe'] - m.P[:, 0], 9)              # châssis-cabine : on ne garde que la cabine
     m.drop(9)
     if la: recess(m, 11, -.006, 22)
     hem(m, S, wr + ga, .42, 21 if la else 0, 16); recess(m, 3, .010, 3)
@@ -292,6 +293,7 @@ def mirror(C, S, m, x, y, s=1.0):
     C.add('bright', outw(rbox((x - .060 * s, y + .004, z), (.008, .098 * s, .170 * s), .0035, 1)), mirror=True, lod=2); C.add('det', outw(rbox((x + .01, y - .055 * s, (z + p[2]) / 2 - .03), (.075, .030, .16), .012, 2, rot('x', -12))), K, mirror=True, lod=2)
 
 def details(C, S, m):
+    if S.get('coupe') is not None: return S['chassis'](C, S, m)
     X, Yf = S['X'], lambda v: float(S['Yf'](v))
     for x, y in ((S['xf'] - .010, S['plF']), (S['xr'] + .008, S['plR'])): C.add('det', outw(rbox((x, y, 0), (.036, .135, .55), .008, 2)), K, lod=2)
     yh = S.get('poi', .80); handle(C, S, m, float(X(-.345)) + .145, Yf(yh)); 
@@ -342,7 +344,9 @@ def interior(C, m, S):
 from modeles import MODELS                                              # noqa : proportions de chaque modèle
 
 def make(name, out, levels='0123'):
-    res = []; import modeles
+    res = []; import modeles, gros, deux
+    for mod in (gros, deux):
+        if name in mod.MODELS: return mod.make(name, out, levels)
     for lv, sfx, body, ratio in ((0, '_hi', 40000, 1.), (1, '', 8200, .42), (2, '_far', 2600, .16), (3, '_ufar', 950, .05)):
         if str(lv) not in levels: continue
         S = shape(MODELS[name](sys.modules[__name__])); S['lod'] = lv; S['hero'] = lv == 0; C = build(S); dx = (S['xf'] + S['xr']) / 2; C.parts = [(*q[:2], q[2] - [dx, 0, 0], *q[3:]) for q in C.parts]; f = f'{out}/{name}{sfx}.glb'; n = C.export(f, body, ratio, lv); res.append((sfx, n, os.path.getsize(f) // 1024))
@@ -353,4 +357,5 @@ JOUEUR = ('lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odysse
 if __name__ == '__main__':
     out = sys.argv[2] if len(sys.argv) > 2 else '/tmp/cars'
     from modeles import MODELS
-    for n in ([q for q in MODELS if q not in ('fourgon', 'brigade')] if sys.argv[1] == 'all' else sys.argv[1].split(',')): make(n, out, sys.argv[3] if len(sys.argv) > 3 else ('0123' if n in JOUEUR else '123'))
+    import gros, deux
+    for n in ([q for q in MODELS if q not in ('fourgon', 'brigade')] + list(gros.MODELS) + list(deux.MODELS) if sys.argv[1] == 'all' else sys.argv[1].split(',')): make(n, out, sys.argv[3] if len(sys.argv) > 3 else ('0123' if n in JOUEUR else '123'))
