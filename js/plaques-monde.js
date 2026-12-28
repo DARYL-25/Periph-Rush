@@ -3,7 +3,7 @@
 // Chaque pays reprend sa mise en page réelle (fond, bande, liseré, groupes de caractères) ; la région n'est proposée
 // que là où elle figure vraiment sur la plaque. PREMIUM : mettre à true pour réserver le choix aux acheteurs.
 // ============================================================
-import { OUTILS as O } from './plates.js';
+import { OUTILS as O, finesse } from './plates.js';
 import { rng, pick } from './utils.js';
 
 export const PREMIUM = false;                               // option payante à la publication
@@ -110,5 +110,5 @@ export const paysDe = (id) => PAYS.find((p) => p.id === id) || PAYS[0];
 export const PLAQUE_DEFAUT = { pays: 'F', region: '75', graine: 75015 };
 export function dessinerPlaque(sel, avant = false) {
   const p = paysDe(sel?.pays), x = p.liste ? (p.liste.find((q) => q[0] === sel?.region) || p.liste[0])[0] : null, r = rng((sel?.graine | 0) || 1); for (let i = 0; i < 5; i++) r();
-  return p.d(r, x, avant);
+  return finesse(2, () => p.d(r, x, avant));   // v58 : dessinée deux fois plus fin que le trafic
 }

@@ -13,7 +13,7 @@ import { clamp, lerp, damp } from './utils.js';
 // architecture du moteur selon la voiture
 export function moteurDe(id, sp) {
   if (sp.kind === 'moto') return sp.moto === 'scooter' ? 'scoot' : 'moto';
-  return sp.v8 ? 'v8' : { azur: 'i3', lutece: 'i3', onyx: 'i4s', tornade: 'i4s', furia: 'i4s' }[id] || 'i4';
+  return sp.util ? 'i4d' : sp.v8 ? 'v8' : { azur: 'i3', lutece: 'i3', onyx: 'i4s', tornade: 'i4s', furia: 'i4s' }[id] || 'i4';
 }
 
 export class Player {
@@ -250,7 +250,7 @@ export class Player {
     this.bundle.brake.visible = inp.brake > 0.05;
     // v24 : feux stop plus vifs au freinage appuyé ; warnings automatiques après un freinage d'urgence
     // (v49 : on ravive la lumière sans agrandir la pièce — la lentille réelle est modelée autour du centre de la voiture)
-    { const hard = inp.brake > 0.7, m = this.bundle.brakeMat; if (m) m.color.setRGB(hard ? 0.85 : 0.5, 0, 0.012); else for (const q of this.bundle.brake.children || []) q.scale.setScalar(hard ? 1.6 : 1); }
+    { const hard = inp.brake > 0.7, m = this.bundle.brakeMat; if (m) m.color.setRGB(1, hard ? 0.10 : 0.02, hard ? 0.06 : 0.02); else for (const q of this.bundle.brake.children || []) q.scale.setScalar(hard ? 1.6 : 1); }
     if (inp.brake > 0.7 && this.v > 14) this._hardFrom = Math.max(this._hardFrom || 0, this.v);
     if (this._hardFrom && this.v < this._hardFrom * 0.45 && this._hardFrom > 13) { this.hazardT = 6; this._hardFrom = 0; this.onHazard?.(); }
     if (inp.brake < 0.1 && this.v > 10) this._hardFrom = 0;
@@ -280,23 +280,11 @@ export class Player {
   updateHazards(dt) {
     const T = this.T, b = this.bundle;
     if (!b) return;
-    if (!b._haz) {
-      const ud = b.ud || {}, W = (ud.W || 1.8) / 2 - 0.12, L = (ud.L || 4.2) / 2 + 0.02, y = (ud.yBot || 0.4) + 0.42;
-      const mat = new T.MeshBasicMaterial({ color: 0xffa21a, toneMapped: false });
-      b._haz = [];
-      for (const [x, z] of [[W, L], [-W, L], [W, -L], [-W, -L]]) {
-        const q = new T.Mesh(new T.BoxGeometry(0.16, 0.08, 0.06), mat);
-        q.position.set(x, y, z);
-        q.visible = false;
-        b.group.add(q);
-        b._haz.push(q);
-      }
-    }
     this._hzT = (this._hzT || 0) + dt;
     const ph = (this._hzT % 0.8) < 0.42;
     this.blinkOn = (this.hazardT > 0 || this.blinkDir !== 0) && ph;
-    // feux de détresse : les 4 ; clignotant : côté choisi (+x local = gauche)
-    b._haz.forEach((q) => { q.visible = ph && (this.hazardT > 0 || (this.blinkDir !== 0 && Math.sign(q.position.x) === -this.blinkDir)); });
+    // v58 : [gauche, droite], sur les vraies optiques
+    if (b.blinkers) b.blinkers.forEach((q, i) => { q.visible = ph && (this.hazardT > 0 || this.blinkDir === (i ? 1 : -1)); });
   }
 
   // ---------- bretelles ------------------------------------------------------

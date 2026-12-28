@@ -48,6 +48,7 @@ def build(S):
     C = Car(); vitrage(m, S); S['av'](m, S); S['ar'](m, S); flancs(m, S)
     if S.get('panneaux'): emboutis(m, S)
     if S.get('livree'): S['livree'](m, S)
+    if S.get('feux_seuls'): return extraire_feux(m, S, True)
     recess(m, 1, .004, 10); recess(m, 4, .012, 10); recess(m, 7, .045, 7); recess(m, 14, .014, 7); recess(m, 15, .004, 7); recess(m, 13, .003, 13)
     hole = lambda R: (lambda a: lambda Q: np.where(Q[:, 1] > wr, R - np.hypot(Q[:, 0] - a, Q[:, 1] - wr), R - np.abs(Q[:, 0] - a))); zm = lambda m: m.P[:, 2] - .45; ga = S.get('garde', .048); la = S.get('arch', 0)
     for a in S['ax']:
@@ -281,6 +282,28 @@ def ar_van(m, S):
     zone(m, 'rear', lambda Q: np.minimum(sd_poly(Q, tl, .018) - .010, np.maximum(np.abs(Q[:, 1] - a - h * .5) * -1 + h * .42, np.minimum(b - Q[:, 1], Q[:, 1] - a - h * 1.75))), 6, only=(13,)); zone(m, 'rear', lambda Q: np.minimum(sd_poly(Q, tl, .018) - .012, h * .30 - np.abs(Q[:, 1] - a - h * 1.35)), 15, only=(13,))
     bas_ar(m, .47); line([(0.003, .47), (0.003, 1.62)], 'rear', .009, m, 3); line([(-1, .50), (.785, .50), (.79, 1.62)], 'rear', .0055, m, 3)
 
+def ar_util(m, S):
+    """utilitaires v58 : portes battantes, feux verticaux posés sur l'arête (mesurés depuis l'angle réel, à toute hauteur)"""
+    P = m.P; k = P[:, 0] < S['ax'][1] - S['wr'] - .05; b = np.clip((P[:, 1] / .04).astype(int), 0, 99); xm = np.full(100, 9.); zm = np.zeros(100); np.minimum.at(xm, b[k], P[k, 0]); np.maximum.at(zm, b[k], P[k, 2]); ok = zm > .5; yy = (np.arange(100) + .5) * .04
+    f = lambda A: (lambda y: np.interp(y, yy[ok], np.convolve(np.pad(A[ok], 2, 'edge'), np.ones(5) / 5, 'valid'))); fx, fz = f(xm), f(zm); d0 = lambda: (m.P[:, 0] - fx(m.P[:, 1])) + (fz(m.P[:, 1]) - m.P[:, 2]); q = d0(); dm = np.full(100, 9.); np.minimum.at(dm, b[k], q[k]); fm = f(dm); d = lambda: d0() - fm(m.P[:, 1]); a, h = S['feux']; w = .088; S['fx'] = fx
+    c = lambda y0, y1, e: (lambda Q: np.minimum(np.minimum(w - e - d(), np.minimum(Q[:, 1] - y0 - e, y1 - e - Q[:, 1])), 9)); R = lambda m: S['ax'][1] - S['wr'] - .08 - m.P[:, 0]; t = (h - a)
+    zone(m, 'sideA', c(a, h, 0), 13, only=(0, 23), mask=R); zone(m, 'sideA', c(a, a + t * .30, .010), 6, only=(13,), mask=R); zone(m, 'sideA', c(a + t * .30, a + t * .50, .006), 15, only=(13,), mask=R); zone(m, 'sideA', c(a + t * .50, h, .010), 6, only=(13,), mask=R)
+    yb = S.get('ybas', .60); zone(m, 'sideA', lambda Q: yb - Q[:, 1], 2, only=(0,), mask=lambda m: np.minimum(S['ax'][1] + .9 - m.P[:, 0], 1.)); ry = float(S['roofy'](S['xr'] + .3)); g = lambda y: float(S['Yi'](y))
+    line([(0.003, g(yb)), (0.003, g(ry - .10))], 'rear', .009, m, 3); z = float(fz(1.5)) - .175; mk = lambda m: -m.N[:, 0] - .6; line([(-.1, yb + .035), (z + .02, yb + .035), (z, ry - .16), (z - .06, ry - .10), (-.1, ry - .10)], 'zy', .0065, m, 3, mask=mk)
+
+def extraire_feux(m, S, van=False):
+    """optiques seules (coté droit) : stop, clignotant arrière, clignotant avant — le jeu les allume à leur vraie place"""
+    out = {}; c = m.F
+    def prendre(nom, sel, bud=170):
+        if not sel.any(): return
+        F = simplify(m.P, m.N, m.F[sel], bud, wn=.05); u, i = np.unique(F, return_inverse=True); P = m.P[u] + m.N[u] * .006; out[nom] = {'p': np.round((P - [(S['xf'] + S['xr']) / 2, 0, 0]) * 1000).astype(int).ravel().tolist(), 'f': i.ravel().tolist()}
+    ar = m.P[c].mean(1)[:, 0] < 0
+    if van: prendre('stop', ar & (m.R == 6), 120); prendre('cr', ar & (m.R == 15), 60)
+    else:
+        u = m.A['sr']; k = np.isin(m.R, (13, 6)) & ar; q = u[c[k]]; lo, hi = q.min(), q.max(); cut = hi - .34 * min(hi - lo, .62); m.split(np.where(m.P[:, 0] < 0, u - cut, -1.), 41, [13, 6]); ar = m.P[m.F].mean(1)[:, 0] < 0; prendre('stop', np.isin(m.R, (13, 6)) & ar, 220); prendre('cr', m.R == 41, 90)
+    u = m.A['sf']; F = m.F; av = m.P[F].mean(1)[:, 0] > 0; k = np.isin(m.R, (4, 5, 15)) & av & (m.P[F].mean(1)[:, 1] > .52 if not van else np.isin(m.R, (4, 5, 15)) & (m.P[F].mean(1)[:, 1] > .75)); q = u[F[k]]; lo, hi = q.min(), q.max(); cut = hi - .42 * min(hi - lo, .60)
+    yc = .52 if not van else .75; m.split(np.where((m.P[:, 0] > 0) & (m.P[:, 1] > yc), u - cut, -1.), 42, [4, 5, 15]); prendre('cf', m.R == 42, 110); return out
+
 # ---------- éléments rapportés
 def surf(m, x, y): f = m.F[m.R == 0]; c = m.P[f].mean(1); i = np.argmin((c[:, 0] - x) ** 2 + (c[:, 1] - y) ** 2 + 9 * (c[:, 2] < .5)); return c[i], m.N[f[i]].mean(0)
 
@@ -355,7 +378,7 @@ def make(name, out, levels='0123'):
         S = shape(MODELS[name](sys.modules[__name__])); S['lod'] = lv; S['hero'] = lv == 0; C = build(S); dx = (S['xf'] + S['xr']) / 2; C.parts = [(*q[:2], q[2] - [dx, 0, 0], *q[3:]) for q in C.parts]; f = f'{out}/{name}{sfx}.glb'; n = C.export(f, body, ratio, lv); res.append((sfx, n, os.path.getsize(f) // 1024))
     print(name, res)
 
-JOUEUR = ('lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'tramontane', 'meridien')   # conduisibles : version _hi avec habitacle
+JOUEUR = ('u6', 'u10', 'u14', 'u17', 'lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'cargo', 'tramontane', 'meridien')   # conduisibles : version _hi avec habitacle
 
 if __name__ == '__main__':
     out = sys.argv[2] if len(sys.argv) > 2 else '/tmp/cars'

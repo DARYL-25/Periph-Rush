@@ -50,10 +50,15 @@ export const CATALOG = {
     cols: [P.kaki, P.blancVan, P.noir, ...commonCols], w: 6 },
   odyssee: { name: 'Odyssée', kind: 'mono', dims: [4.55, 1.86, 1.66], wb: 2.8, wr: 0.334, plateR: 0.74, plateF: 0.45, plateXF: 2.268, plateXR: 2.227, brakeY: 0.91,
     cols: [P.argent, P.bleuNuit, P.beige, ...commonCols], w: 4 },
-  cargo: { name: 'Cargo', kind: 'van', dims: [5.24, 1.96, 1.96], wb: 3.27, wr: 0.345, plateR: 0.56, plateF: 0.62, brakeY: 1.06,
-    cols: [P.blancVan, P.blancVan, P.blancVan, P.grisF, P.jaune], w: 4.5 },
-  comete: { name: 'Comète', kind: 'van', dims: [5.16, 1.96, 1.96], wb: 3.22, wr: 0.345, plateR: 0.56, plateF: 0.62, brakeY: 1.10,
-    cols: [P.blancVan, P.blancVan, P.blancVan, P.grisF, P.argent, P.bleuNuit], w: 4 },
+  // ——— v58 : utilitaires (tools/cars/modeles.py) — un modèle par gabarit, livrées projetées par js/livrees.js ; 60 % de blancs dans le trafic ———
+  u6: { name: 'Fourgon 6 m³', kind: 'van', dims: [5.3, 1.95, 1.97], wb: 3.28, wr: 0.345, plateR: 0.6, plateF: 0.62, brakeY: 1.10, util: true, livZone: [-2.65, 0.28, 0.55, 1.96, 0.95], livs: [0, 1, 2, 3, 4, 5, 6], livP: 0.4,
+    cols: [P.blancVan, P.grisF, P.noir, P.bleuNuit, P.rouge], colT: [P.blancVan], w: 9 },
+  u10: { name: 'Fourgon 10 m³', kind: 'van', dims: [5.55, 2.04, 2.5], wb: 3.68, wr: 0.355, plateR: 0.62, plateF: 0.7, brakeY: 1.10, util: true, livZone: [-2.775, 0.385, 0.58, 2.49, 1.0], livs: [0, 1, 2, 3, 4, 5, 6], livP: 0.4,
+    cols: [P.blancVan, P.grisF, P.noir, P.bleuNuit, P.rouge], colT: [P.blancVan], w: 4 },
+  u14: { name: 'Fourgon 14 m³', kind: 'van', dims: [6.2, 2.04, 2.55], wb: 4.33, wr: 0.355, plateR: 0.62, plateF: 0.7, brakeY: 1.10, util: true, livZone: [-3.1, 0.71, 0.58, 2.54, 1.0], livs: [0, 1, 2, 3, 4, 5, 6], livP: 0.4,
+    cols: [P.blancVan, P.grisF, P.noir, P.bleuNuit, P.rouge], colT: [P.blancVan], w: 3.5 },
+  u17: { name: 'Fourgon 17 m³', kind: 'van', dims: [6.85, 2.04, 2.8], wb: 4.33, wr: 0.355, plateR: 0.62, plateF: 0.7, brakeY: 1.10, util: true, livZone: [-3.425, 1.035, 0.58, 2.79, 1.0], livs: [0, 1, 2, 3, 4, 5, 6], livP: 0.4,
+    cols: [P.blancVan, P.grisF, P.noir, P.bleuNuit, P.rouge], colT: [P.blancVan], w: 2 },
   tramontane: { name: 'Tramontane', kind: 'suv', dims: [4.19, 1.8, 1.55], wb: 2.62, wr: 0.338, plateR: 0.77, plateF: 0.5, plateXF: 2.092, plateXR: 2.046, brakeY: 0.93,
     cols: [P.orange, P.blancNacre, P.bleuNuit, ...commonCols, P.grisBleu], w: 7 },
   meridien: { name: 'Méridien', kind: 'suv', dims: [4.51, 1.87, 1.58], wb: 2.8, wr: 0.352, plateR: 0.77, plateF: 0.5, plateXF: 2.25, plateXR: 2.206, brakeY: 0.93,
@@ -109,12 +114,9 @@ export const CATALOG = {
   vtc: { name: 'VTC', kind: 'sedan', dims: [4.62, 1.83, 1.47], wb: 2.73, wr: 0.328, plateR: 0.71, plateF: 0.44, plateXF: 2.304, plateXR: 2.261, brakeY: 0.85,
     cols: [0xeeefee], w: 2.4 },
   fourgon: { name: 'Fourgon', kind: 'box', dims: [6.2, 2.18, 3.12], wb: 3.89, wr: 0.355, plateR: 0.52, plateF: 0.7,
-    cols: [P.blancVan, P.blancVan, P.gris, P.jaune], w: 3 },
+    livZone: [-3.08, 0.76, 0.86, 3.12, 1.08], livs: [7, 7, 2, 0], livP: 1, cols: [P.blancVan, P.blancVan, P.gris, P.jaune], w: 3 },
   livraison: { name: 'Livraison', kind: 'box', dims: [6.6, 2.18, 3.12], wb: 4.29, wr: 0.355, plateR: 0.52, plateF: 0.7,
-    cols: [P.blancVan, P.blancVan, P.gris], w: 2, stripe: true },
-  camionnette: { name: 'Camionnette', kind: 'van', dims: [4.4, 1.85, 1.85], wb: 2.9, wr: 0.31,
-    prof: { nose: 0.32, hood: 0.45, hoodX: 0.15, roofX: 0.32, roofH: 0.99, roofEndX: 0.96, tailH: 0.94, mono: true },
-    glass: { belt: 0.48, endX: 0.45, panel: true }, lights: 'oval', cols: [P.blancVan, P.blancVan, P.gris, P.bleu], w: 0 },
+    livZone: [-3.28, 0.96, 0.86, 3.12, 1.08], livs: [8, 8, 3, 6], livP: 1, cols: [P.blancVan, P.blancVan, P.gris], w: 2, stripe: true },
   // v23 : bus urbain (livrée blanche à bandeau vert jade) et bus de nuit (bleu nuit, bandeau bleu ciel), girouette à LED
   bus: { name: 'Bus', kind: 'bus', dims: [12.0, 2.55, 3.12], wb: 5.9, wr: 0.48, plateR: 0.66, plateF: 0.47,
     cols: [0xe9ebea], w: 1.2, day: true, livery: 'jade' },
@@ -132,20 +134,20 @@ export const CATALOG = {
   // v27 : convoi exceptionnel de nuit (porte-engins surbaissé + module hors gabarit) et voitures pilotes
   convoi: { name: 'Convoi exceptionnel', kind: 'semi', trailer: 'convoi', dims: [16.5, 4.3, 4.6], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6, cols: [P.blanc, P.jaune], w: 0,
     beacon: { x: 7.0, y: 4.58, z: 0.45 } },
-  pilote: { name: 'Voiture pilote', glbId: 'cargo', kind: 'van', dims: [5.24, 1.96, 1.96], wb: 3.27, wr: 0.345, cols: [0xf2f3f4], w: 0,
+  pilote: { name: 'Voiture pilote', glbId: 'u6', kind: 'van', dims: [5.30, 1.95, 1.97], wb: 3.28, wr: 0.345, cols: [0xf2f3f4], w: 0,
     beacon: { x: 0.2, y: 2.00, z: 0.45 } },
   // v16 : variété du trafic (designs génériques)
   roadster: { glbId: 'm_road', name: 'Roadster', kind: 'moto', dims: [2.08, 0.82, 1.45], wb: 1.45, wr: 0.312, plateR: 0.62, plateX: -0.965, moto: 'naked',
     cols: [P.rougeVif, P.noir, P.grisF, P.bleu], w: 3 },
   semi: { name: 'Poids lourd', kind: 'semi', dims: [16.5, 2.55, 4.0], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
-    cols: [P.blanc, P.bleuF, P.rouge, P.grisF, P.vertF, P.blancVan], w: 1.2 },
+    livZone: [-8.23, 5.46, 1.18, 3.98, 1.275], livs: [9, 11], livP: 1, cols: [P.blanc, P.bleuF, P.rouge, P.grisF, P.vertF, P.blancVan], w: 1.2 },
   // v22 : porte-voitures, citerne, frigorifique
   semi_pv: { name: 'Porte-voitures', kind: 'semi', trailer: 'carrier', dims: [16.5, 2.55, 4.1], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
     cols: [P.blanc, P.rouge, P.bleuF], w: 0.4 },
   semi_cit: { name: 'Citerne', kind: 'semi', trailer: 'tanker', dims: [14.6, 2.55, 4.0], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
     cols: [P.blanc, P.rouge, P.vertF], w: 0.3 },
   semi_frigo: { name: 'Frigorifique', kind: 'semi', trailer: 'frigo', dims: [16.5, 2.55, 4.0], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
-    cols: [P.blanc, P.bleuF, P.grisF], w: 0.5 },
+    livZone: [-8.23, 5.46, 1.18, 3.98, 1.275], livs: [10], livP: 1, cols: [P.blanc, P.bleuF, P.grisF], w: 0.5 },
   scooter_liv: { glbId: 'm_livreur', name: 'Scooter livraison', kind: 'moto', dims: [1.98, 0.82, 1.45], wb: 1.368, wr: 0.245, plateR: 0.52, plateX: -0.908, moto: 'scooter', topbox: true,
     cols: [P.noir, P.blanc, P.grisF, P.rouge], w: 2.6 },
   // v22 : Police nationale — SUV compact gris, livrée 2020 (flèches bleue / rouge, POLICE) — tools/blender/v22_build.py
@@ -166,28 +168,8 @@ export const CATALOG = {
   smur: { name: 'SMUR', kind: 'suv', glbId: 'smur_vl', dims: [4.51, 1.87, 1.58], wb: 2.8, wr: 0.352, plateR: 0.77, plateF: 0.5, plateXF: 2.25, plateXR: 2.206, brakeY: 0.93,
     cols: [0xf0d21a], w: 0, emergency: 'samu', beacon: { x: -0.10, y: 1.645, z: 0.36 } },
   // v22 : livraison (fourgons rapides qui zigzaguent) et utilitaires de sociétés — sans nom ni logo de marque
-  livr_bleu: { name: 'Livraison (bleu nuit)', kind: 'van', glbId: 'livr_bleu', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
-    cols: [0x172033], w: 2.2, zz: true },
-  livr_expr: { name: 'Messagerie express', kind: 'van', glbId: 'livr_expr', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
-    cols: [0xe6e8ea], w: 1.6, zz: true },
-  pro_plomb: { name: 'Plombier', kind: 'van', glbId: 'pro_plomb', dims: [5.24, 1.96, 2.04], wb: 3.27, wr: 0.345, plateR: 0.56, plateF: 0.62, brakeY: 1.06,
-    cols: [0xe6e8ea], w: 0.9 },
-  pro_elec: { name: 'Électricien', kind: 'van', glbId: 'pro_elec', dims: [5.16, 1.96, 2.04], wb: 3.22, wr: 0.345, plateR: 0.56, plateF: 0.62, brakeY: 1.10,
-    cols: [0xe6e8ea], w: 0.9 },
-  pro_btp: { name: 'Travaux publics', kind: 'van', glbId: 'pro_btp', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
-    cols: [0xf07a12], w: 0.6 },
-  pro_loc: { name: 'Utilitaire de location', kind: 'van', glbId: 'pro_loc', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
-    cols: [0xe6e8ea], w: 1.0 },
-  pro_demen: { name: 'Déménageur', kind: 'van', glbId: 'pro_demen', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
-    cols: [0xe6e8ea], w: 0.5 },
   // v24 : grands fourgons blancs anonymes (les plus nombreux), livreurs sous-traitants en fourgon blanc,
   // camionnette surchargée (bâche), voiture sans phares la nuit
-  master_b: { name: 'Fourgon blanc', kind: 'van', glbId: 'master_b', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
-    cols: [0xe9ebec], w: 2.4 },
-  livr_blanc: { name: 'Livreur (fourgon blanc)', kind: 'van', glbId: 'master_b', dims: [5.6, 2.01, 2.32], wb: 3.55, wr: 0.355, plateR: 0.55, plateF: 0.7, brakeY: 1.20,
-    cols: [0xe9ebec], w: 1.4, zz: true },
-  pro_charge: { name: 'Camionnette chargée', kind: 'van', glbId: 'pro_charge', dims: [5.24, 1.96, 2.66], wb: 3.27, wr: 0.345, plateR: 0.56, plateF: 0.62, brakeY: 1.06,
-    cols: [0x9da2a6], w: 0.45 },
   aurore_nl: { name: 'Aurore (sans phares)', kind: 'hatch', glbId: 'aurore', dims: [4.34, 1.82, 1.44], wb: 2.67, wr: 0.328, plateR: 0.5, plateF: 0.4, brakeY: 0.82,
     cols: [0x5c6166, 0x1e2126, 0x25344d], w: 0.25, noLights: true },
   auto_ecole: { name: 'Auto-école', kind: 'hatch', glbId: 'auto_ecole', dims: [3.75, 1.74, 1.52], wb: 2.5, wr: 0.312, plateR: 0.7, plateF: 0.46, plateXF: 1.87, plateXR: 1.829, brakeY: 0.89,
@@ -208,16 +190,18 @@ for (const id of Object.keys(CATALOG)) {
 }
 
 // alias « <id>_hi » (non énumérables : ni trafic, ni garage)
-for (const id of ['azur', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize', 'mistral', 'tramontane', 'aurore', 'meridien', 'atlas', 'riviera', 'concorde', 'odyssee', 'cargo', 'furia']) Object.defineProperty(CATALOG, id + '_hi', { value: CATALOG[id], enumerable: false });
+for (const id of ['azur', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize', 'mistral', 'tramontane', 'aurore', 'meridien', 'atlas', 'riviera', 'concorde', 'odyssee', 'u6', 'u10', 'u14', 'u17', 'furia']) Object.defineProperty(CATALOG, id + '_hi', { value: CATALOG[id], enumerable: false });
 export const TRAFFIC_IDS = Object.keys(CATALOG).filter((id) => (CATALOG[id].w || 0) > 0);
 // v46 : modèles neufs conduisibles (version _hi avec habitacle, chargée à la demande)
 const PERF46 = {
   azur: [180, 0.50, 0.77, 0.60], garance: [200, 0.60, 0.72, 0.68], onyx: [215, 0.68, 0.75, 0.74], tornade: [220, 0.72, 0.84, 0.76], foudre: [250, 1.0, 0.80, 0.92], zephyr: [205, 0.62, 0.76, 0.70], alize: [185, 0.56, 0.74, 0.68],
   mistral: [150, 0.42, 0.78, 0.55], tramontane: [175, 0.52, 0.66, 0.62], aurore: [195, 0.64, 0.74, 0.70], meridien: [185, 0.70, 0.62, 0.70],
-  atlas: [185, 0.56, 0.58, 0.64], riviera: [205, 0.62, 0.66, 0.70], concorde: [215, 0.68, 0.68, 0.74], odyssee: [180, 0.48, 0.52, 0.60], cargo: [155, 0.34, 0.42, 0.48], furia: [240, 0.94, 0.78, 0.86],
+  atlas: [185, 0.56, 0.58, 0.64], riviera: [205, 0.62, 0.66, 0.70], concorde: [215, 0.68, 0.68, 0.74], odyssee: [180, 0.48, 0.52, 0.60], u6: [165, 0.38, 0.48, 0.52], u10: [155, 0.32, 0.40, 0.48], u14: [150, 0.28, 0.34, 0.45], u17: [145, 0.24, 0.28, 0.42], furia: [240, 0.94, 0.78, 0.86],
 };
 for (const id in PERF46) { const [vmax, acc, man, frein] = PERF46[id]; CATALOG[id].perf = { vmax, acc, man, frein }; CATALOG[id].unlock = { start: true }; }
-export const isLocal = (id, m) => !!(m.emergency || m.municipal || m.taxi || /^(pro_|livr|vtc|auto_ecole|patrouilleur|police|bus|depanneuse|scooter_liv)/.test(id));
+export const isLocal = (id, m) => !!(m.emergency || m.municipal || m.taxi || /^(u\d|fourgon|livr|vtc|auto_ecole|patrouilleur|police|bus|depanneuse|scooter_liv)/.test(id));
+// v58 : teinte n° i d'un véhicule : couleur de peinture, puis livrées (utilitaires)
+export const teinte = (id, i) => { const m = CATALOG[id], n = m.cols.length, L = m.util ? m.livs : [], k = (i ?? 0) % (n + L.length); return k < n ? m.cols[k] : { liv: L[k - n] }; };
 export const NEW46 = Object.keys(PERF46);
 // v47 : le garage ne propose plus que les modèles neufs (les anciennes voitures nommées ont été retirées à la demande de Daryl)
 export const NEW54 = ['azur', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize'];   // v54 : en tête du garage
@@ -313,6 +297,15 @@ function tireGeometry(T, wr, tw = 0.245) {
 // ============================================================
 //                      FABRIQUE
 // ============================================================
+// positions des halos : [x avant, y, z droite, vers l'avant ?]
+export function haloPos(li, genre) {
+  const r = [];
+  if (genre === 'stop') { if (li.hs) r.push([li.hs.x - 0.07, li.hs.y, li.hs.z, 0], [li.hs.x - 0.07, li.hs.y, -li.hs.z, 0]); return r; }
+  const s = genre === 'R' ? 1 : -1;
+  if (li.hr) r.push([li.hr.x - 0.09, li.hr.y, s * li.hr.z, 0]); if (li.hf) r.push([li.hf.x + 0.09, li.hf.y, s * li.hf.z, 1]);
+  return r;
+}
+
 export class VehicleFactory {
   // v57 : plaque du joueur — mêmes matériaux conservés, seule la texture change (toutes les voitures du garage suivent)
   setPlaque(ar, av, texte) {
@@ -377,7 +370,7 @@ export class VehicleFactory {
     let g;
     const gid = m.glbId || id;
     if (this.glb?.has(gid)) g = this.glbGeometry(gid, m);
-    else if (!m.prof && !['moto', 'box', 'tow', 'bus', 'semi'].includes(m.kind)) { g = this.geometry(m.kind === 'van' ? 'camionnette' : m.kind === 'suv' ? 'suv_g' : m.kind === 'sedan' ? 'berline_g' : 'citadine_g'); this.geomCache.set(id, g); return g; }
+    else if (!m.prof && !['moto', 'box', 'tow', 'bus', 'semi'].includes(m.kind)) { g = this.geometry(m.kind === 'van' ? 'suv_g' : m.kind === 'suv' ? 'suv_g' : m.kind === 'sedan' ? 'berline_g' : 'citadine_g'); this.geomCache.set(id, g); return g; }
     else if (m.kind === 'moto') g = this.motoGeometry(m);
     else if (m.kind === 'box' || m.kind === 'tow') g = this.boxTruckGeometry(m);
     else if (m.kind === 'bus') g = this.busGeometry(m);
@@ -395,7 +388,7 @@ export class VehicleFactory {
     const T = this.T;
     const gltf = await new GLTFLoaderClass().loadAsync(url);
     gltf.scene.updateMatrixWorld(true);
-    const tpl = { v45: /cars(45|56|57)/.test(url), parts: { paint: [], glass: [], det: [], bright: [], lensF: [], lensR: [] }, wheels: [] };
+    const tpl = { v45: /cars(45|56|57|58)/.test(url), parts: { paint: [], glass: [], det: [], bright: [], lensF: [], lensR: [] }, wheels: [] };
     const wheelMap = new Map(); // nom → {center, geoms}
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
@@ -1151,25 +1144,35 @@ export class VehicleFactory {
     return g;
   }
 
-  // v45 : feux stop = la vraie lentille du modèle, légèrement décollée ; repères des clignotants tirés des lentilles
+  // v58 : optiques qui s'allument à leur vraie place. Voitures et fourgons : surfaces d'optiques exportées par tools/cars/feux.py ;
+  // autres (camions, bus, deux-roues) : découpées dans les lentilles du modèle. Repère du modèle : x avant, z > 0 à droite.
+  // → { stop, blinkR, blinkL } géométries ; r, f : repères (feu arrière / avant droit) ; hs, hr, hf : halos (stop, clignotants)
   lampInfo(id) {
     const T = this.T, key = id + '#lamps';
     if (this.geomCache.has(key)) return this.geomCache.get(key);
-    const tpl = this.glb?.get(CATALOG[id]?.glbId || id);
+    const gid = (CATALOG[id]?.glbId || id).replace(/_hi$/, ''), tpl = this.glb?.get(CATALOG[id]?.glbId || id);
     let out = null;
     if (tpl?.v45 && tpl.parts.lensR.length) {
-      const g = mergeGeoms(T, tpl.parts.lensR.map((q) => q.clone())), p = g.getAttribute('position'), n = g.getAttribute('normal');
-      const anchor = (list, sgn) => { // moyenne du tiers extérieur (côté droit, z > 0)
-        const pts = [];
-        for (const q of list) { const a = q.getAttribute('position'), b = q.getAttribute('normal'); for (let i = 0; i < a.count; i++) if (a.getZ(i) > 0.3) pts.push([a.getX(i), a.getY(i), a.getZ(i), b.getX(i), b.getZ(i)]); }
-        if (!pts.length) return null;
-        pts.sort((a, b) => b[2] - a[2]); const k = pts.slice(0, Math.max(3, pts.length * 0.45 | 0)), m = [0, 0, 0, 0, 0];
-        for (const q of k) for (let i = 0; i < 5; i++) m[i] += q[i] / k.length;
-        return { x: m[0] + sgn * 0.03, y: m[1], z: m[2], yaw: Math.atan2(m[4], Math.abs(m[3]) + 1e-3) };
-      };
-      const r = anchor(tpl.parts.lensR, -1), f = anchor(tpl.parts.lensF, 1);
-      for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * 0.004, p.getY(i) + n.getY(i) * 0.004, p.getZ(i) + n.getZ(i) * 0.004);
-      out = { brake: g, r, f };
+      const src = this.feux?.[gid === 'lutece_t' ? 'lutece' : gid];
+      let S = [], CR = [], CF = [];                                      // triangles (9 nombres), côté droit
+      const tri = (o) => { const r = []; if (o) for (let i = 0; i < o.f.length; i += 3) { const q = []; for (let k = 0; k < 3; k++) for (let a = 0; a < 3; a++) q.push(o.p[o.f[i + k] * 3 + a] / 1000); r.push(q); } return r; };
+      const sym = (L) => L.concat(L.map((q) => [q[0], q[1], -q[2], q[6], q[7], -q[8], q[3], q[4], -q[5]]));
+      if (src) { S = sym(tri(src.stop)); CR = tri(src.cr); CF = tri(src.cf); }
+      else {
+        const lire = (list) => { const r = []; for (const g of list) { const p = g.getAttribute('position'), n = g.getAttribute('normal'), ix = g.index, N = ix ? ix.count : p.count; for (let i = 0; i < N; i += 3) { const q = []; for (let k = 0; k < 3; k++) { const v = ix ? ix.getX(i + k) : i + k; q.push(p.getX(v) + n.getX(v) * 0.006, p.getY(v) + n.getY(v) * 0.006, p.getZ(v) + n.getZ(v) * 0.006); } r.push(q); } } return r; };
+        const couper = (L, z0) => { const r = []; for (const q of L) { let P = [[q[0], q[1], q[2]], [q[3], q[4], q[5]], [q[6], q[7], q[8]]]; const o = []; for (let i = 0; i < 3; i++) { const a = P[i], b = P[(i + 1) % 3]; if (a[2] >= z0) o.push(a); if ((a[2] >= z0) !== (b[2] >= z0)) { const t = (z0 - a[2]) / (b[2] - a[2]); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z0]); } } for (let i = 2; i < o.length; i++) r.push([...o[0], ...o[i - 1], ...o[i]]); } return r; };
+        const m = CATALOG[id], moto = m.kind === 'moto', R = lire(tpl.parts.lensR).filter((q) => (q[0] + q[3] + q[6]) / 3 < 0), F = lire(tpl.parts.lensF).filter((q) => moto || ((q[1] + q[4] + q[7]) / 3 < 1.5 && (q[0] + q[3] + q[6]) / 3 > 0));
+        const ext = (L) => { let a = 9, b = 0; for (const q of L) for (const k of [2, 5, 8]) if (q[k] > 0) { a = Math.min(a, q[k]); b = Math.max(b, q[k]); } return [a, b]; };
+        S = R; const [ra, rb] = ext(R), [fa, fb] = ext(F);
+        CR = couper(R, moto ? Math.max(0.004, rb * 0.45) : rb - (rb - ra) * 0.45); CF = couper(F, moto ? Math.max(0.004, fb * 0.5) : fb - Math.min(fb - fa, 0.5) * 0.45);
+      }
+      const geo = (L) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(L.flat()), 3)); g.computeVertexNormals(); return g; };
+      const mir = (L) => L.map((q) => [q[0], q[1], -q[2], q[6], q[7], -q[8], q[3], q[4], -q[5]]);
+      const cen = (L) => { let A = 0, x = 0, y = 0, z = 0; for (const q of L) { if (q[2] + q[5] + q[8] <= 0) continue; const ux = q[3] - q[0], uy = q[4] - q[1], uz = q[5] - q[2], vx = q[6] - q[0], vy = q[7] - q[1], vz = q[8] - q[2], a = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) + 1e-9; A += a; x += a * (q[0] + q[3] + q[6]) / 3; y += a * (q[1] + q[4] + q[7]) / 3; z += a * (q[2] + q[5] + q[8]) / 3; } return A ? { x: x / A, y: y / A, z: z / A, yaw: 0 } : null; };
+      const pousse = (L, d) => L.map((q) => q.map((v, i) => (i % 3 ? v : v + d)));   // le clignotant passe devant le stop
+      const cr = pousse(CR, -0.004), cf = pousse(CF, 0.004), droite = cr.concat(cf);
+      out = { stop: geo(S), blinkR: geo(droite), blinkL: geo(mir(droite)), brake: null, r: cen(S), f: cen(CF), hs: cen(S), hr: cen(cr), hf: cen(cf) };
+      out.brake = out.stop;
     }
     this.geomCache.set(key, out);
     return out;
@@ -1179,7 +1182,7 @@ export class VehicleFactory {
   loadHi(id, GLTFLoaderClass) {
     if (!NEW46.includes(id)) return Promise.resolve(false);
     if (!this._hi) this._hi = new Map();
-    if (!this._hi.has(id)) this._hi.set(id, this.loadGLB(id + '_hi', `assets/cars${NEW54.includes(id) ? 56 : id === 'cargo' ? 45 : 57}/${id}_hi.glb`, GLTFLoaderClass).then(() => true, () => { this._hi.delete(id); return false; }));
+    if (!this._hi.has(id)) this._hi.set(id, this.loadGLB(id + '_hi', `assets/cars${NEW54.includes(id) ? 56 : CATALOG[id].util ? 58 : 57}/${id}_hi.glb`, GLTFLoaderClass).then(() => true, () => { this._hi.delete(id); return false; }));
     return this._hi.get(id);
   }
 
@@ -1200,6 +1203,18 @@ export class VehicleFactory {
     return g;
   }
 
+  // halos lumineux (petites nappes additives) posés sur les optiques d'un véhicule construit à l'unité
+  halos(group, li, genre) {
+    const T = this.T;
+    if (!this.haloMat) {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'), g = c.createRadialGradient(32, 32, 1, 32, 32, 31);
+      g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.25, 'rgba(255,255,255,.42)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+      const map = this.haloMap = new T.CanvasTexture(cv), m = (col, o) => new T.MeshBasicMaterial({ color: col, map, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false });
+      this.haloMat = { stop: m(0xff1408, 0.38), blink: m(0xff8c0a, 0.42) }; this.haloGeo = new T.PlaneGeometry(0.36, 0.24);
+    }
+    for (const [x, y, z, av] of haloPos(li, genre)) { const q = new T.Mesh(this.haloGeo, this.haloMat[genre === 'stop' ? 'stop' : 'blink']); q.position.set(-z, y, x); if (!av) q.rotation.y = Math.PI; q.renderOrder = 2; group.add(q); }
+  }
+
   // ---------- instanciation d'un véhicule -------------------------------
   build(id, { color, dirt = 0, forPlayer = false, joueur = false } = {}) {
     const T = this.T;
@@ -1208,7 +1223,10 @@ export class VehicleFactory {
     const src = (forPlayer && this.bodyGeometry(id)) || this.geometry(id);
     const geom = forPlayer ? src.clone() : src;
     const ud = src.userData;
-    const paintMat = this.paint(color ?? m.cols[0], forPlayer ? 0 : dirt);
+    const liv = color && typeof color === 'object' ? color.liv : m.livP === 1 ? m.livs[0] : -1;   // v58 : livrée (utilitaires, camions)
+    if (typeof color === 'object') color = m.cols[0];
+    if (geom !== src) for (const a of ['aLc', 'aLa', 'aLb']) geom.deleteAttribute(a);
+    const paintMat = m.livZone && this.livrees && (liv >= 0 || m.util) ? this.livrees.peinture(m.livZone, liv, color ?? m.cols[0]) : this.paint(color ?? m.cols[0], forPlayer ? 0 : dirt);
     // v45 : habitacle visible à travers les vitres de la voiture du joueur
     const lamps = this.lampInfo(id);
     const inside = forPlayer && (id === 'lutece' || id.endsWith('_hi'));
@@ -1247,7 +1265,7 @@ export class VehicleFactory {
     const brakeG = new T.PlaneGeometry(ud.moto ? 0.14 : 0.3, 0.09);
     const brake = new T.Group();
     let brakeMat = null;
-    if (lamps) { brakeMat = this.glowBrake.clone(); Object.assign(brakeMat, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); const q = new T.Mesh(lamps.brake, brakeMat); q.rotation.y = -Math.PI / 2; brake.add(q); }
+    if (lamps) { brakeMat = this.glowBrake.clone(); Object.assign(brakeMat, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); const q = new T.Mesh(lamps.stop, brakeMat); q.rotation.y = -Math.PI / 2; brake.add(q); this.halos(brake, lamps, 'stop'); }
     else for (const side of ud.moto ? [0] : [-1, 1]) {
       const q = new T.Mesh(brakeG, this.glowBrake);
       q.position.set(side * (ud.W / 2 - 0.42), m.brakeY ?? ud.H * (m.prof ? m.prof.tailH - 0.09 : 0.35), -ud.L / 2 - 0.03);
@@ -1256,6 +1274,13 @@ export class VehicleFactory {
     }
     brake.visible = false;
     group.add(brake);
+    // v58 : clignotants gauche / droite sur les optiques
+    const blinkers = [new T.Group(), new T.Group()];
+    if (lamps) {
+      if (!this.blinkMat) this.blinkMat = new T.MeshBasicMaterial({ color: 0xff9a10, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      [lamps.blinkL, lamps.blinkR].forEach((g, i) => { const q = new T.Mesh(g, this.blinkMat); q.rotation.y = -Math.PI / 2; blinkers[i].add(q); this.halos(blinkers[i], lamps, i ? 'R' : 'L'); });
+    }
+    for (const q of blinkers) { q.visible = false; group.add(q); }
     const glows = new T.Group(); // compat (les lentilles émissives font le travail)
     glows.visible = false;
     group.add(glows);
@@ -1309,6 +1334,6 @@ export class VehicleFactory {
     }
 
     mesh.rotation.y = -Math.PI / 2;
-    return { group, mesh, spec: m, ud, brake, brakeMat, glows, beacon, wheels, plateText: plate.text };
+    return { group, mesh, spec: m, ud, brake, brakeMat, glows, blinkers: lamps ? blinkers : null, beacon, wheels, plateText: plate.text };
   }
 }

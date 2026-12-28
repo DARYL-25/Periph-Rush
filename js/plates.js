@@ -11,6 +11,7 @@
 
 import { pick, pickWeighted } from './utils.js';
 
+import { blason, aBlason } from './blasons.js';
 // I, O et U sont exclus du SIV
 const LETTERS = 'ABCDEFGHJKLMNPQRSTVWXYZ';
 
@@ -70,7 +71,7 @@ function drawRegionLogo(ctx, cx, cy, w, h, kind) {
   ctx.fill();
   ctx.save();
   ctx.translate(cx, cy);
-  if (kind !== 'star') ctx.scale(1.35, 1.35);
+
   switch (kind) {
     case 'star': { // étoile rouge à 8 branches (esprit Île-de-France, sans texte)
       ctx.fillStyle = '#e2231a';
@@ -81,121 +82,6 @@ function drawRegionLogo(ctx, cx, cy, w, h, kind) {
       }
       ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#1f5fb8'; ctx.fillRect(-12, 11, 24, 2.2);
-      break;
-    }
-    case 'bands': {
-      const cols = ['#0055a4', '#3aaa35', '#c8102e'];
-      cols.forEach((c2, i) => {
-        ctx.strokeStyle = c2;
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.arc(-6 + i * 3, 8, 10, -Math.PI * 0.75, -Math.PI * 0.25);
-        ctx.stroke();
-      });
-      break;
-    }
-    case 'cross': {
-      ctx.fillStyle = '#c8102e';
-      ctx.fillRect(-2, -7, 4, 14);
-      ctx.fillRect(-7, -2, 14, 4);
-      for (const [px, py] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) {
-        ctx.beginPath(); ctx.arc(px * 0.9, py * 0.9, 1.6, 0, Math.PI * 2); ctx.fill();
-      }
-      break;
-    }
-    case 'sun': {
-      ctx.fillStyle = '#e8b400';
-      ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#c8102e';
-      ctx.lineWidth = 1.6;
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * 6, Math.sin(a) * 6);
-        ctx.lineTo(Math.cos(a) * 8.5, Math.sin(a) * 8.5);
-        ctx.stroke();
-      }
-      break;
-    }
-    case 'heart': { // cœur-carte vert (esprit HdF, cf. référence)
-      ctx.strokeStyle = '#3aaa35';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(-5, -3);
-      ctx.quadraticCurveTo(-7, -7, -2.5, -6);
-      ctx.quadraticCurveTo(0, -5, 0, -2.5);
-      ctx.quadraticCurveTo(0, -5, 2.5, -6);
-      ctx.quadraticCurveTo(7, -7, 5, -3);
-      ctx.quadraticCurveTo(3.5, 1, 0, 6);
-      ctx.quadraticCurveTo(-3.5, 1, -5, -3);
-      ctx.stroke();
-      break;
-    }
-    case 'lion': {
-      ctx.fillStyle = '#c8102e';
-      ctx.beginPath();
-      ctx.roundRect(-6, -6, 12, 12, 2);
-      ctx.fill();
-      ctx.fillStyle = '#e8b400';
-      ctx.fillRect(-4, -1, 8, 2);
-      ctx.fillRect(-1, -4, 2, 8);
-      break;
-    }
-    case 'bzh': {
-      ctx.fillStyle = '#14171a';
-      for (const [px, py] of [[-4, -4], [4, -4], [0, 0], [-4, 4], [4, 4]]) {
-        ctx.beginPath();
-        ctx.moveTo(px, py - 3);
-        ctx.lineTo(px + 2.4, py + 2.4);
-        ctx.lineTo(px - 2.4, py + 2.4);
-        ctx.closePath();
-        ctx.fill();
-      }
-      break;
-    }
-    case 'bfc': { // damier bleu / or
-      for (let i = 0; i < 4; i++) {
-        ctx.fillStyle = i % 3 ? '#e8b400' : '#1f3f8f';
-        ctx.fillRect(-6 + (i % 2) * 6, -6 + (i >> 1) * 6, 6, 6);
-      }
-      break;
-    }
-    case 'cvl': { // vagues bleu / ocre
-      ctx.lineWidth = 2.4;
-      ['#1f5fb8', '#d8902a'].forEach((c2, i) => {
-        ctx.strokeStyle = c2;
-        ctx.beginPath();
-        ctx.moveTo(-8, -2 + i * 5);
-        ctx.quadraticCurveTo(-4, -6 + i * 5, 0, -2 + i * 5);
-        ctx.quadraticCurveTo(4, 2 + i * 5, 8, -2 + i * 5);
-        ctx.stroke();
-      });
-      break;
-    }
-    case 'cor': { // disque noir, bandeau blanc
-      ctx.fillStyle = '#16181b';
-      ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f6f8fa';
-      ctx.fillRect(-6.5, -2.6, 13, 2.2);
-      break;
-    }
-    case 'ge': { // chevron rouge
-      ctx.fillStyle = '#c8102e';
-      ctx.beginPath();
-      ctx.moveTo(-7, 5); ctx.lineTo(0, -6); ctx.lineTo(7, 5); ctx.lineTo(3.5, 5); ctx.lineTo(0, -0.5); ctx.lineTo(-3.5, 5);
-      ctx.closePath(); ctx.fill();
-      break;
-    }
-    case 'dom': { // soleil sur la mer
-      ctx.fillStyle = '#e8b400';
-      ctx.beginPath(); ctx.arc(0, -1, 4.5, Math.PI, 0); ctx.fill();
-      ctx.strokeStyle = '#1f8fb8'; ctx.lineWidth = 2;
-      for (let i = 0; i < 2; i++) {
-        ctx.beginPath(); ctx.moveTo(-7, 2 + i * 3.5);
-        ctx.quadraticCurveTo(-3.5, 0 + i * 3.5, 0, 2 + i * 3.5);
-        ctx.quadraticCurveTo(3.5, 4 + i * 3.5, 7, 2 + i * 3.5);
-        ctx.stroke();
-      }
       break;
     }
     default: { // carte de France simplifiée bleue
@@ -438,9 +324,12 @@ function star5(ctx, x, y, r) {
 
 const W = 520, H = 110, PAD = 6, BAND = 44;
 
+let ECH = 1;   // finesse du dessin (2 pour la plaque du joueur)
+export function finesse(k, f) { ECH = k; try { return f(); } finally { ECH = 1; } }
 function newCanvas() {
   const cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
+  cv.width = W * ECH; cv.height = H * ECH;
+  if (ECH !== 1) cv.getContext('2d').scale(ECH, ECH);
   return cv;
 }
 
@@ -479,7 +368,6 @@ function euroBand(ctx, code, st = 'fr', x = PAD) {
 // ---------------------------------------------------------------
 // FRANCE (SIV)
 // ---------------------------------------------------------------
-const KIND = { idf: 'star', ara: 'bands', bfc: 'bfc', bre: 'bzh', cvl: 'cvl', cor: 'cor', ge: 'ge', hdf: 'heart', nor: 'lion', na: 'lion', occ: 'cross', pdl: 'map', paca: 'sun', dom: 'dom' };
 
 function drawFR(rand, choix) {
   const cv = newCanvas(), ctx = cv.getContext('2d');
@@ -492,7 +380,9 @@ function drawFR(rand, choix) {
   const bx = W - PAD - BAND;
   ctx.fillStyle = '#1f4fb0';
   ctx.beginPath(); ctx.roundRect(bx, PAD, BAND, H - 2 * PAD, [0, 5, 5, 0]); ctx.fill();
-  drawRegionLogo(ctx, bx + BAND / 2, 30, 36, 38, KIND[REGION_OF[dept]] || 'map');
+  const reg = REGION_OF[dept], ecu = reg === 'dom' ? dept : reg;
+  if (aBlason(ecu)) blason(ctx, bx + BAND / 2, 31, 42, ecu);   // v58 : armoiries régionales ; l'Île-de-France garde son étoile
+  else drawRegionLogo(ctx, bx + BAND / 2, 30, 36, 38, 'star');
   ctx.strokeStyle = '#ffffff';
   if (dept.length === 2) {
     glyph(ctx, dept[0], bx + 4, 56, 17, 40, 6);

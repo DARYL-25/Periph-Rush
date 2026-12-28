@@ -1,4 +1,5 @@
 import numpy as np
+from carkit import sm
 # Proportions de chaque modèle (mètres). Y : hauteurs réelles correspondant aux hauteurs de référence YR[1:] (dessous, bas de caisse, bouclier, arête, épaule basse, épaule, ceinture).
 # g : 4 anneaux du vitrage (x avant, x arrière, retrait latéral). dlo : (bas avant, haut avant, haut arrière, bas arrière, pointe arrière).
 YL = (.185, .285, .50, .66, .77, .87, .96)
@@ -148,4 +149,21 @@ def pro_plomb(c): return dict(_pro(cargo(c), 'PLOMBERIE', 'CHAUFFAGE - SANITAIRE
 def pro_elec(c): return dict(_pro(comete(c), 'ELECTRICITE', 'DEPANNAGE 7J/7', '01 00 00 00 00', (.02, .02, .025), -.44, 1.63, .165, [(18, .70, .86), (19, .88, .91)], extra=lambda C, S, m: V.galerie(C, S, -2.10, .25, 'echelle')), couleurs={18: ('det', V.OR), 19: ('det', (.02, .02, .025))}, antenne=(.60, 1.94))
 def pro_charge(c): return dict(cargo(c), marquage=lambda C, S, m: V.galerie(C, S, -2.10, .25, 'cartons'), antenne=(.60, 1.94))
 
-MODELS = {f.__name__: f for f in (lutece, mistral, aurore, concorde, riviera, atlas, odyssee, furia, cargo, taxi, taxi_b, vtc, auto_ecole, tramontane, meridien, fourgon, comete, brigade, police_pn, smur_vl, crs_van, samu_umh, patrol_van, master_b, livr_bleu, livr_expr, pro_btp, pro_loc, pro_demen, pro_plomb, pro_elec, pro_charge)}
+# ---------- utilitaires v58 : quatre gabarits réels (6, 10, 14, 17 m3), arrière droit ; les habillages sont peints par le jeu (js/livrees.js)
+def _poignees(C, S, m):
+    c = __import__('cars'); y = float(S['Yf'](.88)) + .012; x = float(S['fx'](y))
+    for z in (.17, -.17): C.add('det', c.outw(c.rbox((x - .012, y, z), (.035, .046, .21), .012, 2)), c.K, w=99.)
+    C.add('lensR', c.outw(c.rbox((S['xr'] + .015, float(S['roofy'](S['xr'] + .3)) - .055, 0), (.03, .030, .30), .008, 1)), lod=2)
+def _util(c, b, L, hw, wb, dh, monte=.55, x0=1.02, **k):
+    """allonge et rehausse un fourgon : la cabine ne bouge pas, le toit monte derrière le pare-brise"""
+    d = (b['xf'] - b['xr']) - L; xr = b['xr'] + d; n = lambda x: x + d if x < -1. else x; h = lambda x: dh * (1 - sm(x0 - monte, x0, x)); up = lambda P: [(n(x), y + float(h(x))) for x, y in P]
+    dens = lambda P: sorted([(float(x), float(np.interp(x, *zip(*sorted(P))))) for x in np.linspace(x0 - monte, x0, 7)[1:-1]] + [q for q in P if not x0 - monte < q[0] < x0]) if dh > .3 else P
+    e, r = up(dens(b['edge_pts'])), up(dens(b['roof_pts'])); g = [(q[0], q[1] + d, q[2] * k) for q, k in zip(b['g'], (.5, .7, .85, .95))]; bp = b['bp']; m = (bp - .14 + xr + .28) / 2 - .10; a1 = b['a0'] - wb
+    return dict(b, xr=xr, hw=hw, wb=wb, edge_pts=e, roof_pts=r, belt_pts=[(n(x), y) for x, y in b['belt_pts']], g=g, pr=(11., 9.), prg=(11., 9.), rsd=(.62, .60, .58, .56), roofline=(b['roofline'][0] - (.35 if dh > .3 else 0), xr + .30), tail=.10, galbe=.25,
+        panneaux=((m + .06, bp - .14), (xr + .28, m - .06)), rail=(xr + .34, m), coulisse=m, bow=.006, bowg=.004, ar=c.ar_util, poignee=0, marquage=_poignees, antenne=(.55 - (.4 if dh > .3 else 0), float(np.interp(.55 - (.4 if dh > .3 else 0), *zip(*sorted(r))))), **k)
+def u6(c): b = comete(c); return _util(c, b, 5.30, .975, 3.28, .02, plR=.60, feux=(.86, 1.36))
+def u10(c): b = fourgon(c); return _util(c, b, 5.55, 1.02, 3.68, .18, plR=.62, feux=(.94, 1.66))
+def u14(c): b = fourgon(c); return _util(c, b, 6.20, 1.02, 4.33, .23, plR=.62, feux=(.94, 1.66))
+def u17(c): b = fourgon(c); return _util(c, b, 6.85, 1.02, 4.33, .48, monte=.95, x0=1.10, plR=.62, feux=(.94, 1.66))
+
+MODELS = {f.__name__: f for f in (lutece, mistral, aurore, concorde, riviera, atlas, odyssee, furia, cargo, taxi, taxi_b, vtc, auto_ecole, tramontane, meridien, fourgon, comete, brigade, police_pn, smur_vl, crs_van, samu_umh, patrol_van, master_b, livr_bleu, livr_expr, pro_btp, pro_loc, pro_demen, pro_plomb, pro_elec, pro_charge, u6, u10, u14, u17)}

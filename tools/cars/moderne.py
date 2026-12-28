@@ -142,6 +142,7 @@ def construire(D, lod, hero):
     import cars as c
     S = volume(D); g = np.meshgrid(np.linspace(S['a0'] - 3.2, S['a0'] + .2, 240), np.linspace(.2, .95, 80)); S = volume(dict(D, dw=S['W'] / 2 - float(S['Zs'](*g).max()))); S['lod'] = lod; S['hero'] = hero; m = maillage(S, .0125 if lod < 2 else .020); S['rm'] = m; m.lod = lod; m.yinv = lambda y: y; m.xinv = lambda x: x; m.ks = 1.
     S.update(Yi=m.yinv, Xi=m.xinv, g=[(S['xw'], 0, 0)] * 3 + [(S['xt'], S['xr'] + .3, .25)]); hw, wr = S['hw'], S['wr']; C = Car(); vitres(m, S); face_av(m, S); face_ar(m, S); joints(m, S); m.yinv = lambda y: y
+    if S.get('feux_seuls'): return c.extraire_feux(m, S)
     if S.get('garni'):                                                        # SUV : protections noires d'ailes et de bas de caisse
         R = wr + S['garde'] + S['garni']; dyy = S['yb'] - .175; zone(m, 'sideA', lambda Q: np.maximum(np.maximum(R - np.hypot(Q[:, 0] - S['a0'], Q[:, 1] - wr), R - np.hypot(Q[:, 0] - S['ax'][1], Q[:, 1] - wr)), np.minimum(.325 + dyy * 1.5 - Q[:, 1], 1.45 - np.abs(Q[:, 0] - .05))), 2, r=0, only=(0,), mask=lambda m: np.minimum(m.N[:, 2] - .15, .75 - m.P[:, 1]))
     if S.get('livree'): S['livree'](m, S)

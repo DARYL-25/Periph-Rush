@@ -9,7 +9,7 @@
 // bundle (group / brake / glows), sans objet dans la scène.
 // ============================================================
 
-import { isLocal } from './vehicles.js';
+import { isLocal, haloPos } from './vehicles.js';
 
 const LOD_DIST = 34, LOD_DIST2 = 95;
 
@@ -35,11 +35,11 @@ function streakTexture(T) {
   }
   return new T.CanvasTexture(cv);
 }
-function softTexture(T) {
+function softTexture(T, rond = 0) {
   const cv = document.createElement('canvas');
   cv.width = 64; cv.height = 64;
   const c = cv.getContext('2d');
-  const g = c.createRadialGradient(32, 40, 2, 32, 36, 30);
+  const g = rond ? c.createRadialGradient(32, 32, 1, 32, 32, 31) : c.createRadialGradient(32, 40, 2, 32, 36, 30);
   g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.5, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   c.fillStyle = g; c.fillRect(0, 0, 64, 64);
   return new T.CanvasTexture(cv);
@@ -72,7 +72,7 @@ function collapseGroups(T, src) {
 }
 
 class Layer {
-  constructor(T, scene, geom, mat, cap, { shadow = false, color = false, uv = false, order = 0 } = {}) {
+  constructor(T, scene, geom, mat, cap, { shadow = false, color = false, uv = false, order = 0, liv = null } = {}) {
     this.mesh = new T.InstancedMesh(geom, mat, cap);
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
@@ -83,17 +83,23 @@ class Layer {
       this.uv = new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4);
       geom.setAttribute('plateUV', this.uv);
     }
+    if (liv) { this.livrees = liv; this.la = ['aLc', 'aLa', 'aLb'].map((n) => { const a = new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4); geom.setAttribute(n, a); return a; }); }   // v58 : livrée par instance
     this.cap = cap;
     this.n = 0;
     scene.add(this.mesh);
   }
   begin() { this.n = 0; }
-  push(m, color, uv) {
+  push(m, color, uv, liv = -1) {
     if (this.n >= this.cap) return -1;
     const i = this.n++;
     this.mesh.setMatrixAt(i, m);
     if (color) this.mesh.setColorAt(i, color);
     if (uv) this.uv.setXYZW(i, uv[0], uv[1], uv[2], uv[3]);
+    if (this.la) {
+      const [a, b, c] = this.la, q = liv >= 0 ? this.livrees.cases[liv] : null, k = q && this.livrees.cab[liv];
+      if (q) { a.setXYZW(i, ...q.cote); b.setXYZW(i, ...q.ar); } else a.setXYZW(i, 0, 0, 0, 0);
+      if (k) c.setXYZW(i, k.r, k.g, k.b, 1); else c.setXYZW(i, 0, 0, 0, 0);
+    }
     return i;
   }
   end() {
@@ -103,6 +109,7 @@ class Layer {
       this.mesh.instanceMatrix.needsUpdate = true;
       if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
       if (this.uv) this.uv.needsUpdate = true;
+      if (this.la) for (const a of this.la) a.needsUpdate = true;
     }
   }
 }
@@ -136,6 +143,9 @@ export class Fleet {
     this.L = {
       brake: new Layer(T, scene, quad(0.3, 0.09), f.glowBrake, 512),
       blink: new Layer(T, scene, quad(0.12, 0.08), glowMat(0xffa21a), 512),
+      // v58 : halos des feux stop et des clignotants
+      haloR: new Layer(T, scene, quad(0.36, 0.24), glowMat(0xff1408, true, 0.38, softTexture(T, 1)), 512, { order: 2 }),
+      haloO: new Layer(T, scene, quad(0.36, 0.24), glowMat(0xff8c0a, true, 0.42, softTexture(T, 1)), 512, { order: 2 }),
       blue: new Layer(T, scene, new T.BoxGeometry(0.34, 0.12, 0.22), glowMat(0x2a6cff), 64),
       orange: new Layer(T, scene, new T.BoxGeometry(0.18, 0.1, 0.18), f.glowOrange, 64),
       streakR: new Layer(T, scene, quad(0.45, 3.4).rotateX(-Math.PI / 2).rotateY(Math.PI), glowMat(0xff2a18, true, 0.5, streak), 512, { order: 2 }),
@@ -178,8 +188,11 @@ export class Fleet {
       if (!this.matsDark) { const lf = this.mats[4].clone(); lf.emissiveIntensity = 0; lf.onBeforeCompile = this.mats[4].onBeforeCompile; lf.customProgramCacheKey = this.mats[4].customProgramCacheKey; this.matsDark = this.mats.slice(); this.matsDark[4] = lf; }
       mats = this.matsDark;
     }
+    const LV = m.livZone && f.livrees ? f.livrees : null;
+    if (LV) { mats = mats.slice(); mats[0] = LV.materiau(m.livZone); }
     const mk = (geom, shadow) => {
-      const layer = new Layer(T, this.scene, geom, mats, 160, { shadow, color: true });
+      if (LV && !geom.userData._liv) { geom = geom.clone(); geom.userData = { ...geom.userData, _liv: 1 }; }   // attributs par instance : géométrie propre à la flotte
+      const layer = new Layer(T, this.scene, geom, mats, 160, { shadow, color: true, liv: LV });
       layer.mesh.matrixAutoUpdate = false;
       return layer;
     };
@@ -216,12 +229,15 @@ export class Fleet {
     const li = f.lampInfo ? f.lampInfo(id) : null;
     let brakeGeo = null;
     if (li) {
-      if (!this.brakeMat45) { this.brakeMat45 = f.glowBrake.clone(); this.brakeMat45.color.setRGB(0.85, 0, 0.012); Object.assign(this.brakeMat45, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }
-      brakeGeo = new Layer(T, this.scene, li.brake.clone(), this.brakeMat45, 96);
+      if (!this.brakeMat45) { this.brakeMat45 = f.glowBrake.clone(); this.brakeMat45.color.setRGB(1, 0.03, 0.02); Object.assign(this.brakeMat45, { toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }
+      brakeGeo = new Layer(T, this.scene, li.stop.clone(), this.brakeMat45, 96);
+      if (!this.blinkMat58) this.blinkMat58 = new T.MeshBasicMaterial({ color: 0xff9a10, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      li.lay = { L: new Layer(T, this.scene, li.blinkL.clone(), this.blinkMat58, 64), R: new Layer(T, this.scene, li.blinkR.clone(), this.blinkMat58, 64) };
     }
-    const lf = li?.f || null, lr = li?.r || null;
+    const lf = li?.f || null;
+    const hm = (g) => haloPos(li, g).map(([x, y, z, av]) => lm(-z, y, x, av ? 0 : Math.PI));
     const b = {
-      brakeGeo,
+      brakeGeo, blinkGeo: li?.lay || null, halo: li ? { stop: hm('stop'), L: hm('L'), R: hm('R') } : null,
       id, m, ud, near, far, ufar, rot, moto, wheels,
       plates: moto ? [lm(0, m.plateR ?? ud.wr + 0.35, m.plateX ?? -L / 2 - 0.02, Math.PI, 0.42)]
         : [lm(0, m.plateR ?? (m.plateHigh ? H * 0.37 : ud.yBot + 0.26), m.plateXR ? -m.plateXR : -L / 2 - 0.02, Math.PI), lm(0, m.plateF ?? ud.yBot + 0.22, m.plateXF ?? L / 2 + 0.02)],
@@ -238,14 +254,13 @@ export class Fleet {
       headF: moto ? [lm(0, Math.max(0.9, H * 0.62), L / 2 + 0.05)] : [-1, 1].map((sd) => lm(sd * (W / 2 - 0.32), m.plateF != null ? m.plateF + 0.22 : ud.yBot + 0.45, L / 2 + 0.05)),
       spray: moto ? [lm(0, 0.45, -L / 2 - 0.5, 0)] : [lm(0, 0.5, -L / 2 - 0.6, 0, 1 + W * 0.25)],
     };
-    if (lr) { b.blinkL[0] = lm(lr.z, lr.y, lr.x, Math.PI - lr.yaw); b.blinkR[0] = lm(-lr.z, lr.y, lr.x, lr.yaw - Math.PI); }
-    if (lf) { b.blinkL[1] = lm(lf.z, lf.y, lf.x, lf.yaw); b.blinkR[1] = lm(-lf.z, lf.y, lf.x, -lf.yaw); b.headF = [lm(lf.z - 0.06, lf.y, lf.x + 0.04), lm(-lf.z + 0.06, lf.y, lf.x + 0.04)]; }
+    if (lf) { b.headF = [lm(lf.z - 0.06, lf.y, lf.x + 0.04), lm(-lf.z + 0.06, lf.y, lf.x + 0.04)]; }
     this.buckets.set(id, b);
     return b;
   }
 
   // nouvelle poignée (même interface que factory.build pour le trafic)
-  add(id, { color }) {
+  add(id, { color, liv = -1 }) {
     const T = this.T;
     const b = this.bucket(id);
     // v26 : semi-remorques souvent immatriculées à l'étranger (transit)
@@ -254,7 +269,7 @@ export class Fleet {
     const h = {
       id, spec: b.m, ud: b.ud, group, fleet: true,
       brake: { visible: false }, glows: { visible: false }, beacon: b.beacon.length ? {} : null,
-      color: new T.Color(color ?? b.m.cols[0]),
+      color: new T.Color(color ?? b.m.cols[0]), liv,
       plateUV: this.plates.uvOf(plate.index), plateText: plate.text, plateCountry: plate.country,
       blink: 0,         // -1 gauche, 1 droite, 2 warnings
       taxiFree: Math.random() < 0.45,
@@ -287,7 +302,7 @@ export class Fleet {
       for (const h of this.handles) if (h.visible) { const q = h.group.position.distanceToSquared(camPos); if (q < D1) ds.push(q); }
       if (ds.length > cap) { ds.sort((a, b) => a - b); D1 = ds[cap - 1] + 0.01; }
     }
-    for (const b of this.buckets.values()) { b.near.begin(); b.brakeGeo?.begin(); b.far?.begin(); b.ufar?.begin(); if (b.wheels) for (const l of b.wheels.layers) l.begin(); }
+    for (const b of this.buckets.values()) { b.near.begin(); b.brakeGeo?.begin(); b.blinkGeo?.L.begin(); b.blinkGeo?.R.begin(); b.far?.begin(); b.ufar?.begin(); if (b.wheels) for (const l of b.wheels.layers) l.begin(); }
     for (const k in this.L) this.L[k].begin();
     const blinkOn = (h) => ((this.time + h.blinkPhase) % 0.8) < 0.42;
     const flash = Math.floor(this.time * 6) % 2;
@@ -302,7 +317,7 @@ export class Fleet {
       const d2 = g.position.distanceToSquared(camPos);
       const lod = b.ufar && d2 > D2 ? b.ufar : b.far && d2 > D1 ? b.far : b.near;
       this._m.multiplyMatrices(base, b.rot);
-      lod.push(this._m, h.color);
+      lod.push(this._m, h.color, null, h.liv);
       // roues proches : rotation selon la vitesse, braquage des roues avant
       if (lod === b.near && b.wheels) {
         h.spin = (h.spin || 0) - ((h.speed || 0) * dt) / (b.wheels.list[0].r || 0.3);
@@ -322,10 +337,11 @@ export class Fleet {
       }
       if (d2 > 260 * 260) continue; // détails invisibles au loin
       for (const pl of b.plates) this.pushLocal(this.L.plate, base, pl, h.plateUV);
-      if (h.brake.visible && b.brakeGeo) { this._m.multiplyMatrices(base, b.rot); b.brakeGeo.push(this._m); } else if (h.brake.visible) for (const q of b.brakes) this.pushLocal(this.L.brake, base, q);
+      if (h.brake.visible && b.brakeGeo) { this._m.multiplyMatrices(base, b.rot); b.brakeGeo.push(this._m); for (const q of b.halo.stop) this.pushLocal(this.L.haloR, base, q); } else if (h.brake.visible) for (const q of b.brakes) this.pushLocal(this.L.brake, base, q);
       if (h.blink && blinkOn(h)) {
-        if (h.blink === -1 || h.blink === 2) for (const q of b.blinkL) this.pushLocal(this.L.blink, base, q);
-        if (h.blink === 1 || h.blink === 2) for (const q of b.blinkR) this.pushLocal(this.L.blink, base, q);
+        if (b.blinkGeo) for (const c of h.blink === 2 ? ['L', 'R'] : h.blink < 0 ? ['L'] : ['R']) { this._m.multiplyMatrices(base, b.rot); b.blinkGeo[c].push(this._m); for (const q of b.halo[c]) this.pushLocal(this.L.haloO, base, q); }
+        else { if (h.blink === -1 || h.blink === 2) for (const q of b.blinkL) this.pushLocal(this.L.blink, base, q);
+        if (h.blink === 1 || h.blink === 2) for (const q of b.blinkR) this.pushLocal(this.L.blink, base, q); }
       }
       if (h.flash) for (const q of b.headF) this.pushLocal(this.L.flashF, base, q);
       if (b.taxi) this.pushLocal(h.taxiFree ? this.L.taxiG : this.L.taxiR, base, b.taxi);
@@ -364,7 +380,7 @@ export class Fleet {
         }
       }
     }
-    for (const b of this.buckets.values()) { b.near.end(); b.brakeGeo?.end(); b.far?.end(); b.ufar?.end(); if (b.wheels) for (const l of b.wheels.layers) { l.end(); l.mesh.castShadow = this.wheelShadows !== false; } }
+    for (const b of this.buckets.values()) { b.near.end(); b.brakeGeo?.end(); b.blinkGeo?.L.end(); b.blinkGeo?.R.end(); b.far?.end(); b.ufar?.end(); if (b.wheels) for (const l of b.wheels.layers) { l.end(); l.mesh.castShadow = this.wheelShadows !== false; } }
     for (const k in this.L) this.L[k].end();
   }
 

@@ -18,7 +18,7 @@ const CAR_W = CAR_IDS.map((id) => CATALOG[id].w);
 const MOTO_IDS = TRAFFIC_IDS.filter((id) => CATALOG[id].kind === 'moto');
 const MOTO_W = MOTO_IDS.map((id) => CATALOG[id].w);
 const SPORT_IDS = ['furia'];
-const HEAVY = ['bus', 'bus_noct', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'camionnette', 'trafic', 'semi', 'semi_pv', 'semi_cit', 'semi_frigo', 'cargo', 'comete', 'pro_btp', 'pro_loc', 'pro_demen', 'pro_charge', 'master_b', 'patrouilleur'];
+const HEAVY = ['bus', 'bus_noct', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'trafic', 'semi', 'semi_pv', 'semi_cit', 'semi_frigo', 'u6', 'u10', 'u14', 'u17', 'patrouilleur'];
 const EMERG_IDS = ['police', 'police', 'police', 'samu', 'smur', 'pompiers'];   // v47 : les CRS ont leur propre rythme (spawnCRS)
 
 // niveaux de trafic : 0 fluide · 1 chargé · 3 dense (accordéon) · 2 heure de pointe (très bouché)
@@ -74,8 +74,8 @@ export class Traffic {
   // ---------- poignées de rendu -----------------------------------------
   acquire(id) {
     const m = CATALOG[id];
-    const color = m.cols[(this.rand() * m.cols.length) | 0];
-    const h = this.fleet.add(id, { color });
+    const cols = m.colT || m.cols, liv = m.livs && this.rand() < m.livP ? pick(this.rand, m.livs) : -1;   // v58 : utilitaires — 60 % de blancs, 40 % de livrées
+    const h = this.fleet.add(id, { color: cols[(this.rand() * cols.length) | 0], liv });
     if (id === 'depanneuse') h.sirenOn = false;   // v26 : gyrophare seulement en intervention
     return h;
   }
@@ -170,14 +170,14 @@ export class Traffic {
     const m = CATALOG[id];
     const r = this.rand();
     // v22 : zigzagueurs — la plupart des fourgons de livraison, quelques chauffards en voiture
-    const zz = !extra.mode && m.kind !== 'moto' && !m.emergency && (m.zz ? this.rand() < 0.8
+    const zz = !extra.mode && m.kind !== 'moto' && !m.emergency && (m.util ? this.rand() < 0.22
       : !HEAVY.includes(id) && m.kind !== 'bus' && this.rand() < this.params().chauffardFrac);
     const personaKey = zz || SPORT_IDS.includes(id) ? 'presse' : r < 0.18 ? 'presse' : r < 0.32 ? 'dimanche' : 'normal';
     const persona = zz ? PERSONAS.zigzag : PERSONAS[personaKey];
     const heavy = HEAVY.includes(id);
     const sport = SPORT_IDS.includes(id) || (m.sport && this.rand() < 0.5);
     let v0;
-    if (zz) v0 = m.zz ? MS(70 + this.rand() * 16) : MS(84 + this.rand() * 30);
+    if (zz) v0 = m.util ? MS(70 + this.rand() * 16) : MS(84 + this.rand() * 30);
     else if (sport || this.rand() < this.params().speederFrac) v0 = MS(82 + this.rand() * 32);
     else if (heavy) v0 = MS(42 + this.rand() * 10);
     else v0 = MS(44 + this.rand() * 16);
@@ -200,7 +200,7 @@ export class Traffic {
       react: phone ? 2.2 + this.rand() * 1.6 : (personaKey === 'presse' ? 0.35 : 0.65) + this.rand() * 0.7, goT: 0, polite: this.rand(),
       forgotHaz: plain && !phone && this.rand() < 0.012,
       // v24 : épaves roulantes (fument) ; motards qui lèvent la roue avant (rare)
-      smoky: (plain || id === 'cargo' || id === 'comete' || id === 'pro_charge') && this.rand() < 0.02,
+      smoky: (plain || id === 'u6') && this.rand() < 0.02,
       wheelieAt: m.kind === 'moto' && !m.emergency && this.rand() < 0.06 ? 200 + this.rand() * 900 : -1, wheelie: 0,
       style, b: style === 'tardif' ? 4.2 + this.rand() * 0.8 : style === 'erratique' ? 3.0 : 1.5 + this.rand() * 0.5,
       id, bundle: null, s, v: v0 * 0.9, v0,

@@ -1084,6 +1084,12 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `js/vegetation.js` : arbres (6 essences × 3 variantes × 3 niveaux), touffes, vigne vierge. Au-delà de 20 m du bord, un arbre n'a jamais le niveau le plus fin (`by2` dans `vegetation()`), sinon on dépasse 750 k triangles.
 - Nouveaux champs de profil : `trot` (trottoir sans muret), `ouie` (fentes au pied du muret), `bc` (couleur du garde-corps), `bush` (densité de buissons), `fo` (largeur de la bande plate devant le talus).
 
+## v58 — utilitaires et livrées, optiques, armoiries
+- **Utilitaires** `u6 u10 u14 u17` (6/10/14/17 m³, jouables) : `_util()` dans `tools/cars/modeles.py`, sortie `assets/cars58/`. Un modèle par gabarit ; les livrées sont dessinées au canvas (`js/livrees.js`, 12 enseignes inventées) et projetées par le matériau (`livZone` = [x arrière, x cabine, y bas, y haut, demi-largeur]). Trafic : attributs par instance `aLc/aLa/aLb` ; joueur : texture dédiée `pourJoueur()`. `livP` = part de véhicules habillés (0,4 pour les utilitaires).
+- Garage : `teinte(id, i)` = couleur, puis livrées (`{ liv: n }` passé comme couleur à `build`).
+- **Optiques** : `tools/cars/feux.py` exporte les surfaces de stop / clignotants → `assets/cars58/feux.json` ; à relancer si une carrosserie change. Camions, bus, deux-roues : découpe des lentilles dans `lampInfo()`. Halos : `haloPos()`.
+- **Plaques** : `js/blasons.js` (armoiries historiques), étoile conservée pour l'Île-de-France ; plaque du joueur dessinée en double finesse.
+
 ## v57 — sons, trafic, plaques
 - **Sons** : tout est synthétisé, plus aucun oscillateur nu. `js/moteur-son.js` = modèle physique du moteur (cylindres, échappement, `MOTEURS`) dans un AudioWorklet + `Transmission` (boîte auto : `player.tr`, rapport/régime communs au son, au HUD et au cockpit). `js/sons.js` = route, vent, pluie, chocs, klaxons. `js/audio.js` réécrit (sauf la radio) : même API publique.
 - **Voitures du trafic** : 16 modèles dans `assets/cars57/` par `tools/cars/moderne.py` (`python3 moderne.py trafic|service <dossier> 0123`). `loadGLB` reconnaît les optiques par le dossier (`/cars(45|56|57)/`) : un nouveau dossier doit être ajouté à cette expression, sinon les feux stop redeviennent des rectangles.

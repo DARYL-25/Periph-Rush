@@ -4,6 +4,7 @@
 
 import { PAYS, paysDe, dessinerPlaque, plaqueDebloquee, PLAQUE_DEFAUT } from './plaques-monde.js';
 import { CATALOG, PLAYER_IDS } from './vehicles.js';
+import { LIVREES, PASTILLE } from './livrees.js';
 import { fmtInt, fmtKm, clamp } from './utils.js';
 
 const $ = (id) => document.getElementById(id);
@@ -329,7 +330,7 @@ export class UI {
   initPlaque() {
     const st = this.prog.data.settings; if (!st.plaque) { st.plaque = { ...PLAQUE_DEFAUT, graine: 1 + Math.floor(Math.random() * 1e8) }; this.prog.save(); }
     const P = $('plaque-pays'), G = $('plaque-region'); P.innerHTML = PAYS.map((p) => `<option value="${p.id}">${p.drap} ${p.nom}</option>`).join('');
-    const vue = () => { const c = $('plaque-vue').getContext('2d'), r = dessinerPlaque(this._pl); c.clearRect(0, 0, 520, 110); c.drawImage(r.canvas, 0, 0); };
+    const vue = () => { const c = $('plaque-vue').getContext('2d'), r = dessinerPlaque(this._pl); c.clearRect(0, 0, 1040, 220); c.drawImage(r.canvas, 0, 0, 1040, 220); };
     const regions = () => { const p = paysDe(this._pl.pays); $('plaque-region-l').classList.toggle('hidden', !p.liste); $('plaque-note').classList.toggle('hidden', !!p.liste); if (!p.liste) return; $('plaque-region-n').textContent = p.region; G.innerHTML = p.liste.map(([k, n]) => `<option value="${k}">${k === n ? n : `${k} · ${n}`}</option>`).join(''); if (!p.liste.some((q) => q[0] === this._pl.region)) this._pl.region = p.liste[0][0]; G.value = this._pl.region; };
     const ouvrir = () => { this.audio.click(); if (!plaqueDebloquee(this.prog)) { this.popup?.('OPTION À DÉBLOQUER', ''); return; } this._pl = { ...st.plaque }; P.value = this._pl.pays; regions(); vue(); $('plaque-sheet').classList.remove('hidden'); };
     $('m-plaque').onclick = ouvrir; $('g-plaque').onclick = ouvrir;
@@ -490,11 +491,19 @@ export class UI {
     const cols = $('g-colors');
     cols.innerHTML = '';
     const saved = this.prog.data.colors[id] ?? 0;
-    this.garageColor = Math.min(this.garageColor, m.cols.length - 1);
+    this.garageColor = Math.min(this.garageColor, m.cols.length + (m.util ? m.livs.length : 0) - 1);
     m.cols.forEach((hex, i) => {
       const dot = document.createElement('button');
       dot.className = 'color-dot' + (i === (st.owned ? this.garageColor : saved) ? ' sel' : '');
       dot.style.background = '#' + hex.toString(16).padStart(6, '0');
+      dot.onclick = () => { this.garageColor = i; this.emit('garageColor', id, i); this.refreshGarage(); };
+      cols.appendChild(dot);
+    });
+    // v58 : livrées des utilitaires (pastilles bicolores)
+    if (m.util) m.livs.forEach((l, k) => {
+      const i = m.cols.length + k, dot = document.createElement('button'), [a, b] = PASTILLE[l];
+      dot.className = 'color-dot liv' + (i === (st.owned ? this.garageColor : saved) ? ' sel' : '');
+      dot.style.background = `linear-gradient(135deg, ${a} 50%, ${b} 50%)`; dot.title = LIVREES[l].nom; dot.setAttribute('aria-label', 'Livrée ' + LIVREES[l].nom);
       dot.onclick = () => { this.garageColor = i; this.emit('garageColor', id, i); this.refreshGarage(); };
       cols.appendChild(dot);
     });

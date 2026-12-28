@@ -173,19 +173,19 @@ def caisse(C, S, xa, xb, y0, y1, w, col, genre='bache', bandes=None, portes=True
     L = xa - xb; cx = (xa + xb) / 2; hy = (y0 + y1) / 2; H = y1 - y0; lod = S['lod']
     if genre == 'bache':
         nx = (int(L / .11), int(L / .16), 2, 2)[lod]; x = np.linspace(xb + .06, xa - .06, nx); ys = np.array([y0 + .10, y0 + .30, hy, y1 - .14]); A = np.array([.006, .014, .010, .003])
-        for s in (1, -1): P = np.array([[a, b, s * (w / 2 - .012 + (k * np.sin(a * 11.0 + .6 * np.sin(a * 3.1)) if lod < 2 else 0))] for a in x for b, k in zip(ys, A)]); C.add(mat, face(smooth(P, grid_faces(nx, 4), 70), 2, s), col, w=99.)
+        for s in (1, -1): P = np.array([[a, b, s * (w / 2 - .012 + (k * np.sin(a * 11.0 + .6 * np.sin(a * 3.1)) if lod < 2 else 0))] for a in x for b, k in zip(ys, A)]); C.add(mat, face(smooth(P, grid_faces(nx, 4), 70), 2, s), None if mat == 'paint' else col, w=99.)
         if lod < 2:
             for a in np.arange(xb + .35, xa - .2, .62):
                 for s in (1, -1): C.add('det', rb((a, y0 + .19, s * (w / 2 + .004)), (.045, .30, .010), .003, 1), NOIR, lod=1)
         C.add('det', rb((cx, y1 - .02, 0), (L - .04, .05, w - .06), .01, 1), (.62, .63, .64))
-    else: C.add(mat, rb((cx, hy, 0), (L, H, w), .035, 3), col)
+    else: C.add(mat, rb((cx, hy, 0), (L, H, w), .035, 3), None if mat == 'paint' else col)
     for s in (1, -1):
         C.add('det', rb((cx, y0 + .05, s * w / 2), (L, .12, .03), .010, 1), AL); C.add('det', rb((cx, y1 - .05, s * (w / 2 - .004)), (L, .10, .03), .010, 1), AL)
         for x in (xa - .03, xb + .03): C.add('det', rb((x, hy, s * (w / 2 - .006)), (.075, H, .03), .010, 1), AL, lod=2)
         C.add('det', rb((cx, y0 + .125, s * (w / 2 + .012)), (L - .3, .022, .004), .001, 1), (.62, .02, .02), lod=1)
     if portes:
         for s in (1, -1):
-            C.add('det', rb((xb - .008, hy, s * w * .245), (.03, H - .16, w * .47), .010, 1), (.66, .67, .68) if col[0] > .3 or mat == 'paint' else col, lod=3)
+            C.add(mat, rb((xb - .008, hy, s * w * .245), (.03, H - .16, w * .47), .010, 1), None if mat == 'paint' else (.66, .67, .68) if col[0] > .3 else col, lod=3)
             for z in (.16, .40): C.add('bright', tube([(xb - .045, y0 + .10, s * w * z), (xb - .045, y1 - .10, s * w * z)], .014, 6), lod=1); C.add('det', rb((xb - .055, y0 + H * .34, s * w * (z - .03)), (.02, .035, .24), .008, 1), AL, lod=1)
             for y in np.linspace(y0 + .3, y1 - .3, 4): C.add('det', rb((xb - .03, y, s * (w / 2 - .05)), (.03, .07, .10), .008, 1), AL, lod=1)
             for a, b in (((xb - .026, hy, s * (w / 2 - .035)), (.004, H - .3, .035)), ((xb - .026, y1 - .13, s * w * .24), (.004, .035, w * .42))): C.add('det', rb(a, b, .001, 1), (.70, .02, .02), lod=1)
@@ -194,12 +194,8 @@ def semi(S, genre):
     L = {'citerne': 14.6}.get(genre, 16.5); X0 = L / 2; xr = -L / 2; S.update(wr=.50, lw=.31); C = Car(); tracteur(C, S, X0); xa = X0 - 2.80; axT = [xr + 1.75, xr + 3.06, xr + 4.37]; H = 4.0
     chassis(C, xa - .8, xr + .1, 1.02, 1.05)
     if genre in ('bache', 'frigo'):
-        col = (.05, .10, .28) if genre == 'bache' else (.78, .79, .80); caisse(C, S, xa, xr + .02, 1.18, 3.98, 2.55, col, 'bache' if genre == 'bache' else 'lisse'); z = 1.297 if genre == 'bache' else 1.279
-        for s in (1, -1):
-            if genre == 'bache': plan(C, S, 'TRANSPORTS MERIDIENNE', s, (xa + xr) / 2, 2.82, .52, BLC, z, st='large'); plan(C, S, 'PARIS - LYON - MARSEILLE - TURIN', s, (xa + xr) / 2, 2.14, .24, (.85, .55, .06), z)
-            else: rect(C, S, s, (xa + xr) / 2, 2.05, 13.0, .42, (.02, .20, .48), 1.279); rect(C, S, s, (xa + xr) / 2, 1.77, 13.0, .07, (.10, .42, .20), 1.279); plan(C, S, 'PRODUITS FRAIS', s, (xa + xr) / 2 + 1.2, 2.98, .62, (.02, .20, .48), 1.281, st='large'); plan(C, S, 'LIVRAISON TOUTES LES NUITS A RUNGIS', s, (xa + xr) / 2 + 1.2, 2.05, .22, BLC, 1.285)
+        col = (.05, .10, .28) if genre == 'bache' else (.78, .79, .80); caisse(C, S, xa, xr + .02, 1.18, 3.98, 2.55, col, 'bache' if genre == 'bache' else 'lisse', mat='paint'); z = 1.297 if genre == 'bache' else 1.279
         if genre == 'frigo': C.add('det', rb((xa + .20, 3.02, 0), (.40, 1.65, 2.0), .10, 3), (.72, .73, .74)); C.add('det', rb((xa + .41, 3.15, 0), (.02, .95, 1.5), .01, 1), NOIR, lod=2)
-        plan(C, S, 'MERIDIENNE' if genre == 'bache' else 'FRAIS', -1, 0, 3.0, .24, (.05, .10, .28) if genre == 'bache' else (.02, .20, .48), xr - .012, st='large', axe='x')
     elif genre == 'citerne':
         xs = np.linspace(0, 1, 14); La = xa - xr - .35; prof = [(.001, 0)] + [(1.0 * np.sin(q), .28 * (1 - np.cos(q))) for q in np.linspace(.25, np.pi / 2, 7)] + [(1.0, La * f) for f in (.33, .335, .34, .66, .665, .67)] + [(1.0 * np.cos(q), La - .28 + .28 * np.sin(q)) for q in np.linspace(0, np.pi / 2 - .25, 7)] + [(.001, La)]
         prof = [(r * (1.012 if .33 < z / La < .345 or .655 < z / La < .675 else 1), z) for r, z in prof]; P, N, F = revolve(prof, (40, 32, 18, 12)[S['lod']], crease=35); R = rot('y', 90); q = P @ R.T * [1, 1.0, 1.24] + [xr + .20, 2.28, 0]; n = N @ R.T / [1, 1, 1.24]; n /= np.linalg.norm(n, axis=1)[:, None]; C.add('bright', outw((q, n, F)), w=99.)
@@ -251,11 +247,8 @@ def porteur(S, genre):
         for s in (1, -1): a = np.linspace(.1, np.pi - .1, 12); p = [(ra + .46 * np.cos(q), .36 + .46 * np.sin(q)) for q in a]; P = np.array([[x, y, z] for x, y in p for z in (s * .62, s * 1.06)]); C.add('det', outw(smooth(P, grid_faces(12, 2), 60), np.array([ra, .36, s * .8])), DK, lod=2)
         w = 2.16; y0 = .86
         if genre in ('caisse', 'livraison'):
-            y1 = 3.12; caisse(C, T, xb - .05, xr + .02, y0, y1, w, (.76, .77, .78), 'lisse'); t = lambda P: np.stack([P[:, 0], P[:, 1] * (.35 + .65 * np.clip((.45 - P[:, 0]) / .9, 0, 1)), P[:, 2] * (1 - .12 * np.clip(P[:, 0] / .45, 0, 1))], 1); C.add('paint', rb((xb + .42, 2.62, 0), (.95, .85, 1.85), .10, 3, None, t)); z = w / 2 + .006; xc = (xb + xr) / 2
-            for s in (1, -1):
-                if genre == 'caisse': plan(C, T, 'LOCATION', s, xc, 2.40, .42, (.62, .03, .03), z, st='large'); plan(C, T, '20 M3 AVEC HAYON', s, xc, 1.86, .20, NOIR, z); rect(C, T, s, xc, 1.45, 3.2, .16, (.62, .03, .03), z)
-                else: rect(C, T, s, xc, 1.55, 3.9, .62, (.03, .10, .36), z); plan(C, T, 'MESSAGERIE DE SEINE', s, xc, 2.46, .34, (.03, .10, .36), z, st='étroit'); plan(C, T, 'COLIS - PALETTES - 24 H', s, xc, 1.55, .22, BLC, z + .004)
-            plan(C, T, 'LOCATION' if genre == 'caisse' else '24 H', -1, 0, 2.5, .22, (.62, .03, .03) if genre == 'caisse' else (.03, .10, .36), xr - .012, axe='x', st='large'); trains(C, xb - .25, ra + .62, .42, 1, 1.02)
+            y1 = 3.12; caisse(C, T, xb - .05, xr + .02, y0, y1, w, (.76, .77, .78), 'lisse', mat='paint'); t = lambda P: np.stack([P[:, 0], P[:, 1] * (.35 + .65 * np.clip((.45 - P[:, 0]) / .9, 0, 1)), P[:, 2] * (1 - .12 * np.clip(P[:, 0] / .45, 0, 1))], 1); C.add('paint', rb((xb + .42, 2.62, 0), (.95, .85, 1.85), .10, 3, None, t)); z = w / 2 + .006; xc = (xb + xr) / 2
+            trains(C, xb - .25, ra + .62, .42, 1, 1.02)
         elif genre == 'plateau':
             C.add('det', rb(((xb + xr) / 2 - .02, .98, 0), (xb - xr - .1, .12, 2.18), .02, 1), (.50, .51, .53)); 
             for s in (1, -1): C.add('det', rb(((xb + xr) / 2 - .02, 1.07, s * 1.07), (xb - xr - .1, .12, .06), .02, 1), (.62, .63, .65)); C.add('det', rb(((xb + xr) / 2 + .1, .72, s * 1.0), (1.3, .38, .35), .03, 2), (.42, .43, .45), lod=2); C.add('det', rb((xb - .12, 1.75, s * .95), (.09, 1.55, .09), .02, 1), (.75, .55, .02))

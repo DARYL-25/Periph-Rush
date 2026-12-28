@@ -5,7 +5,7 @@
 // d'abord, cache interrogé avec délai maximal, gros fichiers mis en cache après le démarrage du jeu.
 // ============================================================
 
-const V = '57', CACHE = 'periph-v' + V;
+const V = '58', CACHE = 'periph-v' + V;
 const CORE = ['./', 'index.html', 'css/style.css', 'dist/app-' + V + '.js'];
 const ASSETS = [
   '.',
@@ -14,9 +14,11 @@ const ASSETS = [
   'css/style.css',
   'fonts/barlow-semi-condensed-latin-500-normal.woff2', 'fonts/barlow-semi-condensed-latin-600-normal.woff2',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  'assets/cars57/lutece_hi.glb', 'assets/cars57/lutece.glb', 'assets/cars57/mistral.glb', 'assets/cars57/aurore.glb', 'assets/cars57/concorde.glb', 'assets/cars57/taxi.glb', 'assets/cars57/riviera.glb', 'assets/cars57/atlas.glb', 'assets/cars57/odyssee.glb', 'assets/cars45/cargo.glb', 'assets/cars57/furia.glb', 'assets/cars57/tramontane.glb', 'assets/cars57/tramontane_far.glb', 'assets/cars57/tramontane_ufar.glb', 'assets/cars57/meridien.glb', 'assets/cars45/comete.glb', 'assets/cars45/comete_far.glb', 'assets/cars45/comete_ufar.glb', 'assets/cars57/meridien_far.glb', 'assets/cars57/meridien_ufar.glb',
-  'assets/cars57/lutece_far.glb', 'assets/cars57/mistral_far.glb', 'assets/cars57/aurore_far.glb', 'assets/cars57/concorde_far.glb', 'assets/cars57/taxi_far.glb', 'assets/cars57/riviera_far.glb', 'assets/cars57/atlas_far.glb', 'assets/cars57/odyssee_far.glb', 'assets/cars45/cargo_far.glb', 'assets/cars57/furia_far.glb',
-  'assets/cars57/lutece_ufar.glb', 'assets/cars57/mistral_ufar.glb', 'assets/cars57/aurore_ufar.glb', 'assets/cars57/concorde_ufar.glb', 'assets/cars57/taxi_ufar.glb', 'assets/cars57/riviera_ufar.glb', 'assets/cars57/atlas_ufar.glb', 'assets/cars57/odyssee_ufar.glb', 'assets/cars45/cargo_ufar.glb', 'assets/cars57/furia_ufar.glb',
+  'assets/cars58/feux.json', 'assets/cars58/u6.glb', 'assets/cars58/u6_far.glb', 'assets/cars58/u6_ufar.glb', 'assets/cars58/u10.glb', 'assets/cars58/u10_far.glb', 'assets/cars58/u10_ufar.glb', 'assets/cars58/u14.glb', 'assets/cars58/u14_far.glb', 'assets/cars58/u14_ufar.glb', 'assets/cars58/u17.glb', 'assets/cars58/u17_far.glb', 'assets/cars58/u17_ufar.glb',
+  'assets/fonts/fredoka-latin-700-normal.woff2', 'assets/fonts/pacifico-latin-400-normal.woff2', 'assets/fonts/dm-serif-display-latin-400-normal.woff2', 'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/montserrat-latin-900-italic.woff2', 'assets/fonts/montserrat-latin-700-normal.woff2',
+  'assets/cars57/lutece_hi.glb', 'assets/cars57/lutece.glb', 'assets/cars57/mistral.glb', 'assets/cars57/aurore.glb', 'assets/cars57/concorde.glb', 'assets/cars57/taxi.glb', 'assets/cars57/riviera.glb', 'assets/cars57/atlas.glb', 'assets/cars57/odyssee.glb', 'assets/cars57/furia.glb', 'assets/cars57/tramontane.glb', 'assets/cars57/tramontane_far.glb', 'assets/cars57/tramontane_ufar.glb', 'assets/cars57/meridien.glb', 'assets/cars57/meridien_far.glb', 'assets/cars57/meridien_ufar.glb',
+  'assets/cars57/lutece_far.glb', 'assets/cars57/mistral_far.glb', 'assets/cars57/aurore_far.glb', 'assets/cars57/concorde_far.glb', 'assets/cars57/taxi_far.glb', 'assets/cars57/riviera_far.glb', 'assets/cars57/atlas_far.glb', 'assets/cars57/odyssee_far.glb', 'assets/cars57/furia_far.glb',
+  'assets/cars57/lutece_ufar.glb', 'assets/cars57/mistral_ufar.glb', 'assets/cars57/aurore_ufar.glb', 'assets/cars57/concorde_ufar.glb', 'assets/cars57/taxi_ufar.glb', 'assets/cars57/riviera_ufar.glb', 'assets/cars57/atlas_ufar.glb', 'assets/cars57/odyssee_ufar.glb', 'assets/cars57/furia_ufar.glb',
   'assets/cars45/m_maxi.glb', 'assets/cars45/m_maxi_far.glb', 'assets/cars45/m_maxi_ufar.glb', 'assets/cars45/m_scoot.glb', 'assets/cars45/m_scoot_far.glb', 'assets/cars45/m_scoot_ufar.glb', 'assets/cars45/m_road.glb', 'assets/cars45/m_road_far.glb', 'assets/cars45/m_road_ufar.glb', 'assets/cars45/m_trail.glb', 'assets/cars45/m_trail_far.glb', 'assets/cars45/m_trail_ufar.glb', 'assets/cars45/m_livreur.glb', 'assets/cars45/m_livreur_far.glb', 'assets/cars45/m_livreur_ufar.glb',
   'assets/cars57/police_pn.glb', 'assets/cars57/police_pn_far.glb', 'assets/cars57/police_pn_ufar.glb', 'assets/cars45/crs_van.glb', 'assets/cars45/crs_van_far.glb', 'assets/cars45/crs_van_ufar.glb', 'assets/fleet/w_heavy.glb', 'assets/cars45/m_police.glb', 'assets/cars45/m_police_far.glb', 'assets/cars45/m_police_ufar.glb', 'assets/cars45/patrol_van.glb',
   'assets/cars56/azur_hi.glb', 'assets/cars56/azur_far.glb', 'assets/cars56/garance_hi.glb', 'assets/cars56/garance_far.glb', 'assets/cars56/onyx_hi.glb', 'assets/cars56/onyx_far.glb', 'assets/cars56/tornade_hi.glb', 'assets/cars56/tornade_far.glb', 'assets/cars56/foudre_hi.glb', 'assets/cars56/foudre_far.glb', 'assets/cars56/zephyr_hi.glb', 'assets/cars56/zephyr_far.glb', 'assets/cars56/alize_hi.glb', 'assets/cars56/alize_far.glb',
@@ -24,18 +26,18 @@ const ASSETS = [
   'assets/cars57/vtc.glb', 'assets/cars57/vtc_far.glb', 'assets/cars57/vtc_ufar.glb',
   'assets/cars45/bus.glb', 'assets/cars45/bus_far.glb', 'assets/cars45/bus_ufar.glb',
   'assets/cars45/bus_noct.glb', 'assets/cars45/bus_noct_far.glb', 'assets/cars45/bus_noct_ufar.glb',
-  'assets/cars45/semi.glb', 'assets/cars45/semi_far.glb', 'assets/cars45/semi_ufar.glb',
-  'assets/cars45/semi_frigo.glb', 'assets/cars45/semi_frigo_far.glb', 'assets/cars45/semi_frigo_ufar.glb',
+  'assets/cars58/semi.glb', 'assets/cars58/semi_far.glb', 'assets/cars58/semi_ufar.glb',
+  'assets/cars58/semi_frigo.glb', 'assets/cars58/semi_frigo_far.glb', 'assets/cars58/semi_frigo_ufar.glb',
   'assets/cars45/semi_cit.glb', 'assets/cars45/semi_cit_far.glb', 'assets/cars45/semi_cit_ufar.glb',
   'assets/cars45/semi_pv.glb', 'assets/cars45/semi_pv_far.glb', 'assets/cars45/semi_pv_ufar.glb',
   'assets/cars45/convoi.glb', 'assets/cars45/convoi_far.glb', 'assets/cars45/convoi_ufar.glb',
-  'assets/cars45/fourgon.glb', 'assets/cars45/fourgon_far.glb', 'assets/cars45/fourgon_ufar.glb',
-  'assets/cars45/livraison.glb', 'assets/cars45/livraison_far.glb', 'assets/cars45/livraison_ufar.glb',
+  'assets/cars58/fourgon.glb', 'assets/cars58/fourgon_far.glb', 'assets/cars58/fourgon_ufar.glb',
+  'assets/cars58/livraison.glb', 'assets/cars58/livraison_far.glb', 'assets/cars58/livraison_ufar.glb',
   'assets/cars45/depanneuse.glb', 'assets/cars45/depanneuse_far.glb', 'assets/cars45/depanneuse_ufar.glb',
   'assets/cars45/municipal.glb', 'assets/cars45/municipal_far.glb', 'assets/cars45/municipal_ufar.glb',
   'assets/cars45/pompiers.glb', 'assets/cars45/pompiers_far.glb', 'assets/cars45/pompiers_ufar.glb',
   'assets/cars45/laveuse.glb', 'assets/cars45/laveuse_far.glb', 'assets/cars45/laveuse_ufar.glb',
-  'assets/cars57/smur_vl.glb', 'assets/cars57/smur_vl_far.glb', 'assets/cars57/smur_vl_ufar.glb', 'assets/cars45/samu_umh.glb', 'assets/cars45/samu_umh_far.glb', 'assets/cars45/samu_umh_ufar.glb', 'assets/cars45/livr_bleu.glb', 'assets/cars45/livr_bleu_far.glb', 'assets/cars45/livr_bleu_ufar.glb', 'assets/cars45/livr_expr.glb', 'assets/cars45/livr_expr_far.glb', 'assets/cars45/livr_expr_ufar.glb', 'assets/cars45/pro_plomb.glb', 'assets/cars45/pro_plomb_far.glb', 'assets/cars45/pro_plomb_ufar.glb', 'assets/cars45/pro_elec.glb', 'assets/cars45/pro_elec_far.glb', 'assets/cars45/pro_elec_ufar.glb', 'assets/cars45/pro_btp.glb', 'assets/cars45/pro_btp_far.glb', 'assets/cars45/pro_btp_ufar.glb', 'assets/cars45/pro_loc.glb', 'assets/cars45/pro_loc_far.glb', 'assets/cars45/pro_loc_ufar.glb', 'assets/cars45/pro_demen.glb', 'assets/cars45/pro_demen_far.glb', 'assets/cars45/pro_demen_ufar.glb', 'assets/cars57/auto_ecole.glb', 'assets/cars57/auto_ecole_far.glb', 'assets/cars57/auto_ecole_ufar.glb', 'assets/cars45/master_b.glb', 'assets/cars45/master_b_far.glb', 'assets/cars45/master_b_ufar.glb', 'assets/cars45/pro_charge.glb', 'assets/cars45/pro_charge_far.glb', 'assets/cars45/pro_charge_ufar.glb', 'assets/cars45/patrol_van_far.glb', 'assets/cars45/patrol_van_ufar.glb',
+  'assets/cars57/smur_vl.glb', 'assets/cars57/smur_vl_far.glb', 'assets/cars57/smur_vl_ufar.glb', 'assets/cars45/samu_umh.glb', 'assets/cars45/samu_umh_far.glb', 'assets/cars45/samu_umh_ufar.glb', 'assets/cars57/auto_ecole.glb', 'assets/cars57/auto_ecole_far.glb', 'assets/cars57/auto_ecole_ufar.glb', 'assets/cars45/patrol_van_far.glb', 'assets/cars45/patrol_van_ufar.glb',
   'assets/hdri/day.webp', 'assets/hdri/overcast.webp', 'assets/hdri/evening.webp', 'assets/hdri/night.webp', 'assets/hdri/studio.webp',
   'assets/real51/a0.webp', 'assets/real51/a1.webp', 'assets/real51/a2.webp', 'assets/real51/a3.webp', 'assets/real51/a4.webp', 'assets/real51/a5.webp', 'assets/real51/g0.webp', 'assets/real51/leaves.webp', 'assets/real51/n0.webp', 'assets/real51/noise.webp', 'assets/real51/road.webp', 'assets/real51/roadn.webp',
   'assets/fonts/barlow-condensed-latin-600-normal.woff2', 'assets/fonts/barlow-condensed-latin-700-normal.woff2', 'assets/fonts/barlow-condensed-latin-800-italic.woff2', 'assets/fonts/barlow-condensed-latin-900-italic.woff2',

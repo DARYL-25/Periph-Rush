@@ -4,7 +4,7 @@
 // Aucun achat réel : tout se gagne en jouant.
 // ============================================================
 
-import { CATALOG, PLAYER_IDS, NEW46 } from './vehicles.js';
+import { CATALOG, PLAYER_IDS, NEW46, teinte } from './vehicles.js';
 import { rng, hashStr, todayKey } from './utils.js';
 
 const KEY = 'periph-rush-save-v1';
@@ -56,6 +56,7 @@ export class Progression {
         out.purchased = (out.purchased || []).filter((id) => CATALOG[id]);
         out.unlocked = out.unlocked.filter((id) => PLAYER_IDS.includes(id));
         if (!out.unlocked.includes(out.selected)) out.selected = 'lutece';
+        if (!PLAYER_IDS.includes(out.selected)) { const u = out.selected === 'cargo'; out.selected = u ? 'u6' : 'azur'; if (u) { out.unlocked = [...out.unlocked, 'u6']; out.colors = { ...out.colors, u6: 0 }; } }   // v58 : l'ancien fourgon est remplacé
         return out;
       }
     } catch (e) { /* sauvegarde corrompue → repartir proprement */ }
@@ -161,6 +162,6 @@ export class Progression {
 
   selectedColor(id) {
     const idx = this.data.colors[id] ?? 0;
-    return CATALOG[id].cols[idx % CATALOG[id].cols.length];
+    return teinte(id, idx);
   }
 }
