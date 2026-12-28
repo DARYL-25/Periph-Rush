@@ -14,6 +14,7 @@ import { profileR, profileL, REAL_PROPS } from './real-profile.js';
 import { rgb, shade, P, band, boxAt, cylinder } from './geo.js';
 import { CFG } from './config.js';
 import { rng, clamp, smoothstep } from './utils.js';
+import { treeGeo51, tuftGeo, vineGeo } from './vegetation.js';
 import { enseigneTexture, deviationTexture, interFilesTexture } from './signs.js';
 
 const img = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error(src)); i.src = src; });
@@ -31,7 +32,7 @@ const decode = async (src, viaImg) => {
 // v41 : matières réalistes (façades, murs, murets) dans deux tableaux de textures.
 // Le contenu n'existe QUE sur la puce graphique : il est donc contrôlé après l'envoi, renvoyé autrement s'il manque,
 // et entièrement renvoyé quand le téléphone a repris la mémoire graphique (webglcontextrestored).
-export async function loadReal(T, renderer, light = false, base = 'assets/real/') {
+export async function loadReal(T, renderer, light = false, base = 'assets/real51/') {
   const n = Object.keys(LID).length, gl = renderer.getContext(), st = { light, method: 0, ok: false, fills: 0, bad: 0, err: '' };
   const make = (srgb) => { const t = new T.DataArrayTexture(null, 4, 4, n); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; if (srgb) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; return t; };
   const A = make(true), N = make(false);
@@ -95,9 +96,9 @@ export async function loadReal(T, renderer, light = false, base = 'assets/real/'
   // contrôle rapide (retour dans l'appli, début de partie) : une couche sur huit
   const verify = async () => { if (run) return run; if (gl.isContextLost()) return false; let bad = 1; try { bad = st.ok ? check(A, S, expA, 8) + check(N, Q, expN, 16) : 1; } catch (e) { st.err = String(e); } return bad > 0 ? ensure() : true; };
   if (!await ensure()) throw new Error(st.err);
-  const [leaves, bark, noise, road, roadN] = await Promise.all(['leaves', 'bark', 'noise', 'road', 'roadn'].map(async (f) => { for (let k = 0; ; k++) try { return await img(base + f + '.webp'); } catch (e) { if (k >= 3) throw e; await wait(300 * (k + 1)); } }));
+  const [leaves, noise, road, roadN] = await Promise.all(['leaves', 'noise', 'road', 'roadn'].map(async (f) => { for (let k = 0; ; k++) try { return await img(base + f + '.webp'); } catch (e) { if (k >= 3) throw e; await wait(300 * (k + 1)); } }));
   const tex = (im, srgb, rep) => { const t = new T.Texture(im); if (srgb) t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; };
-  return { A, N, st, ensure, verify, leaves: tex(leaves, true), bark: tex(bark, true, true), noise: tex(noise, false, true), road: tex(road, true, true), roadN: tex(roadN, false, true) };
+  return { A, N, st, ensure, verify, leaves: tex(leaves, true), noise: tex(noise, false, true), road: tex(road, true, true), roadN: tex(roadN, false, true) };
 }
 
 // ---------- accumulateur de sommets : position / uv / couleur / couche ----------
@@ -130,22 +131,23 @@ export class RealWorld {
     this.bld = by(); for (const b of REAL_BLD) this.bld.at(Math.floor(b[0] / L)).push(b);
     this.trees = by(); for (let i = 0; i < REAL_TREES.length; i += 5) this.trees.at(Math.floor(REAL_TREES[i] / L)).push(i);
     this.roads = by(); for (const [w, f] of REAL_ROADS) for (let i = 0; i + 5 < f.length; i += 3) this.roads.at(Math.floor(f[i + 2] / L)).push([w, f[i] / 10, f[i + 1] / 10, f[i + 3] / 10, f[i + 4] / 10]);
-    this.mat = this.makeMat(); this.leafMat = this.makeLeafMat(); this.barkMat = new T.MeshLambertMaterial({ map: tex.bark, color: 0xb9ada0 });
-    this.geo = [0, 1, 2, 3, 4, 5].map((k) => ({ near: treeGeo(T, k, 1.75), mid: treeGeo(T, k, .5), far: treeGeo(T, k, .17) }));
-    this.trunk = new T.CylinderGeometry(.6, 1, 1, 6, 1, true).translate(0, .5, 0);
+    this.mat = this.makeMat(); this.leafMat = this.makeLeafMat();
+    this.geo = [0, 1, 2].map((v) => [0, 1, 2, 3, 4, 5].map((k) => ({ near: treeGeo51(T, k, 0, v), mid: treeGeo51(T, k, 1, v), far: treeGeo51(T, k, 2, v) })));   // v51 : trois silhouettes par essence, une par segment
+    const tf = tuftGeo(T); for (const g of this.geo) g.push({ near: tf, mid: tf, far: tuftGeo(T, 6, 1) });
+    this.vineGeo = vineGeo(T);
     this.lod = [];
   }
   has(idx) { return idx >= this.c0 && idx <= this.c1; }
   makeMat() {
     const T = this.T, m = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 1, metalness: 0, envMapIntensity: 1 });
     m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, { uA: { value: this.tex.A }, uN: { value: this.tex.N }, uNo: { value: this.tex.noise }, uLamp: this.lamps, uWt: this.winT });
+      Object.assign(sh.uniforms, { uA: { value: this.tex.A }, uN: { value: this.tex.N }, uNo: { value: this.tex.noise }, uLamp: this.lamps, uWt: this.winT, uSunK: this.sunK || (this.sunK = { value: 1 }) });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float layer;\nvarying float vL;\nvarying vec2 vU;\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = layer; vU = uv; vW = position;')
         .replace('#include <shadowmap_vertex>', 'if (dot(transformedNormal, mvPosition.xyz) > 0.0) transformedNormal = -transformedNormal;\n#include <shadowmap_vertex>');   // faces retournées : biais d\'ombre du bon côté
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
 precision highp sampler2DArray;
-uniform sampler2DArray uA; uniform sampler2DArray uN; uniform sampler2D uNo; uniform float uLamp; uniform float uWt;
+uniform sampler2DArray uA; uniform sampler2DArray uN; uniform sampler2D uNo; uniform float uLamp; uniform float uWt; uniform float uSunK;
 varying float vL; varying vec2 vU; varying vec3 vW;
 float rHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec4 rA; vec4 rN; float rGlass; float rFac;`)
@@ -159,27 +161,35 @@ diffuseColor.rgb *= alb;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(rN.b, .05 + hc * .05, rGlass * .85);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = rGlass * .62;')
         .replace('#include <normal_fragment_maps>', `{ vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vU), s1 = dFdy(vU); vec3 Nn = normal; vec3 q1p = cross(q1, Nn), q0p = cross(Nn, q0); vec3 Tt = q1p * s0.x + q0p * s1.x, Bb = q1p * s0.y + q0p * s1.y; float dt = max(dot(Tt, Tt), dot(Bb, Bb)); float sc = dt == 0.0 ? 0.0 : inversesqrt(dt);
-vec2 nm = (rN.xy * 2.0 - 1.0) * mix(1.15, .35, rGlass); nm += (vec2(hc, rHash(cel.yx + 3.7)) - .5) * .035 * rGlass; normal = normalize(Tt * sc * nm.x + Bb * sc * nm.y + Nn * sqrt(max(.05, 1.0 - dot(nm, nm)))); }`)
-        .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, .84, .62) * uLamp * .11 * (1.0 - rGlass) * exp(-max(0.0, vW.y - 3.0) * .09);   // éclairage public diffus
+vec2 nm = (rN.xy * 2.0 - 1.0) * mix(.55, .35, rGlass); nm += (vec2(hc, rHash(cel.yx + 3.7)) - .5) * .035 * rGlass; normal = normalize(Tt * sc * nm.x + Bb * sc * nm.y + Nn * sqrt(max(.05, 1.0 - dot(nm, nm)))); }`)
+        .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, .84, .62) * uLamp * .11 * (1.0 - rGlass) * exp(-max(0.0, vW.y - 3.0) * .09) + diffuseColor.rgb * (1.0 - uLamp) * uSunK * .16 * (1.0 - rFac) * vec3(1.0, .97, .92);   // éclairage public diffus ; de jour, lumière renvoyée par la chaussée
 if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc) * 7.1 + lay)); vec3 wc = mix(vec3(1.0, .72, .42), vec3(.85, .93, 1.0), step(.7, rHash(cel + 9.1))); totalEmissiveRadiance += rGlass * on * wc * (.35 + rA.rgb * 1.2) * uLamp * .85; }`);
     };
-    m.customProgramCacheKey = () => 'real30'; return m;
+    m.customProgramCacheKey = () => 'real51'; return m;
   }
   makeLeafMat() {
-    const T = this.T, m = new T.MeshLambertMaterial({ map: this.tex.leaves, alphaTest: .42, side: T.DoubleSide });
+    const T = this.T, m = new T.MeshLambertMaterial({ map: this.tex.leaves, alphaTest: .45, side: T.DoubleSide, vertexColors: true });
     m.onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-{ vec2 dx = dFdx(vMapUv) * 1024.0, dy = dFdy(vMapUv) * 1024.0; float lv = max(0.0, .5 * log2(max(dot(dx, dx), dot(dy, dy)))); diffuseColor.a *= 1.0 + lv * .28; }`)
-        .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec4 lfC = texture2D(map, vMapUv, -1.1);
+{ vec2 dx = dFdx(vMapUv) * vec2(2048.0, 1024.0), dy = dFdy(vMapUv) * vec2(2048.0, 1024.0); float lv = max(0.0, .5 * log2(max(dot(dx, dx), dot(dy, dy))) - 1.1); lfC.a *= .94 + lv * .055; }
+lfC.rgb = pow(lfC.rgb * 1.16, vec3(1.26));   // contraste des feuilles
+diffuseColor *= lfC;`)
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.0;   // à contre-jour, le reflet rasant blanchissait les feuilles')
+        .replace('#include <color_fragment>', 'vec3 vcT = vColor.rgb; if (vMapUv.x > .75 && vMapUv.y < .5) vcT = vec3(dot(vcT, vec3(.34)));   // le bois ne prend pas la teinte des feuilles\ndiffuseColor.rgb *= vcT;')
+        .replace('#include <normal_fragment_begin>', `float faceDirection = 1.0; vec3 normal = normalize(vNormal);
+#if NUM_DIR_LIGHTS > 0
+normal = normalize(normal + directionalLights[0].direction * .62);   // feuillage translucide : la lumière traverse
+#endif
+vec3 nonPerturbedNormal = normal;`);
     };
-    m.customProgramCacheKey = () => 'leaf30'; return m;
+    m.customProgramCacheKey = () => 'leaf51'; m.specularIntensity = 0; m.roughness = 1; return m;
   }
   // remplace les vues d'atlas historiques par les couches réalistes (ponts, couvertures, piles, bretelles…)
   remap(B, idx) {
     const R = this.R = new RBatch(); this.b = R; const V = (n, u, v, g) => new RView(R, n, u, v, g); B.R = R;
-    B.gba = V('dba', .8, .45, true); B.wall = V(idx < 78 ? 'lave' : 'lisse', 1, 1, true); B.ceil = V('plafond', 1, 1, true); B.ground = V('trottoir', 2, 2, true); B.grass = V('herbe', 1.4, 1.4, true); B.ivy = V('lierre', 1.2, 1.2, true);
+    B.gba = V('dba', .8, .45, true); { const f = profileR(idx * CFG.CHUNK_LEN + 50), k = f.wall && LID[f.wall] !== undefined ? f.wall : f.footW || 'lisse'; B.wall = V(k, 1.5, 1.05, true); } B.ceil = V('plafond', 1, 1, true); B.ground = V('trottoir', 2, 2, true); B.grass = V('herbe', 1.4, 1.4, true); B.ivy = V('lierre', 1.2, 1.2, true);
     const M = { beton: 'lisse', beige: 'dalles', meuliere: 'meuliere', pierre: 'pierre', moellons: 'pierre', dalles: 'dalles', caissons: 'lave', talus: 'lisse' };
-    for (const k in B.mat) B.mat[k] = V(M[k] || 'lisse', 1, 1, true);
+    const p0 = profileR(idx * CFG.CHUNK_LEN + 50), pw = p0.wall || p0.footW; for (const k in B.mat) B.mat[k] = V(pw && LID[pw] !== undefined && k !== 'caissons' && k !== 'talus' ? pw : M[k] || 'lisse', 1, 1, true);
     this.V = V; this.view = {}; for (const k in LID) this.view[k] = new RView(R, k);
   }
 
@@ -191,9 +201,12 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
       for (let k = 0; k < prof.length - 1; k++) { const a = prof[k], b = prof[k + 1]; band(V.dba, rows, (r) => [sg * (mh(r) + a[0]), r.h + a[1], a[2]], (r) => [sg * (mh(r) + b[0]), r.h + b[1], b[2]], c, 5, 2.4); }
     }
     band(V.terre, rows, (r) => (mh(r) > .3 ? [-(mh(r) - .1), r.h + .52] : null), (r) => (mh(r) > .3 ? [mh(r) - .1, r.h + .52] : null), W1, 3, 3);
+    // séparateurs modulaires ébréchés (Porte de Gentilly) et TPC planté d'arbustes (Gentilly)
+    for (const r of rows) if (r.s >= 6500 && r.s < 6850 && !r.cover) for (const o of [.6, 3.1]) for (const sg of [1, -1]) { const q = w.rowAt(r.s + o); boxAt(V.blanc, q, sg * (mh(r) + .16), r.h + .02, .34, .74, .1, [.06, .055, .05]); boxAt(V.blanc, w.rowAt(r.s + o + 1.2), sg * (mh(r) + .27), r.h + .03, .1, .15, .5, [.04, .04, .04]); }
+    if (!ctx.weeds) ctx.weeds = []; for (const r of rows) if (r.s >= 5900 && r.s < 6190) for (let k = 0; k < 2; k++) { const q = P(r, (ctx.rand2() - .5) * .5, r.h + .4); ctx.weeds.push([q[0] + r.tx * k * 2.5, q[1], q[2] + r.tz * k * 2.5, .7 + ctx.rand2() * .7, 1]); }
     // herbes folles
     if (!ctx.weeds) ctx.weeds = [];
-    const rd = ctx.rand2; for (const r of rows) if (mh(r) > .4 && !r.cover) for (let k = 0; k < 2; k++) if (rd() < .34) { const q = P(r, (rd() - .5) * 1.1, r.h + .4); ctx.weeds.push([q[0], q[1], q[2], .18 + rd() * rd() * .6]); }
+    const rd = ctx.rand2; for (const r of rows) if (mh(r) > .4 && !r.cover) for (let k = 0; k < 5; k++) if (rd() < .62) { const q = P(r, (rd() - .5) * Math.min(2.2, mh(r) * 1.6), r.h + .46); ctx.weeds.push([q[0], q[1], q[2], .34 + rd() * rd() * .8]); }
   }
 
   // comble l'interstice chaussée / bretelle quand les deux sont au même niveau
@@ -212,9 +225,14 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     // segments [r0, r1] homogènes (profil de la rangée amont) → pas de trou aux changements de parement
     const seg = (on, view, fa, fb, su, sv, ca = W1, cb = ca) => { for (let i = 0; i < rows.length - 1; i++) { const a = rows[i], b = rows[i + 1]; if (!on(a)) continue; const vw = typeof view === 'function' ? view(a) : view; if (!vw) continue; const b2 = b[key] === a[key] ? b : Object.assign(Object.create(b), { [key]: pf(a), cover: a.cover, viaduct: a.viaduct }); const q = [fa(a), fa(b2), fb(b2), fb(a)]; if (q.some((e) => !e)) continue; const p = q.map((e, k) => P(k === 0 || k === 3 ? a : b, X(e[0]), e[1])); const k0 = ca === COV ? (a.cover ? [.78, .66, .5] : W1) : ca, k1 = ca === COV ? k0 : cb; const d0 = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]), d1 = Math.hypot(q[2][0] - q[1][0], q[2][1] - q[1][1]); const S = typeof su === 'function' ? su(a) : su, Sv = typeof sv === 'function' ? sv(a) : sv; vw.quad(vw.v(...p[0], a.s / S, 0, k0), vw.v(...p[1], b.s / S, 0, k0), vw.v(...p[2], b.s / S, d1 / Sv, k1), vw.v(...p[3], a.s / S, d0 / Sv, k1)); } };
     const c = W1, cd = shade(W1, .72), cl = shade(W1, 1.15);
+    // rangée intermédiaire : profil de la rangée amont, position interpolée
+    const lerpRow = (s) => { const i = clamp(Math.floor((s - rows[0].s) / 5), 0, rows.length - 2), a = rows[i], b = rows[i + 1], u = clamp((s - a.s) / ((b.s - a.s) || 5), 0, 1), o = Object.create(a); pf(a); for (const k of ['x', 'z', 'rx', 'rz', 'tx', 'tz', 'h', 'R', 'Lft', 'RH', 'LH']) o[k] = a[k] + (b[k] - a[k]) * u; o.s = s; return o; };
     // bordure + muret de rive (le talon reste à R + 0,55 : butée de conduite inchangée)
-    const mur = (r) => !via(r), MH = (r) => pf(r).dba ?? .82;
+    const trot = (r) => pf(r).trot && !r.cover, mur = (r) => !via(r) && !trot(r), MH = (r) => pf(r).dba ?? .82;
     const blocs = (r) => pf(r).blocs;
+    seg(trot, V.dba, (r) => [E(r) + .28, H(r) + .005], (r) => [E(r) + .31, H(r) + .17], 5, 2, cd, c); seg(trot, V.trottoir, (r) => [E(r) + .31, H(r) + .17], (r) => [E(r) + .56, H(r) + .18], 4, 4, cl); seg(trot, V.trottoir, (r) => [E(r) + .56, H(r) + .18], (r) => [E(r) + 1.0, H(r) + .16], 4, 4, W1);
+    // ouïes d'évacuation des vieux murets : une fente sombre tous les 6 m
+    if (rows.some((r) => pf(r).ouie)) for (let s = Math.ceil(ctx.s0 / 6) * 6; s < ctx.s0 + ctx.len; s += 6) { const r = lerpRow(s); if (mur(r) && pf(r).ouie && !r.cover) { boxAt(V.blanc, r, X(E(r) + .66), H(r) + .10, .17, .15, .95, [.025, .022, .02]); boxAt(V.dba, r, X(E(r) + .45), H(r) + .11, .3, .03, .9, shade(W1, .5)); } }
     seg((r) => mur(r), V.dba, (r) => [E(r) + .28, H(r) + .005], (r) => [E(r) + .3, H(r) + .11], 5, 2, cd, c);
     seg((r) => mur(r), V.trottoir, (r) => [E(r) + .3, H(r) + .11], (r) => [E(r) + .6, H(r) + .13], 4, 4, cd);
     seg((r) => mur(r), V.dba, (r) => [E(r) + .55, H(r) + .1], (r) => [E(r) + .62, H(r) + .3], 5, 2.2, cd, c);
@@ -245,15 +263,16 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     seg((r) => open(r) && pf(r).tier, (r) => V[pf(r).tier[0]], (r) => [wx(r) + (pf(r).tier[2] || .3), topY(r)], (r) => [wx(r) + (pf(r).tier[2] || .3), topY(r) + pf(r).tier[1]], (r) => pf(r).tier[3] || 6, (r) => pf(r).tier[1], shade(W1, .95));
     seg((r) => open(r) && pf(r).tier, V.dba, (r) => [wx(r) + (pf(r).tier[2] || .3) - .08, topY(r) + pf(r).tier[1]], (r) => [wx(r) + (pf(r).tier[2] || .3) + .2, topY(r) + pf(r).tier[1]], 5, 2.4, cl);
     // conduite incendie rouge fixée au mur (Passy)
-    for (let i = 0; i < rows.length - 1; i++) { const r = rows[i]; if (open(r) && pf(r).pipe) w.tube(B.metal, P(r, X(wx(r) - .22), H(r) + 3.1), P(rows[i + 1], X(wx(rows[i + 1]) - .22), H(rows[i + 1]) + 3.1), .17, rgb(0xb3251f)); }
+    for (let i = 0; i < rows.length - 1; i++) { const r = rows[i], n = rows[i + 1]; if (!open(r) || !pf(r).pipe) continue; for (const [y, d, k] of [[1.95, .17, 0xa8302a], [1.55, .06, 0x9a9c98], [1.42, .06, 0x8b8d89]]) w.tube(B.metal, P(r, X(wx(r) - .2), H(r) + y), P(n, X(wx(n) - .2), H(n) + y), d, rgb(k)); boxAt(B.metal, r, X(wx(r) - .12), H(r) + 1.3, .2, .78, .08, rgb(0x7d807c)); if (Math.round(r.s) % 15 === 0) for (const x of [-.09, .09]) boxAt(B.metal, w.rowAt(r.s + 1 + x), X(wx(r) - .07), H(r) + 1.9, .05, topY(r) - H(r) - 2.3, .05, rgb(0x9a9c98)); }
     const ivy = (r) => pf(r).ivy && (((Math.floor(r.s / 15) * 2654435761) >>> 0) % 10) > 3;
     // lierre retombant
     seg((r) => open(r) && ivy(r), V.lierre, (r) => [wx(r) - .2, topY(r) - pf(r).ivy * (.25 + 1.1 * Math.sin(r.s * .37) ** 2 * Math.abs(Math.sin(r.s * .11)))], (r) => [wx(r) - .24, topY(r) + (pf(r).tier ? pf(r).tier[1] * (.45 + .4 * Math.sin(r.s * .53) ** 2) : .25)], 2.6, 2.6, [.86, .78, .7]);
     seg((r) => open(r) && ivy(r) && pf(r).tier, V.lierre, (r) => [wx(r) - .24, topY(r) + pf(r).tier[1] * (.45 + .4 * Math.sin(r.s * .53) ** 2)], (r) => [wx(r) + .5, topY(r) + pf(r).tier[1] * (.55 + .6 * Math.sin(r.s * .53) ** 2)], 2.6, 2.6, [.86, .78, .7]);
     // --- talus ---
-    const foot = (r) => pf(r).foot || 0, sx = (r) => E(r) + (foot(r) ? 1.5 : 1.0), sy = (r) => H(r) + (foot(r) || MH(r) - .1), run = (r) => Math.max(2.2, (-sy(r)) * (pf(r).slope.k || 1.7)), sTop = (r) => sx(r) + run(r);
-    seg((r) => slope(r) && foot(r), (r) => V[pf(r).footW || 'lisse'], (r) => [E(r) + 1.45, H(r)], (r) => [E(r) + 1.45, H(r) + foot(r)], 6, 6);
-    seg((r) => slope(r) && foot(r), V.dba, (r) => [E(r) + 1.38, H(r) + foot(r)], (r) => [E(r) + 1.8, H(r) + foot(r) + .03], 5, 2.4, cl);
+    const foot = (r) => pf(r).foot || 0, fo = (r) => pf(r).fo || 1.45, sx = (r) => E(r) + (foot(r) ? fo(r) + .05 : 1.0), sy = (r) => H(r) + (foot(r) || MH(r) - .1), run = (r) => Math.max(2.2, (-sy(r)) * (pf(r).slope.k || 1.7)), sTop = (r) => sx(r) + run(r);
+    seg((r) => slope(r) && foot(r), (r) => V[pf(r).footW || 'lisse'], (r) => [E(r) + fo(r), H(r)], (r) => [E(r) + fo(r), H(r) + foot(r)], 6, 6);
+    seg((r) => slope(r) && pf(r).fo, (r) => V[pf(r).sol || 'herbe'], (r) => [E(r) + .97, H(r) + MH(r) - .3], (r) => [E(r) + fo(r), H(r) + .35], 5, 5);
+    seg((r) => slope(r) && foot(r), V.dba, (r) => [E(r) + fo(r) - .07, H(r) + foot(r)], (r) => [E(r) + fo(r) + .35, H(r) + foot(r) + .03], 5, 2.4, cl);
     seg(slope, (r) => V[pf(r).slope.s || 'herbe'], (r) => [sx(r), sy(r)], (r) => [sx(r) + run(r) * .5, sy(r) * .42], 7, 7, W1);
     seg(slope, (r) => V[pf(r).slope.s || 'herbe'], (r) => [sx(r) + run(r) * .5, sy(r) * .42], (r) => [sTop(r), .02], 7, 7, W1);
     seg((r) => slope(r) && pf(r).back, (r) => V[pf(r).back[0]], (r) => [sTop(r) - .4, -.9], (r) => [sTop(r) - .4, pf(r).back[1]], 6, 6);
@@ -297,7 +316,7 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     const cq = (r) => open(r) && pf(r).casq, ci = (r) => wx(r) - pf(r).casq;
     seg(cq, V.plafond, (r) => [wx(r) + .1, -1.15], (r) => [ci(r), -.85], 8, 8, shade(W1, 1.9)); seg(cq, V.dba, (r) => [ci(r), -.85], (r) => [ci(r), .5], 5, 2.4, shade(W1, 1.05)); seg(cq, V.dba, (r) => [ci(r), .5], (r) => [ci(r) + .4, .5], 5, 2.4, cl); seg(cq, V.trottoir, (r) => [ci(r) + .4, .06], (r) => [wx(r) + .5, .06], 6, 6, cd); seg(cq, V.dba, (r) => [ci(r) + .4, .5], (r) => [ci(r) + .4, .05], 5, 2.4, cd);
     // garde-corps : lisses (tubes) ou barreaudage
-    const railG = rgb(0x9fae8c), railB = rgb(0xb5b294), railF = rgb(0x3f6b52);
+    const railG = rgb(0x9fae8c), railB = rgb(0xb5b294), railF = rgb(rows[0].s >= 5700 && rows[0].s < 6200 ? 0x17191a : 0x3f6b52);
     const lisses = (r, a, y, n, col) => { const i = rows.indexOf(r), q = rows[i + 1]; if (!q) return; for (let k = 0; k < n; k++) w.tube(B.metal, P(r, X(a(r) + (k === n - 1 ? 0 : -.06)), y(r) + .22 + k * .3), P(q, X(a(q) + (k === n - 1 ? 0 : -.06)), y(q) + .22 + k * .3), k === n - 1 ? .11 : .085, col); boxAt(B.metal, r, X(a(r) + .06), y(r), .07, .28 + (n - 1) * .3, .1, col); };
     for (const r of rows) {
       if (flat(r) && pf(r).rail === 'lisses') lisses(r, (q) => E(q) + .85, (q) => H(q) + MH(q), 3, railG);
@@ -308,10 +327,10 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
       if (open(r) && cr(r) === 'solide' && Math.round(r.s) % 10 === 0) boxAt(V.dba, r, X(wx(r) + .16), topY(r) - .1, .62, 1.3, .9, cl, 4);
     }
     const bars = (on, x, y, col, h = 1.05) => w.railBand(B.bars, rows, on, (r) => X(x(r)), y, h, col, 2);
-    for (const [on, c] of [[(r) => r.s < 1700, 0x8fbdb4], [(r) => r.s >= 1700 && r.s < 2000, 0x74b083], [(r) => r.s >= 2000 && r.s < 24190, 0x86a88f], [(r) => r.s >= 24190, 0xc2dcb4]]) bars((r) => via(r) && pf(r).rail === 'bars' && on(r), (r) => px(r) + .25, (r) => H(r) + .74, rgb(c)); bars((r) => open(r) && cr(r) === 'bars' && !pf(r).casq, (r) => wx(r) + .15, topY, rgb(0x86a88f));
+    for (const [on, c] of [[(r) => r.s < 1700, 0x8fbdb4], [(r) => r.s >= 1700 && r.s < 2000, 0x74b083], [(r) => r.s >= 2000 && r.s < 24190, 0x86a88f], [(r) => r.s >= 24190, 0xc2dcb4]]) bars((r) => via(r) && pf(r).rail === 'bars' && on(r), (r) => px(r) + .25, (r) => H(r) + .74, rgb(c)); for (const bc of new Set(rows.map((r) => pf(r).bc || 0x86a88f))) bars((r) => open(r) && cr(r) === 'bars' && !pf(r).casq && (pf(r).bc || 0x86a88f) === bc, (r) => wx(r) + .15, topY, rgb(bc));
     bars(cq, (r) => ci(r) + .2, () => .5, rgb(0x86a88f)); bars((r) => mur(r) && !r.cover && pf(r).rbar, (r) => E(r) + .84, (r) => H(r) + MH(r), rgb(0xa8a08c), .95);
     bars((r) => flat(r) && ext(r) && ext(r)[3], (r) => E(r) + ext(r)[0] + .8, (r) => H(r) + .3, rgb(0x15181a), 2.0); bars((r) => slope(r) && pf(r).back === undefined && pf(r).topRail, (r) => sTop(r) - .2, () => 0, rgb(0x7fa38b), 1.1);
-    for (const [on, x, y, h] of [[(r) => slope(r) && pf(r).fence, (r) => E(r) + 1.62, (r) => H(r) + foot(r), 1.05], [(r) => open(r) && pf(r).topF, (r) => wx(r) + .2, topY, 1.15], [(r) => flat(r) && pf(r).fence, (r) => E(r) + 1.6, (r) => H(r) + .1, 1.8], [(r) => via(r) && pf(r).fence, (r) => px(r) + .5, (r) => H(r) + .74, 1.7]]) { w.railBand(B.chain, rows, on, (r) => X(x(r)), y, h, railF, 2.2); for (const r of rows) if (on(r) && Math.round(r.s) % 5 === 0) boxAt(B.metal, r, X(x(r)), y(r), .06, h + .06, .06, railF); }
+    for (const [on, x, y, h] of [[(r) => slope(r) && pf(r).fence, (r) => E(r) + fo(r) + .17, (r) => H(r) + foot(r), 1.05], [(r) => open(r) && pf(r).topF, (r) => wx(r) + .2, topY, 1.15], [(r) => flat(r) && pf(r).fence, (r) => E(r) + 1.6, (r) => H(r) + .1, 1.8], [(r) => via(r) && pf(r).fence, (r) => px(r) + .5, (r) => H(r) + .74, 1.7]]) { w.railBand(B.chain, rows, on, (r) => X(x(r)), y, h, railF, 2.2); for (const r of rows) if (on(r) && Math.round(r.s) % 5 === 0) boxAt(B.metal, r, X(x(r)), y(r), .06, h + .06, .06, railF); }
     // paroi de fond sous le terrain
     seg((r) => r.h < -.8 && !slope(r), V.lisse, (r) => [wx(r) + .5, Math.min(r.h, H(r)) - .3], (r) => [wx(r) + .5, -.04], 6, 6, cd);
     // naissance / fin d'une bretelle : le bord extérieur saute de plusieurs mètres → tympan maçonné + sol, jamais de jour
@@ -321,6 +340,14 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
       for (const r of [a, b]) if (hi - lo > .5) { const p = [q(r, e0, lo), q(r, e1, lo), q(r, e1, hi), q(r, e0, hi)]; vw.quad(vw.v(...p[0], 0, 0, W1), vw.v(...p[1], (e1 - e0) / 6, 0, W1), vw.v(...p[2], (e1 - e0) / 6, (hi - lo) / 6, W1), vw.v(...p[3], 0, (hi - lo) / 6, W1)); }
       const w2 = V.rue; for (const y of hi - lo > .5 ? [lo + .3, hi] : [lo + .3]) w2.quad(w2.v(...q(a, e0, y), 0, 0, W1), w2.v(...q(a, e1, y), (e1 - e0) / 5, 0, W1), w2.v(...q(b, e1, y), (e1 - e0) / 5, 1, W1), w2.v(...q(b, e0, y), 0, 1, W1));
     }
+    if (!ctx.weeds) ctx.weeds = []; if (!ctx.vine) ctx.vine = [];
+    { const rd = ctx.rand3 || (ctx.rand3 = rng(5100 + ctx.idx)), W = ctx.weeds, at = (r, la, y, h, g) => { const p = P(r, X(la), y); W.push([p[0], p[1], p[2], h, g]); };
+      for (const r0 of rows) { if (r0 === rows[rows.length - 1] || r0.cover) continue; const f = pf(r0), n0 = rows[rows.indexOf(r0) + 1], r = lerpRow(r0.s + rd() * 4.9); if (n0.cover || Math.abs(E(n0) - E(r0)) > 1.5) continue;
+        if (via(r0)) continue;
+        if (open(r0)) { const g = f.gap || 0; if (rd() < .62) at(r, E(r0) + (trot(r0) ? .75 : 1.0) + rd() * Math.max(.2, g), H(r) + (g > .6 ? .4 : .14), .22 + rd() * rd() * .75); if (g > 1.8 || (g > .9 && rd() < .4)) for (let k = 0; k < (g > 1.8 ? 2 : 1); k++) if (rd() < (f.bed === 'sousbois' ? .8 : .42)) at(r, E(r0) + 1.3 + rd() * (g - .5), H(r) + .35, .7 + rd() * 1.5, 1); }
+        else if (slope(r0)) { const n = f.bush ?? (f.slope.s === 'sousbois' ? 2.2 : f.slope.s === 'terre' ? .9 : 1.1), R2 = run(r0); for (let k = 0; k < n; k++) if (k + 1 <= n || rd() < n - k) { const u = .06 + rd() * .9, y = u < .5 ? sy(r) + (sy(r) * .42 - sy(r)) * u * 2 : sy(r) * .42 * (1 - (u - .5) * 2); at(r, sx(r0) + R2 * u, y - .1, .7 + rd() * rd() * 2.4, 1); } for (let k = 0; k < (f.slope.s === 'herbe' ? 9 : 4); k++) { const u = rd() ** 1.3 * .95, y = u < .5 ? sy(r) + (sy(r) * .42 - sy(r)) * u * 2 : sy(r) * .42 * (1 - (u - .5) * 2); at(r, sx(r0) + .1 + R2 * u, y - .03, .3 + rd() * .6); } if (f.fo) for (let k = 0; k < 6; k++) at(r, E(r0) + 1.1 + rd() * (f.fo - 1.3), H(r) + .4, .25 + rd() * .45); }
+        else if (flat(r0) && !ext(r0)) { const lim = f.muret ? f.muret[2] - .4 : 5, gy = Math.min(H(r), .02) > -.1 ? 0 : 0; if (lim > .9) for (let k = 0; k < 2; k++) at(r, E(r0) + 1.05 + rd() * Math.min(1.2, lim - .9), H(r) + gy, .25 + rd() * .6); if (lim > 1.5 && (f.sol === 'sousbois' || f.sol === 'herbe') && rd() < (f.sol === 'sousbois' ? .85 : .35)) at(r, E(r0) + 1.6 + rd() * (lim - 1.4), H(r) * .9, .8 + rd() * 1.8, 1); }
+        if (open(r0) && (f.wall === 'lierre' || ivy(r0))) { const full = f.wall === 'lierre', T0 = topY(r) + (f.tier && !full ? f.tier[1] : 0), hh = full ? T0 - H(r) : 1.6 + rd() * 1.6; for (let k = 0; k < (full ? 5 : 2); k++) { const q = lerpRow(r0.s + (k + rd()) * (full ? .98 : 2.4)), p = P(q, X(wx(r0) - .16 - rd() * .22), T0 + .15 + (full ? rd() * .9 : rd() * .25)); ctx.vine.push([p[0], p[1], p[2], Math.atan2(-q.rx * sd, -q.rz * sd) + (rd() - .5) * .7, 2.1 + rd() * 1.4, hh * (.8 + rd() * .35)]); if (full) { const p2 = P(q, X(wx(r0) - .3 - rd() * .25), H(r) + 1.4 + rd() * 1.3); ctx.vine.push([p2[0], p2[1], p2[2], Math.atan2(-q.rx * sd, -q.rz * sd) + (rd() - .5) * .8, 2.0 + rd(), 1.6 + rd() * 1.2]); } } } } }
     // --- sol de la ville ---
     const lu = w.scenery.landuse, offs = [0, 2.2, 5, 9, 16, 28, 45, 70, 105, 150, 210, 290]; let prev = null, pk = null;
     const KL = { wood: 'sousbois', park: 'herbe', pitch: 'herbe', cemetery: 'gravier', rail: 'gravier', water: 'rue' };
@@ -335,8 +362,9 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
   // balustrade à claustra béton (dés + potelets) sur 5 m
   balus(r, mid, lat, y) {
     const V = this.view.dba, la = lat(r), c1 = shade(W1, 1.08), cl = shade(W1, 1.22);
-    boxAt(V, mid, la, y, .42, .2, 5.04, c1, 5); boxAt(V, mid, la, y + .82, .44, .2, 5.04, cl, 5); boxAt(V, r, la, y + .1, .52, 1.06, .62, c1, 5);
-    for (let k = 1; k < 9; k++) boxAt(V, this.w.rowAt(r.s + .1 + k * .55), la, y + .2, .26, .62, .24, c1, 5);
+    boxAt(V, mid, la, y, .5, .26, 5.04, c1, 5); boxAt(V, mid, la, y + .80, .46, .24, 5.04, cl, 5);
+    for (const o of [0, 2.5]) boxAt(V, this.w.rowAt(r.s + o), la, y + .1, .56, 1.0, .66, c1, 5);
+    for (let k = 1; k < 13; k++) { const o = k * .385; if (Math.abs(o - 2.5) > .38) boxAt(V, this.w.rowAt(r.s + o), la, y + .26, .2, .55, .17, c1, 5); }
   }
 
   // v39 : potences béton sans panneau, séparateurs blanc et jaune, stock de séparateurs, escalier en hélice, portiques vus de dos
@@ -583,17 +611,19 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
 
   // ---------- végétation : 3 niveaux de détail par segment ----------
   vegetation(ctx) {
-    const T = this.T, w = this.w, list = this.trees.at(ctx.idx), by = [[], [], [], [], [], []], tr = [], m = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), v = new T.Vector3(), s3 = new T.Vector3(), col = new T.Color(), rd = ctx.rand2;
-    const LT = this.lt || (this.lt = [[.52, .47, .40], [.52, .50, .42], [.58, .60, .62], [.56, .52, .42], [.54, .52, .38], [.62, .52, .40], [.86, .46, .28]]);
+    const T = this.T, list = this.trees.at(ctx.idx), by = [[], [], [], [], [], [], []], by2 = [[], [], [], [], [], []], m = new T.Matrix4(), q = new T.Quaternion(), eu = new T.Euler(), v = new T.Vector3(), s3 = new T.Vector3(), col = new T.Color(), rd = ctx.rand2, geo = this.geo[ctx.idx % 3];
+    // teinte par essence (la planche est déjà à sa couleur) ; quelques sujets jaunis ou roussis, comme fin septembre
+    const LT = [[1.36, 1.24, 1.0], [1.36, 1.32, 1.02], [1.15, 1.18, 1.1], [1.32, 1.27, 1.08], [1.3, 1.26, .98], [1.22, 1.22, 1.0], [1.75, .98, .52]];
     for (const i of list) {
       const x = REAL_TREES[i + 1] / 10, z = REAL_TREES[i + 2] / 10; let k = REAL_TREES[i + 3]; const h = REAL_TREES[i + 4] / 10, y = this.groundAt(REAL_TREES[i], x, z, ctx.rows[clamp(Math.round((REAL_TREES[i] - ctx.s0) / 5), 0, ctx.rows.length - 1)]);
-      const c = LT[k] || LT[0], j = .82 + rd() * .36, warm = 1 + (rd() - .5) * .3; const rot = rd() * 6.28, sx = h * (.9 + rd() * .25); if (k === 6) k = 0;
-      by[k].push([x, y - .15, z, rot, sx, h, [c[0] * j * warm * 2.3, c[1] * j * 2.3, c[2] * j * 2.3]]); if (k !== 3) tr.push([x, y - .3, z, h, k]);
+      const c = LT[k] || LT[0], j = .84 + rd() * .32, warm = 1 + (rd() - .5) * .22, ro = rd() * 6.28, wd = .88 + rd() * .3, au = k !== 2 && k < 6 && rd() < .06 ? 1.3 : 1; if (k === 6) k = 0;
+      const rw = ctx.rows[clamp(Math.round((REAL_TREES[i] - ctx.s0) / 5), 0, ctx.rows.length - 1)], la = (x - rw.x) * rw.rx + (z - rw.z) * rw.rz, loin = (la > 0 ? la - rw.R : -la - rw.Lft) > 20;   // au-delà de 20 m du bord, jamais le modèle le plus fin
+      (loin ? by2 : by)[k].push([x, y - .12, z, ro, h * wd, h, [c[0] * j * warm * au, c[1] * j * (au > 1 ? .92 : 1), c[2] * j / warm / au], rd() * .07]);
     }
-    for (const [x, y, z, h] of ctx.weeds || []) by[3].push([x, y, z, rd() * 6.28, h * 1.25, h, [.95 * (.8 + rd() * .5), .95, .46]]);
+    for (const [x, y, z, h, g] of ctx.weeds || []) (g ? by[3] : by[6]).push([x, y, z, rd() * 6.28, h * (g ? 1.2 : 1.5), h, [1.05 * (.8 + rd() * .5), 1.0, .85], 0]);
     const sets = { near: [], mid: [], far: [] };
-    by.forEach((L, k) => { if (!L.length) return; const im = L.map(() => 0); void im; let first = null; for (const lod of ['near', 'mid', 'far']) { const me = new T.InstancedMesh(this.geo[k][lod], this.leafMat, L.length); if (!first) { L.forEach((e, i) => { q.setFromAxisAngle(up, e[3]); m.compose(v.set(e[0], e[1], e[2]), q, s3.set(e[4], e[5], e[4])); me.setMatrixAt(i, m); me.setColorAt(i, col.setRGB(e[6][0], e[6][1], e[6][2])); }); first = me; } else { me.instanceMatrix = first.instanceMatrix; me.instanceColor = first.instanceColor; } me.castShadow = lod === 'near'; me.receiveShadow = false; me.computeBoundingSphere(); ctx.group.add(me); sets[lod].push(me); } });
-    if (tr.length) { const me = new T.InstancedMesh(this.trunk, this.barkMat, tr.length); tr.forEach(([x, y, z, h, k], i) => { q.identity(); const r = h * (k === 2 ? .024 : k === 4 ? .014 : .019); m.compose(v.set(x, y, z), q, s3.set(r, h * .72, r)); me.setMatrixAt(i, m); }); me.castShadow = true; me.computeBoundingSphere(); ctx.group.add(me); }
+    for (const [B, LODS] of [[by, ['near', 'mid', 'far']], [by2, ['mid', 'far']]]) B.forEach((L, k) => { if (!L.length) return; let first = null; for (const lod of LODS) { const me = new T.InstancedMesh(geo[k][lod], this.leafMat, L.length); if (!first) { L.forEach((e, i) => { q.setFromEuler(eu.set(e[7], e[3], e[7] * .6)); m.compose(v.set(e[0], e[1], e[2]), q, s3.set(e[4], e[5], e[4])); me.setMatrixAt(i, m); me.setColorAt(i, col.setRGB(e[6][0], e[6][1], e[6][2])); }); first = me; } else { me.instanceMatrix = first.instanceMatrix; me.instanceColor = first.instanceColor; } me.castShadow = lod === 'near' && k < 6; me.receiveShadow = false; me.computeBoundingSphere(); ctx.group.add(me); if (B === by) sets[lod].push(me); else if (lod === 'mid') sets.near.push(me); else { sets.mid.push(me); sets.far.push(me); } } });
+    if (ctx.vine?.length) { const me = new T.InstancedMesh(this.vineGeo, this.leafMat, ctx.vine.length); ctx.vine.forEach((e, i) => { q.setFromEuler(eu.set(0, e[3], 0)); m.compose(v.set(e[0], e[1], e[2]), q, s3.set(e[4], e[5], 1)); me.setMatrixAt(i, m); const j = .8 + rd() * .35; me.setColorAt(i, col.setRGB(j * 1.05, j, j * .85)); }); me.computeBoundingSphere(); ctx.group.add(me); }
     ctx.group.userData.lod = sets; ctx.group.userData.idx = ctx.idx; this.applyLod(ctx.group);
   }
   groundAt(s, x, z, r) { // altitude du terrain sous un arbre : talus éventuel
@@ -601,30 +631,12 @@ if (uLamp > .01) { float on = step(.68, rHash(cel * 1.37 + floor(uWt / 45.0 + hc
     const sd = la > 0 ? 1 : -1, E = sd > 0 ? r.R : r.Lft, H = sd > 0 ? r.RH : r.LH, f = (sd > 0 ? profileR : profileL)(s), d = Math.abs(la) - E;
     if (sd > 0 && d < 0) for (const q of r.ramps) if (!q.parallel && q.g > 1.3 && la > r.Em + q.ref && la < r.Em + q.gap) return r.h + .85 + (q.hr - r.h - .85) * clamp((la - r.Em - q.ref - .95) / Math.max(.5, q.gap - q.ref - 1.35), 0, 1) - .1;   // talus entre chaussée et bretelle
     if (r.cover) return 0; if (H > .1) return r.viaduct ? 0 : f.plat ? H * clamp(1 - (d - f.plat) / 16, 0, 1) : Math.max(0, H * (1 - d / 12)); if (H > -.35) return Math.min(0, H);
-    if (f.slope) { const sx = f.foot ? 1.5 : 1.0, sy = H + (f.foot || (f.dba ?? .82) - .1), run = Math.max(2.2, -sy * (f.slope.k || 1.7)), u = clamp((d - sx) / run, 0, 1); return u < .5 ? sy + (sy * .42 - sy) * u * 2 : sy * .42 * (1 - (u - .5) * 2); }
+    if (f.slope) { const sx = f.foot ? (f.fo || 1.45) + .05 : 1.0, sy = H + (f.foot || (f.dba ?? .82) - .1), run = Math.max(2.2, -sy * (f.slope.k || 1.7)), u = clamp((d - sx) / run, 0, 1); return u < .5 ? sy + (sy * .42 - sy) * u * 2 : sy * .42 * (1 - (u - .5) * 2); }
     return d < 1.25 + (f.gap || 0) ? H + .5 : 0;
   }
-  applyLod(g) { const cur = this.cur ?? g.userData.idx, d = Math.abs(g.userData.idx - cur), L = g.userData.lod, hi = this.quality !== 'low', a = d <= (hi ? 1 : 0), b = !a && d <= (hi ? 4 : 2); for (const m of L.near) m.visible = a; for (const m of L.mid) m.visible = b; for (const m of L.far) m.visible = !a && !b; }
+  applyLod(g) { const cur = this.cur ?? g.userData.idx, d = Math.abs(g.userData.idx - cur), L = g.userData.lod, hi = this.quality !== 'low', n = g.userData.idx - cur, a = n === 0 || (hi && n === 1), b = !a && n >= -1 && n <= (hi ? 3 : 2);   // v51 : on roule toujours vers l'avant — le détail va devant
+    void d; for (const m of L.near) m.visible = a; for (const m of L.mid) m.visible = b; for (const m of L.far) if (!b || !L.mid.includes(m)) m.visible = !a && !b; }
   update(cur) { if (cur === this.cur) return; this.cur = cur; for (const [, c] of this.w.chunks) if (c.group.userData.lod) this.applyLod(c.group); }
 }
 
 const boxWorldAt = (B, x, y, z, w, h, l, c) => boxAt(B, { x, z, rx: 1, rz: 0, tx: 0, tz: 1 }, 0, y, w, h, l, c), cylinderAt = (B, g, y0, r0, r1, h, c) => cylinder(B, g[0], y0, g[2], r0, r1, h, 8, c);
-
-// ---------- arbre unitaire (hauteur 1) : cartes de feuillage à normales sphériques ----------
-function treeGeo(T, kind, dens) {
-  const rd = rng(500 + kind), pos = [], nor = [], uv = [], idx = [];
-  //          cartes, base, haut, rayon, taille, quadrant, aplat
-  const K = [[74, .24, .98, .33, .26, 0, 0], [58, .30, .98, .28, .25, 1, 0], [64, .16, .97, .34, .30, 2, 1], [26, -.05, .95, .62, .72, 3, 0], [54, .10, .99, .10, .16, 1, 0], [46, .28, .97, .34, .32, 3, 0]][kind];
-  const n = Math.max(5, Math.round(K[0] * dens)), sz = K[4] / Math.pow(dens, .36), cy = (K[1] + K[2]) / 2, ry = (K[2] - K[1]) / 2 - sz * .22, U = [[0, .5], [.5, .5], [0, 0], [.5, 0]][K[5]];
-  for (let i = 0; i < n; i++) {
-    const f = (i + .5) / n; let th = i * 2.39996 + rd() * .7, yy = 1 - 2 * f, rr = Math.sqrt(1 - yy * yy) * (i % 4 === 0 ? .45 : .72 + rd() * .22); if (kind === 2) { const lv = Math.floor(f * 7) / 7; yy = 1 - 2 * lv; rr = (.25 + .75 * Math.sqrt(lv)) * (.25 + .75 * rd()); }
-    if (kind === 0 || kind === 5) rr *= 1 - .18 * Math.max(0, -yy); const x = Math.cos(th) * rr * K[3], z = Math.sin(th) * rr * K[3], y = cy + yy * ry;
-    const N = [x / K[3], (y - cy) / ry * .8 + .35, z / K[3]], l = Math.hypot(...N) || 1; N[0] /= l; N[1] /= l; N[2] /= l;
-    // orientation : face vers l'extérieur, inclinaison aléatoire
-    let D = kind === 2 && i % 3 === 0 ? [N[0] * .3 + (rd() - .5) * .3, 1, N[2] * .3 + (rd() - .5) * .3] : [N[0] + (rd() - .5) * 1.1, N[1] * .5 + (rd() - .5) * .8, N[2] + (rd() - .5) * 1.1]; const dl = Math.hypot(...D) || 1; D = D.map((e) => e / dl);
-    let A = [-D[2], 0, D[0]], al = Math.hypot(...A); A = al < .05 ? [1, 0, 0] : A.map((e) => e / al); const Bv = [D[1] * A[2] - D[2] * A[1], D[2] * A[0] - D[0] * A[2], D[0] * A[1] - D[1] * A[0]], ro = (rd() - .5) * 1.4, ca = Math.cos(ro), sa = Math.sin(ro), s = sz * (.8 + rd() * .4) * .5, b = pos.length / 3, hs = kind === 4 ? 1.7 : 1;
-    for (const [e, g] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const a1 = (e * ca - g * sa) * s, b1 = (e * sa + g * ca) * s * hs; const px = x + A[0] * a1 + Bv[0] * b1, py = y + A[1] * a1 + Bv[1] * b1, pz = z + A[2] * a1 + Bv[2] * b1; pos.push(px, py, pz); const M = [px / K[3] * .6 + N[0] * .5, (py - cy) / ry * .5 + .38, pz / K[3] * .6 + N[2] * .5], ml = Math.hypot(...M) || 1; nor.push(M[0] / ml, M[1] / ml, M[2] / ml); uv.push(U[0] + (e + 1) * .25, U[1] + (g + 1) * .25); }
-    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
-  }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere(); return g;
-}

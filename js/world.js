@@ -168,7 +168,7 @@ export class World {
   }
   // v30 : enrobé granuleux (granulats, normales), variations à grande échelle pour casser la répétition
   makeRoadMat() {
-    const T = this.T, X = this.realTex, m = new T.MeshStandardMaterial({ map: X.road, normalMap: X.roadN, normalScale: new T.Vector2(0.45, 0.45), vertexColors: true, roughness: 0.94, metalness: 0, envMapIntensity: 0.9 });
+    const T = this.T, X = this.realTex, m = new T.MeshStandardMaterial({ color: 0xcfccc7, map: X.road, normalMap: X.roadN, normalScale: new T.Vector2(0.45, 0.45), vertexColors: true, roughness: 0.94, metalness: 0, envMapIntensity: 0.9 });
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uNo = { value: X.noise }; sh.uniforms.uLamp = this.lampU = this.lampU || { value: 0 };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
@@ -1022,7 +1022,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
       const talus = (r) => { const q = sep(r); return q && this.ramps.talusSep(q, r.s, r.h, r.ramps) ? q : null; };
       // v17 : séparation épaisse (DBA de 0,5 m, ou mur couronné) — plus de paroi « papier » dans laquelle on entre
       const SW = this.ramps.SEPW;
-      const clau = (r) => { const q = sep(r); return !!(this.real && q && !talus(r) && q.hr - r.h > 1.2 && ((r.s > 3256 && r.s < 3440) || (r.s > 33420 && r.s < 33475) || (r.s > 33585 && r.s < 33800) || (r.s > 34800 && r.s < 34945))); };   // v39 : balustrade à claustra au lieu du parapet plein
+      const clau = (r) => { const q = sep(r); return !!(this.real && q && !talus(r) && q.hr - r.h > 1.2 && ((r.s > 3256 && r.s < 3440) || (r.s > 33420 && r.s < 33475) || (r.s > 33700 && r.s < 33800) || (r.s > 34800 && r.s < 34945))); };   // v39 : balustrade à claustra au lieu du parapet plein
       if (this.real) for (const r of rows) if (clau(r) && r !== rows[rows.length - 1]) this.real.balus(r, this.rowAt(r.s + 2.5), (q) => q.Em + sep(r).mid, sep(r).hr + 0.08);
       const sepTop = (r) => { const q = sep(r); return Math.max(r.h, q.hr) + (clau(r) ? 0.1 : 0.85); };
       band(B.gba, rows,

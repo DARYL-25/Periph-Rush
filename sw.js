@@ -5,7 +5,7 @@
 // d'abord, cache interrogé avec délai maximal, gros fichiers mis en cache après le démarrage du jeu.
 // ============================================================
 
-const V = '50', CACHE = 'periph-v' + V;
+const V = '51', CACHE = 'periph-v' + V;
 const CORE = ['./', 'index.html', 'css/style.css', 'dist/app-' + V + '.js'];
 const ASSETS = [
   '.',
@@ -36,7 +36,7 @@ const ASSETS = [
   'assets/cars45/laveuse.glb', 'assets/cars45/laveuse_far.glb', 'assets/cars45/laveuse_ufar.glb',
   'assets/cars45/smur_vl.glb', 'assets/cars45/smur_vl_far.glb', 'assets/cars45/smur_vl_ufar.glb', 'assets/cars45/samu_umh.glb', 'assets/cars45/samu_umh_far.glb', 'assets/cars45/samu_umh_ufar.glb', 'assets/cars45/livr_bleu.glb', 'assets/cars45/livr_bleu_far.glb', 'assets/cars45/livr_bleu_ufar.glb', 'assets/cars45/livr_expr.glb', 'assets/cars45/livr_expr_far.glb', 'assets/cars45/livr_expr_ufar.glb', 'assets/cars45/pro_plomb.glb', 'assets/cars45/pro_plomb_far.glb', 'assets/cars45/pro_plomb_ufar.glb', 'assets/cars45/pro_elec.glb', 'assets/cars45/pro_elec_far.glb', 'assets/cars45/pro_elec_ufar.glb', 'assets/cars45/pro_btp.glb', 'assets/cars45/pro_btp_far.glb', 'assets/cars45/pro_btp_ufar.glb', 'assets/cars45/pro_loc.glb', 'assets/cars45/pro_loc_far.glb', 'assets/cars45/pro_loc_ufar.glb', 'assets/cars45/pro_demen.glb', 'assets/cars45/pro_demen_far.glb', 'assets/cars45/pro_demen_ufar.glb', 'assets/cars45/auto_ecole.glb', 'assets/cars45/auto_ecole_far.glb', 'assets/cars45/auto_ecole_ufar.glb', 'assets/cars45/master_b.glb', 'assets/cars45/master_b_far.glb', 'assets/cars45/master_b_ufar.glb', 'assets/cars45/pro_charge.glb', 'assets/cars45/pro_charge_far.glb', 'assets/cars45/pro_charge_ufar.glb', 'assets/cars45/patrol_van_far.glb', 'assets/cars45/patrol_van_ufar.glb',
   'assets/hdri/day.webp', 'assets/hdri/overcast.webp', 'assets/hdri/evening.webp', 'assets/hdri/night.webp', 'assets/hdri/studio.webp',
-  'assets/real/a0.webp', 'assets/real/a1.webp', 'assets/real/a2.webp', 'assets/real/a3.webp', 'assets/real/a4.webp', 'assets/real/a5.webp', 'assets/real/bark.webp', 'assets/real/g0.webp', 'assets/real/leaves.webp', 'assets/real/n0.webp', 'assets/real/noise.webp', 'assets/real/road.webp', 'assets/real/roadn.webp',
+  'assets/real51/a0.webp', 'assets/real51/a1.webp', 'assets/real51/a2.webp', 'assets/real51/a3.webp', 'assets/real51/a4.webp', 'assets/real51/a5.webp', 'assets/real51/g0.webp', 'assets/real51/leaves.webp', 'assets/real51/n0.webp', 'assets/real51/noise.webp', 'assets/real51/road.webp', 'assets/real51/roadn.webp',
   'assets/fonts/barlow-condensed-latin-600-normal.woff2', 'assets/fonts/barlow-condensed-latin-700-normal.woff2', 'assets/fonts/barlow-condensed-latin-800-italic.woff2', 'assets/fonts/barlow-condensed-latin-900-italic.woff2',
 ];
 

@@ -1077,3 +1077,9 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - Taxis `taxi` (berline) et `taxi_b` (break) : lumineux modelé, liseré vert / rouge posé par le jeu dessous (`sign: [x, y]`). `vtc` : break blanc à marquage de portes. Aucun nom ni logo d'entreprise réelle.
 - `fleet.js` : gabarits de roues par côté ET par taille (essieux jumelés), seul l'essieu avant braque, `plateX` pour les deux-roues, feux stop = lentilles réelles pour tous (`brakeMat45` rouge fixe, hors gain HDR).
 - Restent procéduraux : `balayeuse`.
+
+## v51 — murs, bas-côtés et arbres d'après relevé (déc. 2026)
+- Relevé à vue, abscisse par abscisse : `docs/SURVEY-v51.md` (une cinquantaine de points ; aucune image reprise). Corrections dans `js/real-profile.js`.
+- Textures : `tools/real/textures51.py` et `tools/real/foliage51.py` → `assets/real51/`. `assets/real/` reste intact pour la page figée `/v41/`. L'ordre des couches (`js/real-layers.js`) ne change pas.
+- `js/vegetation.js` : arbres (6 essences × 3 variantes × 3 niveaux), touffes, vigne vierge. Au-delà de 20 m du bord, un arbre n'a jamais le niveau le plus fin (`by2` dans `vegetation()`), sinon on dépasse 750 k triangles.
+- Nouveaux champs de profil : `trot` (trottoir sans muret), `ouie` (fentes au pied du muret), `bc` (couleur du garde-corps), `bush` (densité de buissons), `fo` (largeur de la bande plate devant le talus).

@@ -171,7 +171,7 @@ async function boot() {
   let studioEnv = null, bakeStudio0 = null;
   if (cine) {
     world.mats.road.cineKind = 'road';
-    if (world.real) { world.real.mat.cineKind = 'surf'; world.real.mat.cineWin = true; world.real.leafMat.cineLite = true; world.real.barkMat.cineLite = true; }
+    if (world.real) { world.real.mat.cineKind = 'surf'; world.real.mat.cineWin = true; world.real.leafMat.cineLite = true; }
     for (const k of ['canopy', 'trunk']) if (world.mats[k]) world.mats[k].cineLite = true;
     // sources lumineuses : au-delà du blanc, pour que l'exposition et le halo réagissent comme une caméra
     const L = fleet.L, hot = (m, k) => { if (m?.color && !m._hot) { m._hot = 1; m.color.multiplyScalar(k); } };
