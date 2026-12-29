@@ -487,6 +487,7 @@ if __name__=='__main__':
         # façade longue : rangée par tronçon de 100 m
         T=sum(len(i) for i in S.I[k0:]); print(f'{a:.0f}-{b_:.0f}',T,round(g,2),end=' | ',flush=True)
         for j in range(k0,len(S.P)): M.setdefault(int((a+b_)/2//100),[]).append(j)
+    import imm_rue; imm_rue.tout(S,M)
     tot=0
     for c,J in sorted(M.items()):
         v=np.concatenate([S.P[j] for j in J]);n=np.concatenate([S.N[j] for j in J]);col=np.concatenate([S.C[j] for j in J]); o=0; I=[]

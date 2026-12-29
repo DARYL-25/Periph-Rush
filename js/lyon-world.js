@@ -17,7 +17,7 @@ import { matImmeubles } from './lyon-immeubles.js';
 import { disque, ligneLyon, ecranEteint, ecranLosange, triangleVirage, mention, cartouche } from './lyon-panneaux.js';
 import * as TX from './textures.js';
 import { matQuai, buisson } from './lyon-quai.js';
-import { LY_HAIES, LY_LAMPES } from './lyon-quai-data.js';
+import { LY_HAIES, LY_LAMPES, LY_SORTIES } from './lyon-quai-data.js';
 
 const DIR = 'assets/lyon/', W1 = [1, 1, 1], EAU = -2.65, NC = LY_FIN / 100;
 // béton des murets lyonnais : gris-brun, tête plus claire
@@ -81,7 +81,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
         .replace('#include <normal_fragment_maps>', `{ vec2 p = vW.xz; float d = length(vViewPosition), e = .5 + d * .006, h0 = ond(p); vec3 w = normalize(vec3((h0 - ond(p + vec2(e, 0.0))) / e, 1.0 / (.045 + .55 / (1.0 + d * .03)), (h0 - ond(p + vec2(0.0, e))) / e)); normal = normalize((viewMatrix * vec4(w, 0.0)).xyz); }`)
         .replace('#include <emissivemap_fragment>', '{ float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0); totalEmissiveRadiance += vec3(.20, .30, .36) * fr * uSunK * .75; }')
         .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .8 + .5 * texture2D(uNo, vW.xz * .0042).r;'); };
-    m.eau.customProgramCacheKey = () => 'lyeau'; m.quai = matQuai(T, no, lamp); m.imm = matImmeubles(T, no, lamp, sun); m.imm.cineKind = 'pbr'; m.quai.cineKind = 'surf';
+    m.eau.customProgramCacheKey = () => 'lyeau'; m.quai = matQuai(T, no, lamp); m.imm = matImmeubles(T, no, lamp, sun); m.imm.cineKind = 'pbr'; m.mus = matImmeubles(T, no, lamp, sun, true); m.mus.cineKind = 'pbr'; m.mus.side = DS; m.quai.cineKind = 'surf';
     return m;
   }
   ambienceHooks() { return { roadMat: this.mats.road, buildingMats: this.mats.buildings, lampMat: this.mats.lamp, tunnelLightMat: this.mats.tunnelLight, lampGlowMat: this.mats.lampGlow, paintMat: this.mats.paint }; }
@@ -107,9 +107,9 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     const m = new T.Mesh(d.g, this.mats.quai); m.position.set(...d.lo); m.scale.set(...d.ex); m.updateMatrix(); m.matrixAutoUpdate = false; m.receiveShadow = true; m.userData.q = 1; return m;
   }
   // immeubles du quai : géométrie complète, couleur et matière par sommet
-  async immeubles(k) {
+  async immeubles(k, mat = this.mats.imm) {
     const T = this.T, d = await this.mo('i' + k), a = d.g.getAttribute('uv').data; d.g.deleteAttribute('uv'); d.g.setAttribute('mat4c', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(new Uint8Array(a.array.buffer), 16), 4, 12, true)); d.g.setAttribute('graine', new T.InterleavedBufferAttribute(d.g.getAttribute('normal').data, 1, 11, true));
-    const m = new T.Mesh(d.g, this.mats.imm); m.position.set(...d.lo); m.scale.set(...d.ex); m.updateMatrix(); m.matrixAutoUpdate = false; m.receiveShadow = true; return m;
+    const m = new T.Mesh(d.g, mat); m.position.set(...d.lo); m.scale.set(...d.ex); m.updateMatrix(); m.matrixAutoUpdate = false; m.receiveShadow = true; return m;
   }
   avec(mat, map) { const m = mat.clone(); m.map = map; m.cineKind = mat.cineKind; m.cineWin = mat.cineWin; m.cineLite = mat.cineLite; m.userData = {}; return m; }
   essai(f, n = 0) { return f().catch((e) => { if (n > 5) { console.warn('Lyon', e); return null; } return new Promise((r) => setTimeout(r, 400 * (n + 1))).then(() => this.essai(f, n + 1)); }); }
@@ -118,7 +118,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
   fixe() {
     const T = this.T, G = this.loin = new T.Group(); this.scene.add(G);
     const e = new T.Mesh(new T.PlaneGeometry(5200, 9000, 1, 1).rotateX(-Math.PI / 2), this.mats.eau); e.position.set(600, EAU, 700); e.receiveShadow = false; G.add(e);
-    this.pretLoin = Promise.all((this.o.liste.loin || []).map((f) => this.essai(async () => { const m = await this.tuile(f, f === 'fmusee' ? this.mats.musee : this.mats.photo); m.receiveShadow = false; G.add(m); return m; })));
+    this.pretLoin = Promise.all([this.essai(async () => { const m = await this.immeubles('musee', this.mats.mus); m.receiveShadow = false; G.add(m); return m; }), ...(this.o.liste.loin || []).map((f) => this.essai(async () => { const m = await this.tuile(f, f === 'fmusee' ? this.mats.musee : this.mats.photo); m.receiveShadow = false; G.add(m); return m; }))]);
   }
 
   chunkIndex(s) { return Math.floor(clamp(s, 0, LY_FIN - 1) / 100); }
@@ -192,7 +192,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
 
   // ---------- rives : murets, murs de soutènement, garde-corps ----------
   bords(ctx) {
-    const { rows, B } = ctx, dans = (s, ...L) => L.some(([a, b]) => s >= a && s <= b), hh = (r) => r.h, hN = (r) => r.hN;
+    const inS = (q) => q >= ctx.s0 && q < ctx.s1; const { rows, B } = ctx, dans = (s, ...L) => L.some(([a, b]) => s >= a && s <= b), hh = (r) => r.h, hN = (r) => r.hN;
     // terre-plein : deux murets ; accolés quand les chaussées se touchent
     this.dba(ctx, rows, () => .62, hh, -1, .84); this.dba(ctx, rows, (r) => (r.NI < -.62 ? r.NI + .62 : -.62), hN, 1, .84);
     band(B.muret, rows, (r) => [r.NI < -2.2 ? null : 0, 0][0] === null ? null : [Math.min(-.1, r.NI + 1.0), r.hN + .8], (r) => (r.NI < -2.2 ? null : [.2, r.h + .8]), shade(BET, .8), 5, 1.7);
@@ -230,6 +230,16 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     const rg = (r) => !dans(r.s, [1690, 1782], [2188, 2236]); this.dba(ctx, rows, (r) => (dans(r.s, [2236, 2432]) ? r.NO - .5 : rg(r) ? r.NO - 1.0 : null), hN, -1, .88);
     const quai = (r) => r.gL < r.hN - .9 && !dans(r.s, [1500, 1800], [2432, 3300]) || dans(r.s, [452, 1500], [2700, 3300]); band(B.mur, rows, (r) => (quai(r) ? [r.NO - 1.5, r.hN + .05] : null), (r) => (quai(r) ? [r.NO - 1.75, EAU - .2] : null), shade(W1, .9), 6, 6);
     this.garde(ctx, (r) => dans(r.s, [2240, 2425]), (r) => r.NO - 4.3, hN, [.56, .61, .635], 1.12, .32, .085); band(B.mur, rows, (r) => (dans(r.s, [2240, 2425]) ? [r.NO - 4.5, r.hN - 1.9] : null), (r) => (dans(r.s, [2240, 2425]) ? [r.NO - 4.5, r.hN + .1] : null), [.6, .64, .66], 6, 6);
+    // sortie 1.3 : murets de chantier peints en jaune au pied, entre la bretelle et le quai
+    { const P0 = LY_SORTIES[0].P, at = (s, k) => { let i = 0; while (i < P0.length - 2 && P0[i + 1][0] < s) i++; const a = P0[i], b = P0[i + 1], f = clamp((s - a[0]) / (b[0] - a[0]), 0, 1); return a[k] === null || b[k] === null ? null : lerp(a[k], b[k], f); }, on = (r) => dans(r.s, [1635, 1850]), X = (r) => (on(r) ? at(r.s, 2) + .5 : null), Y = (r) => at(r.s, 3) ?? r.h;
+      this.dba(ctx, rows, X, Y, 1, .8, [.98, .95, .90]); band(B.metal, rows, (r) => (on(r) ? [X(r) - .012, Y(r) + .01] : null), (r) => (on(r) ? [X(r) + .012, Y(r) + .16] : null), rgb(0xc9962e), 4, 1); }
+    // rampe et viaduc de la Confluence : mur peint, puis poutre de rive et piles rondes au-dessus de la rue
+    { const P0 = LY_SORTIES[0].P, sol = (q) => { let i = 0; while (i < P0.length - 2 && P0[i + 1][0] < q) i++; const a = P0[i], b = P0[i + 1], f = clamp((q - a[0]) / (b[0] - a[0]), 0, 1); return a[3] === null || b[3] === null ? null : lerp(a[3], b[3], f); }, X = (r) => r.SR + 1.46, bas = (r) => sol(r.s) ?? r.h - .1;
+      const wa = (r) => dans(r.s, [1764, 1890]), wb = (r) => dans(r.s, [1760, 1800], [2085, 2200]); band(B.mural, rows, (r) => (wa(r) && r.s >= 1800 ? [X(r), bas(r) - .2] : null), (r) => (wa(r) && r.s >= 1800 ? [X(r), r.h - .25] : null), [.95, .95, .95], 26, 6.8);
+      band(B.mur, rows, (r) => (wb(r) ? [X(r), Math.min(bas(r), r.gR) - .3] : null), (r) => (wb(r) ? [X(r), r.h + .05] : null), W1, 6, 6); band(B.muret, rows, (r) => (wa(r) ? [X(r) + .06, r.h - .3] : null), (r) => (wa(r) ? [X(r) + .06, r.h + .05] : null), BET2, 5, 1.7);
+      const vi = (r) => dans(r.s, [1888, 2088]), c = [.42, .41, .39]; band(B.mur, rows, (r) => (vi(r) ? [X(r) + .05, r.h - 1.25] : null), (r) => (vi(r) ? [X(r) + .05, r.h + .05] : null), [.8, .79, .76], 6, 6); band(B.concrete, rows, (r) => (vi(r) ? [X(r) + .05, r.h - 1.25] : null), (r) => (vi(r) ? [r.NO - 1.6, r.hN - 1.25] : null), [.16, .155, .15], 6, 6);
+      for (let q = Math.ceil((ctx.s0 - 1896) / 14) * 14 + 1896; q < ctx.s1; q += 14) if (q >= 1896 && q < 2084) { const r = this.rangee(q), y = bas(r) - .3; for (const l of [X(r) - 1.5, r.SR * .42, -3.6, r.NO + 1.4]) { const h = (l > -1 ? r.h : r.hN) - 1.7 - y; for (const e of [0, .785]) boxRot(B.concrete, r, l, y, .95, h, e, c); boxAt(B.concrete, r, l, y + h, 1.7, .5, 1.5, shade(c, .85)); } }
+      if (inS(1889)) { const r = this.rangee(1889); boxAt(B.mur, r, (X(r) + r.NO - 1.6) / 2, bas(r) - .3, X(r) - r.NO + 1.5, r.h - bas(r) - .9, .5, [.7, .69, .66], 6); } if (inS(2087)) { const r = this.rangee(2087); boxAt(B.mur, r, (X(r) + r.NO - 1.6) / 2, bas(r) - .3, X(r) - r.NO + 1.5, r.h - bas(r) - .9, .5, [.7, .69, .66], 6); } }
     // musoirs : amortisseurs verts
     for (const s of [1763, 2163, 2427]) if (s >= ctx.s0 && s < ctx.s1) { const e = s === 2163 ? -1 : 1, r = this.rangee(s - e * 1.2); boxAt(B.concrete, r, r.SR + 1.25, r.h, .62, .82, 1.0, [.01, .16, .10]); boxAt(B.concrete, this.rangee(s - e * 1.72), r.SR + 1.25, r.h + .3, .36, .34, .03, [.7, .72, .7]); }
   }
@@ -352,4 +362,6 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     if (pts.length) { const m = new T.InstancedMesh(this.herbe, this.leafMat, pts.length); pts.forEach((p, j) => { d.position.set(p[0], p[1], p[2]); d.rotation.set(0, j * 1.7, 0); d.scale.set(p[3] * 1.5, p[3], p[3] * 1.5); d.updateMatrix(); m.setMatrixAt(j, d.matrix); col.setRGB(.8 + rd() * .25, .85 + rd() * .15, .62); m.setColorAt(j, col); }); m.receiveShadow = true; m.computeBoundingSphere(); ctx.g.add(m); }
   }
 }
+// pile : prisme carré tourné ; deux prismes croisés donnent une section octogonale
+function boxRot(B, r, l, y, w, h, a, c) { const q = P(r, l, y), k = Math.cos(a), n = Math.sin(a); boxAt(B, { x: q[0], z: q[2], rx: k * r.rx + n * r.tx, rz: k * r.rz + n * r.tz, tx: -n * r.rx + k * r.tx, tz: -n * r.rz + k * r.tz }, 0, y, w, h, w, c, 6); }
 function boxMonde(B, x, y, z, w, h, l, c) { boxAt(B, { x, z, rx: 1, rz: 0, tx: 0, tz: 1 }, 0, y, w, h, l, c, 6); }

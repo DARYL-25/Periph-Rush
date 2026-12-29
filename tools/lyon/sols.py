@@ -22,6 +22,10 @@ def chunk_sol(c):
     e=L-(SR+1.7); k=(e>=0)&(e<5)&(np.abs(y-hS)<1.2); y=np.where(k,y+(hS-.02-y)*np.clip(1-e/5,0,1)*(np.abs(y-hS)<1.2),y)
     y=np.where((s[:,None]>2412)&(s[:,None]<2830)&(L>18),y-.45,y)
     if QU is not None: from shapely import contains_xy as cx; y=np.where(cx(QU,np.broadcast_to(s[:,None],y.shape),np.broadcast_to(L,y.shape)),y-.45,y)
+    if 1600<=s0<2130 or 2300<=s0<2600:   # bretelles redessinées : le relief reste dessous
+        import quai_mesh as qm; q=(L>11)&(L<30)&(((s[:,None]>1620)&(s[:,None]<2130))|((s[:,None]>2392)&(s[:,None]<2586)))&(L<np.where(s[:,None]>2300,30,22)); y=np.where(q,np.minimum(y,qm.alt(np.broadcast_to(np.clip(s,320,3299)[:,None],y.shape),np.broadcast_to(np.clip(L,10,37.5),y.shape))-.35),y)
+    if 2300<=s0<2600 and QU is not None:
+        from shapely import contains_xy as cx; q=cx(QU.buffer(1.9),np.broadcast_to(s[:,None],y.shape),np.broadcast_to(L,y.shape))&(s[:,None]>2396)&(s[:,None]<2586)&(L>11); y=np.where(q,np.minimum(y,qm.alt(np.broadcast_to(np.clip(s,320,3299)[:,None],y.shape),np.broadcast_to(np.clip(L,10,37.5),y.shape))-.4),y)
     bat=val(BATR,x,z)>0
     # triangles
     ns,nl=y.shape; idx=np.arange(ns*nl).reshape(ns,nl); tri=[]

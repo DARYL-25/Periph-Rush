@@ -317,7 +317,7 @@ export class Player {
       }
       if (this.ramp && this.ramp.kind === 'X') {
         this.exitT = o.t;
-        if (o.t > 0.42) { this.leftPeriph = true; this.lastRamp = this.ramp; } // engagé bien au-delà du musoir
+        if (o.t > (o.r.fin ?? 0.42)) { this.leftPeriph = true; this.lastRamp = this.ramp; } // engagé bien au-delà du musoir
       }
       return;
     }

@@ -7,6 +7,18 @@ for k in range(len(_s)):
 _a=(_s>1062)&(_s<1300)  # trémies de chantier : on ferme au niveau du quai
 r=np.median(_y[:,(_l>16.5)&(_l<24)],1); _y=np.where(_a[:,None],np.clip(_y,r[:,None]-.1,r[:,None]+.1),np.clip(_y,r[:,None]-.45,r[:,None]+.6))
 _y=cv2.medianBlur(_y,5); _y=nd.gaussian_filter(_y,(6,3),mode='nearest')
+# voie de sortie 1.3 : à la cote de la M7 jusqu'au musoir, puis elle rejoint le sol du quai
+_hs=np.interp(_s,np.arange(len(T['hS'])),T['hS']) if len(T['hS'])>1000 else np.interp(_s,np.arange(len(T['hS']))*5,T['hS'])
+_g16=nd.gaussian_filter1d(_y[:,12],8); _k=np.clip((_s-1700)/70,0,1); _k=_k*_k*(3-2*_k); HR=np.where(_s<1700,_hs-.012,(_hs-.012)*(1-_k)+_g16*_k); HR=np.where(_s>1770,_g16,HR)
+DR=np.interp(_s,[1618,1632,1660,1684,1700,1740,1757,1850,1935],[13.2,14.2,15.4,16.6,17.3,18.9,19.4,20.2,20.2])
+for k in range(len(_s)):
+    if 1618<=_s[k]<=1935:
+        e=1-np.clip((_l-DR[k])/3.4,0,1); e=e*e*(3-2*e); f=min(1,(_s[k]-1618)/14,(1935-_s[k])/40); _y[k]=_y[k]*(1-e*f)+HR[k]*e*f
+# sortie 2 : du tablier du pont à la place
+_h2=np.interp(_s,[2380,2420,2430,2450,2470,2500,2520,2550,2586],[7.42,6.14,6.06,6.12,6.62,7.27,7.72,8.25,8.05]); _h2=nd.gaussian_filter1d(_h2,4)
+for k in range(len(_s)):
+    if 2390<=_s[k]<=2584:
+        f=min(1,(2584-_s[k])/16); q=np.interp(_s[k],[2390,2425,2445,2520],[0,.02,.03,.012]); _y[k]=_y[k]*(1-f)+(_h2[k]+q*np.clip(_l-14,0,22))*f
 def alt(s,l):
     s,l=np.broadcast_arrays(np.asarray(s,float),np.asarray(l,float)); r=nd.map_coordinates(_y,[(s-320).ravel(),((l-10)/.5).ravel()],order=1,mode='nearest').reshape(s.shape)+.03; return r if r.ndim else float(r)
 def monde(s,l): X,Z,tx,tz=frame(G,np.minimum(s,3299.)); return X-tz*l,Z+tx*l

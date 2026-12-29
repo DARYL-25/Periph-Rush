@@ -1192,3 +1192,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `S.cote=(s, latéral, sens)` permet de dessiner un retour d'angle avec les mêmes primitives. `elague.py` retire le photomaillage remplacé.
 - Pont ferroviaire de Perrache : poutres claires, colonnes ; sol et végétation ajoutés dessous.
 - Reste estimé : murs latéraux aveugles ou à baies régulières, arrière des immeubles, La Mulatière (toujours photomaillage).
+
+## v69 — Lyon : sorties, musée, La Mulatière
+- **Sorties 1.3 et 2 empruntables** : `LY_SORTIES` (`lyon-quai-data.js`, écrit par `quai_data.py`), lu par `LyonRamps` (`lyon-track.js`). Partie perdue quand la progression dépasse `fin` (`player.js` : `o.r.fin ?? 0.42`, Paris inchangé). Profils en long : `HR/DR` et `_h2` dans `quai_mesh.py`.
+- **Musée des Confluences** : `mus3` (photomaillage brut) → `mus4` (segmentation en plans) → `mus5` (facettes) → `mus6` (verre / inox, socle, poteaux) → `imusee.mo`. Matière : define `MUSEE` de `matImmeubles`.
+- **La Mulatière** : `imm_rue.py` construit un immeuble à partir d'une emprise BD TOPO, d'un style et d'une hauteur (`LISTE`) et les soutènements (`MURS`). Réutilisable pour la suite de la boucle.
+- **Piétons des ponts** : `track.passages` donne la vraie hauteur du tablier (Lyon) ; à Paris, hauteur du sol réel au lieu de +0,3 m (`ambient.js`).
+- `elague.py` retire aussi les amas isolés du photomaillage (voitures fondues, éclats flottants).
+- Reste estimé : façades arrière, rythme des baies des immeubles secondaires de La Mulatière ; écran antibruit s 2905–3055 plus sombre qu'en vrai.

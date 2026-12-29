@@ -5,8 +5,8 @@ def dens(p,pas=6.):
 VOI=dict(
  A=[(300,17.2),(332,18.9),(350,20),(380,22),(436,24.2),(463,25.2),(500,24.2),(530,22.3),(560,21.3),(1250,21.5),(1545,21.5),(1567,24.3),(1580,25.9),(1673,25.9),(1700,24.7),(1830,24.8),(1850,25.8),(1928,25.8),(1940,27),(1950,32),(1956,40),(1960,72)],
  B=[(1691,72),(1691,33),(1688,27),(1680,23.4),(1665,22.8),(1600,22.4),(1580,21.9),(1565,20.6),(1545,18.2),(1460,18),(1057,18.05),(560,17.9),(546,18.4),(536,20.6),(529,25),(526.5,32),(525.5,40),(525,72)],
- C=[(2546,18.5),(2590,18.9),(2640,18.1),(2745,18),(2780,20.3),(2818,22.4),(2870,25),(2905,26.2),(2935,24.9),(2965,21.4),(2985,19.9),(3010,19.6),(3090,19.4),(3299,20.2)],
- D=[(3299,16.9),(3090,16.1),(3010,16.1),(2985,16.3),(2965,17.6),(2935,21.4),(2905,22.4),(2870,21.2),(2818,18.7),(2780,16.5),(2745,14.7),(2600,15),(2546,15.5)])
+ C=[(2420,60),(2432,42),(2441,33),(2450,30.2),(2465,28.6),(2485,28.4),(2503,29.2),(2516,28.8),(2530,24),(2546,18.6),(2590,18.9),(2640,18.1),(2745,18),(2780,20.3),(2818,22.4),(2870,25),(2905,26.2),(2935,24.9),(2965,21.4),(2985,19.9),(3010,19.6),(3090,19.4),(3299,20.2)],
+ D=[(3299,16.9),(3090,16.1),(3010,16.1),(2985,16.3),(2965,17.6),(2935,21.4),(2905,22.4),(2870,21.2),(2818,18.7),(2780,16.5),(2745,14.7),(2600,15),(2556,15.8),(2540,22.5),(2524,30.4),(2505,31.8),(2482,31.2),(2464,31.8),(2449,33.6),(2437,44),(2424,62)])
 rg=np.random.default_rng(5); PK=[]
 for a,b in((562,641),(663.5,705),(711,731),(742,769),(826,857),(866,904),(922,952),(961.5,1024)):
     s=a+2.6
@@ -31,6 +31,7 @@ for g in polys(part['v']):
             c=q.bounds; H.append((c[0],c[2],c[1]+.05,c[3]-.05,.62 if b[0]>540 else 1.0))
 HA=[]
 for s0,s1,l0,l1,h in H:
+    if s1>2396 and s0<2586: h=.7
     if l0<0: G_=np.array(G2); 
     s=np.arange(s0,s1,1.1); 
     larg=1 if l0<0 else max(1,int(np.ceil((l1-l0)/.95)))
@@ -43,10 +44,14 @@ for s0,s1,l0,l1,h in H:
 HA.sort()
 # candélabres : mâts côté quai (double crosse : chaussée et trottoir)
 LA=[]
-for a,b,l in((345,515,28.9),(556,1050,29.45),(1075,1270,27.2),(1290,1420,25.6),(1450,1545,28.1),(1592,1680,28.2),(1705,1825,28.2),(1850,1930,29),(2030,2125,28.6)):
+for a,b,l in((345,515,28.9),(556,1050,29.45),(1075,1270,27.2),(1290,1420,25.6),(1450,1545,28.1),(1592,1680,28.2),(1705,1825,28.2),(1850,1930,29),(2030,2125,28.6),(2440,2495,21.6)):
     for s in np.arange(a+6,b,27.): LA.append((round(float(s),1),l,round(float(alt(s,l))+.12,2)))
 for s in np.arange(2600,3290,30.): LA.append((round(float(s),1),round(float(np.interp(s,*np.array(D2).T))+.7,2),round(float(alt(s,22))+.12,2)))
+# sorties : [abscisse, bord gauche, bord droit, cote] ; cote nulle : celle de la M7
+EA=[[1625,11.6,12.0,None],[1640,11.6,13.7,None],[1660,11.6,15.0,None],[1684,11.6,16.5,None],[1700,11.6,17.2,None]]+[[s,float(np.interp(s,[1700,1745,1757,1772,1845,1935,2120],[11.7,13.2,13.8,14.2,14.5,14.6,14.7])),float(np.interp(s,[1700,1740,1757,1850,1880,2010,2120],[17.2,18.8,19.3,20.1,20.6,19.6,19.4])),round(float(alt(s,16)),2)] for s in range(1710,2121,10)]
+EB=[[2394,11.8,15.2,None],[2405,12.2,16.0,round(float(alt(2405,14)),2)]]+[[s,float(np.interp(s,[2405,2420,2440,2500,2560],[12.2,13.9,14.4,14.3,16.5])),float(np.interp(s,[2405,2420,2440,2500,2530,2560],[16,20.6,20.4,19.4,20.5,23])),round(float(alt(s,16)),2)] for s in range(2410,2561,10)]
+SO=[dict(nom='1.3 Gerland, La Confluence',o=1625,t=25,n=1702,b=1757,fin=1848,w=5,P=EA),dict(nom='2 Oullins-Centre, La Mulatière',o=2392,t=1.5,n=2395,b=2426,fin=2496,w=3.4,P=EB)]
 j=dict(voies={k:dens(v) for k,v in VOI.items()},parc=PK,lampes=LA)
 nz=lambda o: {k:nz(v) for k,v in o.items()} if isinstance(o,dict) else [nz(v) for v in o] if isinstance(o,(list,tuple)) else (o+0. if o else 0)
-open('/home/claude/periph-rush/js/lyon-quai-data.js','w').write('// généré par tools/lyon/quai_data.py : voies du quai (s, latéral, altitude), stationnement, éclairage, haies\nexport const LY_VOIES = '+json.dumps(nz(j['voies']),separators=(',',':'))+';\nexport const LY_PARC = '+json.dumps(nz(PK),separators=(',',':'))+';\nexport const LY_LAMPES = '+json.dumps(nz(LA),separators=(',',':'))+';\nexport const LY_HAIES = '+json.dumps(nz([x for q in HA for x in q]),separators=(',',':'))+';\n')
+open('/home/claude/periph-rush/js/lyon-quai-data.js','w').write('// généré par tools/lyon/quai_data.py : voies du quai (s, latéral, altitude), stationnement, éclairage, haies\nexport const LY_VOIES = '+json.dumps(nz(j['voies']),separators=(',',':'))+';\nexport const LY_SORTIES = '+json.dumps([dict(q,P=[[p[0],round(p[1],2),round(p[2],2),p[3]] for p in q['P']]) for q in SO],separators=(',',':'),ensure_ascii=False)+';\nexport const LY_PARC = '+json.dumps(nz(PK),separators=(',',':'))+';\nexport const LY_LAMPES = '+json.dumps(nz(LA),separators=(',',':'))+';\nexport const LY_HAIES = '+json.dumps(nz([x for q in HA for x in q]),separators=(',',':'))+';\n')
 print(len(PK),len(HA),len(LA),os.path.getsize('/home/claude/periph-rush/js/lyon-quai-data.js'))

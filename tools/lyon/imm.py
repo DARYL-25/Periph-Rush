@@ -9,16 +9,20 @@ class Bati:
     def __init__(S): S.P=[];S.N=[];S.C=[];S.I=[];S.k=0;S.seed=0
     def debut(S,s0,s1,lat=None,g=None):
         S.g=float(np.median(ysol(np.linspace(s0,s1,40)))) if g is None else g; S.lat=lat or (lambda s:latp(np.atleast_1d(s))); S.R=random.Random(int(s0*10))
+    seg=None   # façade sur un segment quelconque : (origine, direction, normale) dans le plan
     cote=None   # flanc : (abscisse, latéral de départ, sens) ; la coordonnée locale « s » s'enfonce alors dans l'îlot
     def w(S,a):
         a=np.asarray(a,float)
+        if S.seg: o,u,n=S.seg; p=o[None]+a[:,:1]*u[None]+a[:,2:]*n[None]; return np.c_[p[:,0],S.g+a[:,1],p[:,1]]
         if S.cote: se,l0,sg=S.cote; X,Z,tx,tz=frame(G,se+sg*a[:,2]); l=l0+a[:,0]; return np.c_[X-tz*l,S.g+a[:,1],Z+tx*l]
         s=a[:,0]; X,Z,tx,tz=frame(G,s); l=S.lat(s)-a[:,2]; return np.c_[X-tz*l,S.g+a[:,1],Z+tx*l]
     def poly(S,pts,n,c,f,seed=0):
         "polygone convexe ; n = normale locale (s,h,d)"
-        p=S.w(pts); s=np.mean([q[0] for q in pts]) if not S.cote else S.cote[0]; _,_,tx,tz=frame(G,np.array([s])); tx,tz=tx[0],tz[0]
+        p=S.w(pts)
+        if S.seg: tx,tz=S.seg[1]; sg_=S.seg[2]
+        else: s=np.mean([q[0] for q in pts]) if not S.cote else S.cote[0]; _,_,tx,tz=frame(G,np.array([s])); tx,tz=tx[0],tz[0]
         if S.cote: n=(n[2]*S.cote[2],n[1],-n[0])
-        N=np.array([n[0]*tx+n[2]*tz,n[1],n[0]*tz-n[2]*tx]); N/=np.linalg.norm(N)+1e-9
+        N=np.array([n[0]*tx+n[2]*tz,n[1],n[0]*tz-n[2]*tx]) if not S.seg else np.array([n[0]*tx+n[2]*sg_[0],n[1],n[0]*tz+n[2]*sg_[1]]); N/=np.linalg.norm(N)+1e-9
         # façade biaise ou arrondie : normale recalculée pour les faces frontales
         cr=np.zeros(3)
         for i in range(1,len(p)-1): cr=cr+np.cross(p[i]-p[0],p[i+1]-p[0])
@@ -41,7 +45,7 @@ class Bati:
             a,b=[2*np.pi*(i+k)/n for k in(0,1)]; m=(a+b)/2; S.poly([(s+r*np.cos(a),h0,d+r*np.sin(a)),(s+r*np.cos(b),h0,d+r*np.sin(b)),(s+r*np.cos(b),h1,d+r*np.sin(b)),(s+r*np.cos(a),h1,d+r*np.sin(a))],(np.cos(m),0,np.sin(m)),c,f)
     def mur(S,s0,s1,h0,h1,trous,c,f,d=0,ex=()):
         "mur percé : grille complète, sans jonction en T"
-        xs=sorted({round(v,3) for v in [s0,s1,*ex,*([] if S.cote else [p[0] for p in PAN if s0<p[0]<s1]),*[t[0] for t in trous],*[t[1] for t in trous]] if s0-1e-6<=v<=s1+1e-6}); ys=sorted({round(v,3) for v in [h0,h1,*[t[2] for t in trous],*[t[3] for t in trous]] if h0-1e-6<=v<=h1+1e-6})
+        xs=sorted({round(v,3) for v in [s0,s1,*ex,*([] if S.cote or S.seg else [p[0] for p in PAN if s0<p[0]<s1]),*[t[0] for t in trous],*[t[1] for t in trous]] if s0-1e-6<=v<=s1+1e-6}); ys=sorted({round(v,3) for v in [h0,h1,*[t[2] for t in trous],*[t[3] for t in trous]] if h0-1e-6<=v<=h1+1e-6})
         for a,b in zip(xs[:-1],xs[1:]):
             for u,v in zip(ys[:-1],ys[1:]):
                 m,n=(a+b)/2,(u+v)/2

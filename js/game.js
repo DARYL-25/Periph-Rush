@@ -522,7 +522,7 @@ export class Game {
     for (const { x, d } of exits) {
       const name = x.dests?.find((q) => /^Porte/.test(q[0]))?.[0] || x.dests?.[0]?.[0] || 'Sortie';
       const other = x.dests?.filter((q) => !/^Porte/.test(q[0])).map((q) => q[0]).slice(0, 1)[0];
-      out.push({ name, other, d });
+      out.push({ name, other: other === name ? '' : other, d });
     }
     return out;
   }
@@ -752,7 +752,7 @@ export class Game {
     this.audio.siren?.(0);
     const result = this.withFines(this.score.finalize(this.player));
     const extras = this.ui.prog.applyRun(result);
-    this.ui.showGameOver(result, 0.2, `Vous avez quitté le boulevard périphérique${dest ? ` par la sortie ${dest}` : ''}. Ici, on reste sur l’anneau !` + this.finesText(), extras, 'SORTIE · PERDU');
+    this.ui.showGameOver(result, 0.2, (r?.j?.lyon ? `Tu as quitté la M7 par la sortie ${r.j.lyon}. Il fallait rester sur l’axe !` : `Vous avez quitté le boulevard périphérique${dest ? ` par la sortie ${dest}` : ''}. Ici, on reste sur l’anneau !`) + this.finesText(), extras, 'SORTIE · PERDU');
     this.result = result;
   }
 

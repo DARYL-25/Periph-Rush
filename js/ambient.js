@@ -167,20 +167,20 @@ export class RampLife {
   // v24 : piétons sur le pont de la porte suivante (trottoir côté trafic qui arrive)
   updateWalkers(dt, player) {
     const t = this.track, L = t.length, p = this._p;
-    const cover = t.covers.map((c) => ({ c, d: wrap(c.s0 - player.s, L) })).filter((q) => q.d > 60 && q.d < 700 && wrap(q.c.s1 - q.c.s0, L) < 170).sort((a, b) => a.d - b.d)[0];
+    const cover = (t.passages || t.covers).map((c) => ({ c, d: wrap(c.s0 - player.s, L) })).filter((q) => q.d > 60 && q.d < 700 && wrap(q.c.s1 - q.c.s0, L) < 170).sort((a, b) => a.d - b.d)[0];
     if (cover && this.walkCover !== cover.c) {
       for (const w of this.walkers) this.scene.remove(w.mesh);
       this.walkers = [];
       this.walkCover = cover.c;
       const n = 2 + ((this.rand() * 4) | 0);
       t.pointAt(cover.c.s0, p);
-      const deck = p.y + 5.3 + 1.3 + 0.3;
+      const c = cover.c, deck = c.sol ?? (p.y + 6.6 > 0.25 ? p.y + 6.6 : 0.08), A = c.a ?? -22, Z = c.b ?? 22;
       for (let k = 0; k < n; k++) {
         const g = personGeometry(this.T, { shirt: [0x2d3b55, 0x7a2b2b, 0x3e5a3e, 0xd6d0c4, 0x222428][(this.rand() * 5) | 0], pants: 0x2b3442, head: this.rand() < 0.5 ? 0x2a2018 : null, pose: 'stand', rnd: this.rand });
         const m = new this.T.Mesh(g, this.mat.bike);
         m.castShadow = true;
         this.scene.add(m);
-        this.walkers.push({ mesh: m, s: cover.c.s0 + 0.9 + this.rand() * 0.6, lat: (this.rand() * 2 - 1) * 22, v: (this.rand() < 0.5 ? -1 : 1) * (1.0 + this.rand() * 0.6), deck, ph: this.rand() * 6 });
+        this.walkers.push({ mesh: m, s: (c.s ?? c.s0 + 0.9) + this.rand() * 0.6, lat: A + this.rand() * (Z - A), a: A - 2, z: Z + 2, v: (this.rand() < 0.5 ? -1 : 1) * (1.0 + this.rand() * 0.6), deck, ph: this.rand() * 6 });
       }
     }
     if (!cover && this.walkers.length && loopDelta(player.s, this.walkCover?.s1 ?? 0, L) > 30) {
@@ -189,7 +189,7 @@ export class RampLife {
     }
     for (const w of this.walkers) {
       w.lat += w.v * dt;
-      if (Math.abs(w.lat) > 24) w.v = -w.v;
+      if (w.lat > w.z) w.v = -Math.abs(w.v); else if (w.lat < w.a) w.v = Math.abs(w.v);
       t.pointAt(w.s, p);
       w.mesh.position.set(p.x + p.rx * w.lat, w.deck + Math.abs(Math.sin(this.time * 5 + w.ph)) * 0.03, p.z + p.rz * w.lat);
       w.mesh.rotation.y = Math.atan2(p.rx * Math.sign(w.v), p.rz * Math.sign(w.v));
