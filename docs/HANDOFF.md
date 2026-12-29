@@ -1185,3 +1185,10 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **Quai** : `quai_def.py` (plan en s/latéral, bordures du levé PCRS de la Métropole) → `quai_mesh.py` (`q{k}`, 16 octets/sommet, couleur + matière) → `quai_data.py` (`js/lyon-quai-data.js` : voies, stationnement, candélabres, haies). `sols.py` abaisse l'ancien sol dessous.
 - **Jeu** : `js/lyon-quai.js` — `matQuai` (détail calculé : enrobé, pavés, dalles, terre, peinture), `Quai` (4 voies, suivi de file, places garées). Les voitures du quai portent `decor` : hors quota de la flotte, modèle allégé au-delà de 14 m.
 - **Estimé** : murs de côté des immeubles d'angle (reprise de la façade), fond des immeubles neufs (1278–1364), palissades peintes (motif original), état 2026 de la piste cyclable d'après photos. Enseignes commerciales effacées.
+
+## v68
+- Lyon, panneaux : relevé 2026 (Street View, regard seul). `ligneLyon` (plaques séparées), `ecranEteint`, `ecranLosange`, cartouches A7/A47 ; plus aucun temps de parcours. Zone à 50 entre s 1760 et 2650 (`world.fin` dans `lyon-boot.js`).
+- Lyon, immeubles : les façades plaquées `v*` sont remplacées par de la géométrie `i{tronçon}.mo` (150 000 triangles pour tout le quai), générée par `tools/lyon/imm.py` (primitives : baie, balcon, corniche, égout, arche) et `tools/lyon/imm_plan.py` (cotes immeuble par immeuble). Matière dans `js/lyon-immeubles.js`, famille par sommet, graine par vitre (quantifiée sur 127, sinon grain).
+- `S.cote=(s, latéral, sens)` permet de dessiner un retour d'angle avec les mêmes primitives. `elague.py` retire le photomaillage remplacé.
+- Pont ferroviaire de Perrache : poutres claires, colonnes ; sol et végétation ajoutés dessous.
+- Reste estimé : murs latéraux aveugles ou à baies régulières, arrière des immeubles, La Mulatière (toujours photomaillage).

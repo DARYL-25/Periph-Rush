@@ -29,7 +29,8 @@ export async function texLyon(T) {
 export function boucleLyon(world, track, player, traffic, quai) {
   CFG.SPEED_LIMIT_KMH = 70; const li = document.querySelector('#hud-limit span'); if (li) li.textContent = '70';
   const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4'; document.body.appendChild(v); let op = 0;
-  world.fin = (s) => {
+  let lim = 70; world.fin = (s) => {
+    const l = s > 1760 && s < 2650 ? 50 : 70; if (l !== lim) { lim = CFG.SPEED_LIMIT_KMH = l; if (li) li.textContent = l; }   // zone à 50 du musée au tunnel
     if (s > LY_LONG - 14 || s < 60) { player.s = LY_DEBUT; traffic.reset?.(LY_DEBUT); world.prebuild(LY_DEBUT); op = 1; }
     const k = s > LY_LONG - 90 ? Math.min(1, (s - LY_LONG + 90) / 60) : 0; op = Math.max(k, op - .025); const o = op.toFixed(2); if (v.style.opacity !== o) v.style.opacity = o;
   };

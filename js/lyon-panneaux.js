@@ -29,3 +29,35 @@ export function ecranLyon(T, lignes, petit) {
   const key = 'e' + lignes.join() + petit; if (cache.has(key)) return cache.get(key); const W = 5.2 * K, H = 1.95 * K, cv = toile(W, H), g = cv.getContext('2d'); g.fillStyle = '#0a0b0c'; g.fillRect(0, 0, W, H); g.strokeStyle = '#24272a'; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10); g.fillStyle = '#ffb02e'; g.shadowColor = '#ff9a10'; g.shadowBlur = 8; g.textBaseline = 'middle'; g.font = `600 ${petit ? 44 : 58}px "Courier New", monospace`; lignes.forEach((l, i) => g.fillText(l, 34, H * (i + .5) / lignes.length, W - 60));
   g.shadowBlur = 0; g.globalAlpha = .5; g.fillStyle = '#0a0b0c'; for (let x = 0; x < W; x += 5) g.fillRect(x, 0, 1.4, H); for (let y = 0; y < H; y += 5) g.fillRect(0, y, W, 1.4); return fini(T, cv, key, true);
 }
+
+// ---------- v68 : panneaux relevés en 2026 — chaque ligne est une plaque séparée ----------
+const it = (g, x, y, f) => { g.save(); g.translate(x, y); g.transform(1, 0, -.21, 1, 0, 0); f(); g.restore(); };   // écriture penchée des mentions locales
+export function ligneLyon(T, o) {
+  const key = 'l' + JSON.stringify(o); if (cache.has(key)) return cache.get(key); const W = o.w * K, H = o.h * K, cv = toile(W, H), g = cv.getContext('2d'), [bg, fg] = C[o.fond || 'blanc'], L = fg === '#fff' ? L2 : L1;
+  g.fillStyle = bg; g.beginPath(); g.roundRect(0, 0, W, H, 9); g.fill(); g.strokeStyle = fg; g.lineWidth = 3.5; g.beginPath(); g.roundRect(5, 5, W - 10, H - 10, 7); g.stroke();
+  const y = H / 2;
+  if (o.num) { ovale(g, 20, y, 50, o.num); if (o.dist) it(g, W - 24, y, () => drawSignText(g, o.dist, 0, 0, 32, fg, 'right', L)); if (o.fl) drawArrow(g, W - 52, y, 74, Math.PI * .75, fg); }
+  else if (o.musee) { g.fillStyle = '#7a4a22'; g.fillRect(24, y - 22, 44, 44); g.strokeStyle = '#f4f5f2'; g.lineWidth = 3; g.strokeRect(33, y - 13, 26, 26); g.beginPath(); g.moveTo(46, y - 13); g.lineTo(46, y + 13); g.moveTo(33, y); g.lineTo(59, y); g.stroke(); g.fillStyle = '#111'; g.font = 'italic 600 36px Arial, Helvetica, sans-serif'; g.textBaseline = 'middle'; o.musee.forEach((t, i) => g.fillText(t, 92, H * (i + .5) / o.musee.length + (i ? -3 : 3), W - 106)); }
+  else {
+    const n = o.t.length, lh = (H - 14 - (o.fl3 ? 62 : 0)) / n, cap = Math.min(lh * .56, 44); o.t.forEach((t, i) => { const yy = 7 + lh * (i + .5), cart = o.cart?.[i]; let x = o.g ? 26 : W / 2; if (cart) { const cw = 98; const tw = signTextWidth(t, cap, L), x0 = (W - cw - 34 - tw) / 2; g.fillStyle = '#1d4f9c'; g.fillRect(x0, yy - lh * .42, cw, lh * .84); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.strokeRect(x0 + 3, yy - lh * .42 + 3, cw - 6, lh * .84 - 6); drawSignText(g, cart, x0 + cw / 2, yy, cap * .82, '#fff', 'center', L2); drawSignText(g, t, x0 + cw + 34, yy, cap, fg, 'left', L); return; }
+      const maxW = W - 44, c2 = Math.min(cap, cap * maxW / Math.max(1, signTextWidth(t, cap, L))); if (o.droit) drawSignText(g, t, x, yy, c2, fg, o.g ? 'left' : 'center', L); else it(g, x, yy, () => drawSignText(g, t, 0, 0, c2, fg, o.g ? 'left' : 'center', L)); });
+    if (o.fl3) for (let i = 0; i < 3; i++) { drawArrow(g, W * [.10, .5, .90][i], H - 42, 66, Math.PI * 1.25, fg); if (i < 2) it(g, W * [.30, .70][i], H - 36, () => drawSignText(g, '250 m', 0, 0, 24, fg, 'center', L)); }
+  }
+  const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(255,255,255,.05)'); v.addColorStop(1, 'rgba(40,34,26,.12)'); g.fillStyle = v; g.fillRect(0, 0, W, H); return fini(T, cv, key);
+}
+// écran éteint : caisson bleu nuit, modules à peine visibles (état constaté de jour)
+export function ecranEteint(T, w, h, picto) {
+  const key = 'o' + w + h + picto; if (cache.has(key)) return cache.get(key); const W = w * K, H = h * K, cv = toile(W, H), g = cv.getContext('2d'); g.fillStyle = '#131a24'; g.fillRect(0, 0, W, H); g.strokeStyle = '#05080c'; g.lineWidth = 8; g.strokeRect(4, 4, W - 8, H - 8);
+  if (picto) { g.fillStyle = '#26292a'; g.fillRect(W * .035, H * .17, W * .19, H * .44); g.fillStyle = '#1f2327'; for (let j = 0; j < 3; j++) for (let i = 0; i < 15; i++) g.fillRect(W * (.36 + i * .0405), H * (.15 + j * .15), W * .036, H * .115); g.strokeStyle = '#8d9498'; g.lineWidth = 3; g.beginPath(); g.roundRect(W * .44, H * .58, W * .125, H * .28, 6); g.stroke(); }
+  else { g.fillStyle = '#1b2129'; for (let j = 0; j < 2; j++) for (let i = 0; i < 12; i++) g.fillRect(W * (.06 + i * .074), H * (.16 + j * .36), W * .064, H * .3); }
+  return fini(T, cv, key);
+}
+// écran de la voie de covoiturage : losange et flèche blancs
+export function ecranLosange(T) {
+  const key = 'los'; if (cache.has(key)) return cache.get(key); const W = 1.5 * K, H = 1.9 * K, cv = toile(W, H), g = cv.getContext('2d'); g.fillStyle = '#07080c'; g.fillRect(0, 0, W, H); g.strokeStyle = '#f4f7ff'; g.lineWidth = 9; g.strokeRect(12, 12, W - 24, H - 24); const c = W / 2; g.lineWidth = 11; g.beginPath(); g.moveTo(c, 40); g.lineTo(c + 38, 98); g.lineTo(c, 156); g.lineTo(c - 38, 98); g.closePath(); g.stroke(); g.lineWidth = 10; g.beginPath(); g.moveTo(c, 168); g.lineTo(c, 212); g.moveTo(c - 22, 192); g.lineTo(c, 214); g.lineTo(c + 22, 192); g.stroke();
+  g.fillStyle = '#07080c'; g.globalAlpha = .45; for (let x = 0; x < W; x += 6) g.fillRect(x, 0, 1.6, H); for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 1.6); return fini(T, cv, key, true);
+}
+// virage à gauche (triangle), interdiction de dépasser aux plus de 3,5 t, cartouche M7, rappel
+export function triangleVirage(T) { const key = 'tv'; if (cache.has(key)) return cache.get(key); const n = 1.5 * K, cv = toile(n, n), g = cv.getContext('2d'), c = n / 2; const tri = (r, f) => { g.fillStyle = g.strokeStyle = f; g.lineJoin = 'round'; g.lineWidth = 12; g.beginPath(); for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * 2.0944; g.lineTo(c + Math.cos(a) * r, c * 1.2 + Math.sin(a) * r); } g.closePath(); g.stroke(); g.fill(); }; tri(92, '#c1121f'); tri(62, '#f6f6f2'); g.strokeStyle = '#111'; g.lineWidth = 13; g.beginPath(); g.moveTo(c + 20, c * 1.2 + 34); g.quadraticCurveTo(c + 24, c * 1.2 - 4, c - 14, c * 1.2 - 14); g.stroke(); g.fillStyle = '#111'; g.beginPath(); g.moveTo(c - 32, c * 1.2 - 20); g.lineTo(c - 8, c * 1.2 - 30); g.lineTo(c - 12, c * 1.2 + 1); g.fill(); return fini(T, cv, key); }
+export function mention(T, t, w = .9, h = .26) { const key = 'mn' + t; if (cache.has(key)) return cache.get(key); const cv = toile(w * K, h * K), g = cv.getContext('2d'); g.fillStyle = '#f4f5f2'; g.fillRect(0, 0, cv.width, cv.height); g.strokeStyle = '#111'; g.lineWidth = 2; g.strokeRect(2, 2, cv.width - 4, cv.height - 4); drawSignText(g, t, cv.width / 2, cv.height / 2, 17, '#111', 'center', L1); return fini(T, cv, key); }
+export function cartouche(T, t) { const key = 'ca' + t; if (cache.has(key)) return cache.get(key); const cv = toile(.9 * K, .5 * K), g = cv.getContext('2d'); g.fillStyle = '#58b7e0'; g.fillRect(0, 0, cv.width, cv.height); g.strokeStyle = '#111'; g.lineWidth = 3; g.strokeRect(3, 3, cv.width - 6, cv.height - 6); drawSignText(g, t, cv.width / 2, cv.height / 2, 32, '#111', 'center', L1); return fini(T, cv, key); }
