@@ -1164,3 +1164,9 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - Supprimés : signaux dynamiques d'affectation de voies (flèches/croix), « ALLUMEZ VOS FEUX » automatique, noms de porte dans les musoirs, tourelles et radars de voie réservée inventés. Seuls restent les caissons éteints de 4024 et 30316.
 - Contrôle : `python3 tools/signcheck.py [s0 s1]` (serveur 8814) signale MUR / MASQUE / CHEVAUCHE.
 - Non vérifiés de visu : radars Ivry, Sèvres, Lilas et Bagnolet (emplacement publié), annonces 2176, 23560, 31020 (approchées).
+
+## v65 : gamme et parc français
+- `tools/cars/parc.py` (8) et `parc2.py` (11, plus 6 modèles anciens `V3` écartés par l'auteur : ne pas les ajouter au jeu) : `python3 parc2.py <out> <noms|v2|v3|all> 0123`, `python3 parc2.py feux assets/cars58/feux.json`. `auto()` déduit le gabarit de la hauteur et de la garde au sol. Planche `ancienne` dans `habitacle.py` ; optiques anciennes : `av.reflet`, `ar.plein`/`ar.sombre`.
+- Dessins originaux, une signature lumineuse propre par modèle, aucun logo. Une ressemblance recherchée avec un modèle réel demanderait une licence.
+- Trafic : `PARC` + `tirageParc()` (vehicles.js), `parcEnCirculation()` (traffic.js). 8 modèles tirés par partie sur téléphone, 14 sur ordinateur, pondérés par `w` ; les autres ne chargent que `_ufar`. Voitures génériques à 40 % de leur poids.
+- `CATALOG[id].mot` : architecture du moteur (i3, i4).

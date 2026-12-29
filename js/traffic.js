@@ -10,11 +10,14 @@
 // ============================================================
 
 import { CFG, MS, laneCenter, interfileCenter } from './config.js';
-import { CATALOG, TRAFFIC_IDS } from './vehicles.js';
+import { CATALOG, PARC, TRAFFIC_IDS } from './vehicles.js';
 import { rng, clamp, lerp, wrap, loopDelta, wave1, pickWeighted, pick, smoothstep } from './utils.js';
 
 const CAR_IDS = TRAFFIC_IDS.filter((id) => CATALOG[id].kind !== 'moto');
 const CAR_W = CAR_IDS.map((id) => CATALOG[id].w);
+// v65 : seuls les modèles du parc chargés pour cette partie circulent ; les voitures génériques leur laissent la place
+const GENERIQUES = ['lutece', 'lutece_t', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'tramontane', 'meridien'];
+export function parcEnCirculation(ids) { CAR_IDS.forEach((id, i) => { CAR_W[i] = PARC.includes(id) && !ids.includes(id) ? 0 : CATALOG[id].w * (ids.length && GENERIQUES.includes(id) ? .4 : 1); }); }
 const MOTO_IDS = TRAFFIC_IDS.filter((id) => CATALOG[id].kind === 'moto');
 const MOTO_W = MOTO_IDS.map((id) => CATALOG[id].w);
 const SPORT_IDS = ['furia'];

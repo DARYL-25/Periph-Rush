@@ -219,7 +219,7 @@ export class Cockpit {
         h.userData.ecrans.combine.material = new T.MeshBasicMaterial({ map: this.gtex, fog: false }); h.userData.ecrans.central.material = new T.MeshBasicMaterial({ map: this.stex, fog: false });
         // rétroviseurs : mêmes images que le décor simple, à leur vraie place
         const r = (u0, u1, x, y, z, l, k, ry, rx = 0) => { const f = new T.Mesh(new T.PlaneGeometry(1, 1), this.mirF), g = new T.Mesh(this.mirMat(u0, u1), this.mirM), q = new T.Group(); f.scale.set(l + 0.016, k + 0.016, 1); g.scale.set(l, k, 1); g.position.z = 0.002; q.add(f, g); q.position.set(x, y, z); q.rotation.set(rx, ry, 0); p.add(q); };
-        r(0.18, 0.82, 0.28, 0.235, -0.60, 0.235, 0.062, -0.14); for (const [u0, u1, k, ry] of [[0, 0.42, 'g', 0.24], [0.58, 1, 'd', -0.24]]) { const [x, y, z] = H.retro[k]; r(u0, u1, x, y, z, 0.176, 0.078, ry); }
+        r(0.18, 0.82, ...(H.retro.c || [0.28, 0.235, -0.60]), 0.235, 0.062, -0.14); for (const [u0, u1, k, ry] of [[0, 0.42, 'g', 0.24], [0.58, 1, 'd', -0.24]]) { const [x, y, z] = H.retro[k]; r(u0, u1, x, y, z, 0.176, 0.078, ry); }
         p.traverse((o) => { if (o.isMesh) { o.renderOrder = 10; o.frustumCulled = false; } }); this.group.add(p);
       }
     }
@@ -301,7 +301,7 @@ export class Cockpit {
     c.fillStyle = kmh > 55 ? '#ff6a5a' : '#f1f5f9'; c.font = '400 40px sans-serif'; c.fillText(String(kmh), 128, 40); c.fillStyle = '#8b9aab'; c.font = '500 11px sans-serif'; c.fillText('km/h', 128, 56);
     c.fillStyle = '#1c2733'; c.fillRect(18, 82, 220, 4); c.fillStyle = '#6fb4e8'; c.fillRect(128, 82, 110 * p, 4); if (pl.braking) { c.fillStyle = '#4fc08d'; c.fillRect(88, 82, 40, 4); }
     c.textAlign = 'left'; c.fillStyle = '#f1f5f9'; c.font = '600 17px sans-serif'; c.fillText('D', 20, 32); c.fillStyle = pl.health < 60 ? '#ffb020' : '#4fc08d'; c.fillRect(20, 46, 40 * Math.max(0, pl.health) / 100, 4);
-    c.textAlign = 'right'; c.fillStyle = '#f1f5f9'; c.font = '500 14px sans-serif'; c.fillText('412 km', 238, 32); c.fillStyle = '#4fc08d'; c.fillRect(198, 44, 32, 6);
+    c.textAlign = 'right'; c.fillStyle = '#f1f5f9'; c.font = '500 14px sans-serif'; c.fillText((pl.spec.hab?.km || 412) + ' km', 238, 32); c.fillStyle = '#4fc08d'; c.fillRect(198, 44, 32, 6);
   }
 
   drawScreen(pl) {

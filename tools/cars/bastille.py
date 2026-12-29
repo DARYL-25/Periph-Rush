@@ -23,7 +23,7 @@ def flanc(S, x, y):
 def poignees(m, S):
     """poignées affleurantes : palette au nu de la tôle, cernée d'un joint fin"""
     a1 = S['ax'][1]
-    for x, y in ((S['bp'] + .135, .893), (a1 + .400, .913)):
+    for x, y in S.get('poig', ((S['bp'] + .135, .893), (a1 + .400, .913))):
         P = curve([(x - .100, y - .008), (x - .085, y - .019), (x + .085, y - .014), (x + .100, y - .002), (x + .085, y + .013), (x - .085, y + .008)], 30, True)
         line(np.vstack([P, P[:1]]), 'sideA', .0050, m, 3, only=(0,), mask=lambda m: m.N[:, 2] - .4)
 
@@ -67,15 +67,15 @@ def jantes(C, S):
     bar = revolve([(rr - .003, h - .012), (rr + .005, h - .005), (rr + .003, h - .001), (rr - .010, h - .003), (rr - .015, h - .014), (rr - .022, h - .06), (rr - .035, -h + .03), (rr - .004, -h + .012)][:: 1 if lod == 0 else 2], sg, crease=30)
     parts = [('bright', bar, None)]
     disc = face(revolve([(.075, h - .092), (.165, h - .092), (.165, h - .114), (.075, h - .114)][:4 if lod == 0 else 2], sg), 2); fond = face(revolve([(.001, h - .125), (rr - .03, h - .125)], sg), 2)
-    n = 5; Rm = rr - .013; clair, noir = (.44, .455, .475), (.020, .021, .023)
+    J = dict(n=5, demi=36, base=.52, evase=.38, tourne=.10, jeu=.012); J.update(S.get('petales', {})); n = J['n']; Rm = rr - .013; clair, noir = (.44, .455, .475), (.020, .021, .023)
     if lod < 3:
         nr, na = ((14, 9), (5, 4), (3, 3))[lod]
         for k in range(n):
-            t = np.linspace(0, 1, nr); a = np.linspace(-1, 1, na); T, A = np.meshgrid(t, a, indexing='ij'); r = .052 + T * (Rm - .052); demi = np.radians(36) * (.52 + .38 * T ** 1.5) - .012 / r * .5
-            th = A * demi + .10 * T ** 2; z = h - .030 + .020 * T ** 1.6 - .010 * np.abs(A) ** 2.5 * (1 - .5 * T) - .012 * np.exp(-((T - .5) / .5) ** 2) - .006 * (A > .15) * (1 - T * .4)
+            t = np.linspace(0, 1, nr); a = np.linspace(-1, 1, na); T, A = np.meshgrid(t, a, indexing='ij'); r = .052 + T * (Rm - .052); demi = np.radians(J['demi']) * (J['base'] + J['evase'] * T ** 1.5) - J['jeu'] / r * .5
+            th = A * demi + J['tourne'] * T ** 2; z = h - .030 + .020 * T ** 1.6 - .010 * np.abs(A) ** 2.5 * (1 - .5 * T) - .012 * np.exp(-((T - .5) / .5) ** 2) - .006 * (A > .15) * (1 - T * .4)
             P = np.stack([r * np.cos(th), r * np.sin(th), z], -1).reshape(-1, 3); q = P.copy(); q[:, 2] -= .020; F = grid_faces(nr, na); g = len(P); E = []
             for i in range(nr - 1): E += [[i * na, (i + 1) * na, i * na + g], [(i + 1) * na, (i + 1) * na + g, i * na + g], [i * na + na - 1, i * na + na - 1 + g, (i + 1) * na + na - 1], [(i + 1) * na + na - 1, i * na + na - 1 + g, (i + 1) * na + na - 1 + g]]
-            Rk = rot('z', 72 * k + 90).T; s = face(smooth(P @ Rk, F, 22), 2); parts.append(('rim', s, clair)); e = smooth(np.vstack([P, q]) @ Rk, np.array(E), 30); cc = (P.mean(0)) @ Rk; o = ((e[0] - cc) * e[1])[:, :2].sum(1); e = e if o.mean() > 0 else (e[0], -e[1], e[2][:, ::-1]); parts.append(('det', e, noir))
+            Rk = rot('z', 360 / n * k + 90).T; s = face(smooth(P @ Rk, F, 22), 2); parts.append(('det' if J.get('sombre') else 'rim', s, clair)); e = smooth(np.vstack([P, q]) @ Rk, np.array(E), 30); cc = (P.mean(0)) @ Rk; o = ((e[0] - cc) * e[1])[:, :2].sum(1); e = e if o.mean() > 0 else (e[0], -e[1], e[2][:, ::-1]); parts.append(('det', e, noir))
     else: parts.append(('rim', face(revolve([(.001, h - .030), (rr * .90, h - .022)], sg), 2), None))
     hub = face(revolve([(.0005, h - .013), (.030, h - .013), (.034, h - .017), (.050, h - .022), (.060, h - .034), (.062, h - .09)][:: 1 if lod == 0 else 2], (40, 20, 10, 8)[lod], crease=25), 2); parts.append(('det', hub, (.05, .051, .055)))
     for (nm, ax, s) in (('FL', 0, 1), ('FR', 0, -1), ('RL', 1, 1), ('RR', 1, -1)):

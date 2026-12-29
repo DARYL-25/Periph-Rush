@@ -13,7 +13,7 @@ import { clamp, lerp, damp } from './utils.js';
 // architecture du moteur selon la voiture
 export function moteurDe(id, sp) {
   if (sp.kind === 'moto') return sp.moto === 'scooter' ? 'scoot' : 'moto';
-  return sp.ev ? 'elec' : sp.util ? 'i4d' : sp.v8 ? 'v8' : { azur: 'i3', lutece: 'i3', onyx: 'i4s', tornade: 'i4s', furia: 'i4s' }[id] || 'i4';
+  return sp.ev ? 'elec' : sp.util ? 'i4d' : sp.v8 ? 'v8' : sp.mot || { azur: 'i3', lutece: 'i3', onyx: 'i4s', tornade: 'i4s', furia: 'i4s' }[id] || 'i4';
 }
 
 export class Player {
