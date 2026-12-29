@@ -1084,6 +1084,16 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `js/vegetation.js` : arbres (6 essences × 3 variantes × 3 niveaux), touffes, vigne vierge. Au-delà de 20 m du bord, un arbre n'a jamais le niveau le plus fin (`by2` dans `vegetation()`), sinon on dépasse 750 k triangles.
 - Nouveaux champs de profil : `trot` (trottoir sans muret), `ouie` (fentes au pied du muret), `bc` (couleur du garde-corps), `bush` (densité de buissons), `fo` (largeur de la bande plate devant le talus).
 
+## v64 — Bastille (SUV électrique) et base commune des véhicules
+
+- `bastille` : dessin original, `tools/cars/bastille.py` (`python3 bastille.py <sortie> 02` → `_hi`, `_far`, `_int`), fichiers `assets/cars56/bastille_{hi,far,int}.glb`. Garage après la Basalte, sept teintes, absente du trafic. Inspiration : segment des SUV familiaux électriques européens de 2026 ; aucun modèle copié, aucun logo.
+- Habitacle à part : `tools/cars/habitacle.py` → `<id>_int.glb`, chargé avec la version `_hi` si le modèle a `hab` dans CATALOG (volant, œil, écrans, rétros, essuie-glaces). Même habitacle à travers les vitres et en vue conducteur (`cockpit.js`, `poserHabitacle`) ; les autres voitures gardent le décor simple.
+- Matières partagées : `js/matieres.js`, `assets/matieres/*.webp` (générées par `tools/cars/textures.py`) : cuir, tissu, grain, moquette, pneu.
+- Suspension (toutes voitures) : les roues restent au sol quand la caisse penche ou plonge, débattement par essieu sur les joints (`player.js`, `feel.js`).
+- Moteur `elec` (`ev: true`) : un rapport, sifflement seul, jauge de puissance. L'autonomie affichée (412 km) est un décor.
+- Générateur : `flanc`, `arc`, `affleur`, `retroviseur`, `jantes`, `habitacle`, `ybas`, `basenette`, `garnih` permettent un dessin propre à chaque modèle.
+- À faire avant d'ajouter beaucoup de modèles : ne plus précharger toutes les versions `_hi`/`_int` hors ligne (≈ 4,5 Mo par voiture).
+
 ## v63 — Basalte, SUV coupé V8
 
 - Nouveau modèle conduisible `basalte` (dessin original, généré par `tools/cars/moderne.py basalte`), fichiers `assets/cars56/basalte_{hi,far}.glb`, offert d'office, placé après la Foudre dans le garage, sept teintes. Absent du trafic (`w: 0`).

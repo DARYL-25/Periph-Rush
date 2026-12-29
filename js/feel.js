@@ -135,7 +135,7 @@ export class Feel {
     for (let i = this.queue.length - 1; i >= 0; i--) {
       const q = this.queue[i];
       q.t -= dt;
-      if (q.t <= 0) { this.kick(q.amp); this.queue.splice(i, 1); }
+      if (q.t <= 0) { this.kick(q.amp); if (this.g.player.cahotV) this.g.player.cahotV[1] += q.amp * 40; this.queue.splice(i, 1); }
     }
 
     // ---- rideau d'eau derrière un poids lourd ----
@@ -236,7 +236,7 @@ export class Feel {
   }
 
   bump(amp, kind, p) {
-    this.kick(amp);
+    this.kick(amp); if (p.cahotV) p.cahotV[0] += amp * 32;
     const a = this.g.audio;
     if (kind === 'joint') a.joint?.(1); else if (kind === 'manhole') a.joint?.(0.55); else a.joint?.(0.35);
     const delay = (p.spec?.wb || 2.6) / Math.max(p.v, 3);

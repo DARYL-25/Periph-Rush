@@ -114,8 +114,8 @@ export class GameAudio {
     if (this._ld > 0.55 && load < 0.3 && tr.shiftT <= 0) this.motor?.set({ lift: 1 });
     this._ld = load;
     // hybride : électrique seul à faible allure et faible charge
-    const el = hyb ? clamp(1 - Math.max(kmh - 38, 0) / 22, 0, 1) * clamp(1.5 - load * 1.8, 0, 1) : 0;
-    this.motor?.set({ rpm: tr.rpm, load, ev: hyb ? 0.35 + 0.65 * Math.max(el, load) : 0, evf: 60 + kmh * 11 });
+    const el = M.elec ? 1 : hyb ? clamp(1 - Math.max(kmh - 38, 0) / 22, 0, 1) * clamp(1.5 - load * 1.8, 0, 1) : 0;
+    this.motor?.set({ rpm: tr.rpm, load, ev: M.elec ? Math.min(1, kmh / 12) * (0.30 + 0.7 * load) : hyb ? 0.35 + 0.65 * Math.max(el, load) : 0, evf: M.elec ? 90 + kmh * 9 : 60 + kmh * 11 });
     const th = 1 - el;
     this.to(this.exhF.frequency, (ck ? 420 : 1900) + load * (ck ? 700 : 3600)); this.to(this.exhB.gain, (ck ? 5 : 2) + load * 3, 0.1);
     this.to(this.exhG.gain, th * (ck ? 1.0 : 1.25)); this.to(this.intF.frequency, ck ? 1500 + load * 1200 : 3800); this.to(this.intG.gain, (ck ? 0.8 : 0.42));

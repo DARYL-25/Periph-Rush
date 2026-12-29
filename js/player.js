@@ -13,7 +13,7 @@ import { clamp, lerp, damp } from './utils.js';
 // architecture du moteur selon la voiture
 export function moteurDe(id, sp) {
   if (sp.kind === 'moto') return sp.moto === 'scooter' ? 'scoot' : 'moto';
-  return sp.util ? 'i4d' : sp.v8 ? 'v8' : { azur: 'i3', lutece: 'i3', onyx: 'i4s', tornade: 'i4s', furia: 'i4s' }[id] || 'i4';
+  return sp.ev ? 'elec' : sp.util ? 'i4d' : sp.v8 ? 'v8' : { azur: 'i3', lutece: 'i3', onyx: 'i4s', tornade: 'i4s', furia: 'i4s' }[id] || 'i4';
 }
 
 export class Player {
@@ -82,7 +82,7 @@ export class Player {
     this.yaw = 0;
     this.roll = 0;
     this.pitch = 0;
-    this.wheelSpin = 0;
+    this.wheelSpin = 0; this.cahot = [0, 0]; this.cahotV = [0, 0];
     this.crashed = false;
     this.ramp = null; this.rampO = null; this.leftPeriph = false; this.exitT = 0;
     this.health = 100; this.grip = 1; this.latAcc = 0; this.aquaT = 0; this.headBroken = false; this.scraping = 0; this.gear = 1; this.shiftT = 0; if (this.tr) { this.tr.setType(this.tr.type); this.tr.gear = Math.min(4, this.tr.M.k?.length || 1); } this.hazardT = 0; this._hardFrom = 0; this.blinkDir = 0; this.blinkT = 0; this.blinkId = 0; this._blinkDone = 0;
@@ -243,6 +243,7 @@ export class Player {
       this.pitchV = (this.pitchV || 0) + ((pT - this.pitch) * w * w - 2 * z * w * (this.pitchV || 0)) * dt;
       this.pitch += this.pitchV * dt;
     }
+    for (let k = 0; k < 2; k++) { this.cahotV[k] += (-this.cahot[k] * 900 - this.cahotV[k] * 34) * dt; this.cahot[k] = clamp(this.cahot[k] + this.cahotV[k] * dt, -0.02, 0.03); }   // v64 : débattement des essieux
     this.wheelSpin += (this.v / (this.spec.wr || 0.3)) * dt;
 
     this.place();
@@ -374,6 +375,11 @@ export class Player {
           w.rotation.y = -this.delta;
         }
         w.rotation.x = this.wheelSpin;
+        // v64 : la roue reste au sol quand la caisse penche ou plonge, et avale les joints (essieu avant puis arrière)
+        if (this.bundle.wheels.length > 2) {
+          const b = w.userData.y0 ?? (w.userData.y0 = w.position.y), k = w.position.z > 0 ? 0 : 1, c = this.cahot?.[k] ?? 0;
+          w.position.y = b + clamp(w.position.z * this.pitch - w.position.x * this.roll, -0.055, 0.045) + c;
+        }
       }
     }
     // phares

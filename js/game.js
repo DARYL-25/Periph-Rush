@@ -338,10 +338,11 @@ export class Game {
       c.fillStyle = '#9aa6b2'; c.font = '800 9px sans-serif'; c.fillText(unit, cx, cy + R * 0.45);
     };
     const rpm = p.tr?.rpm || 900;
-    dial(75, 78, 62, rpm, p.isMoto ? 10000 : 7000, 14, 6 / 7, (i) => (p.isMoto ? Math.round(i / 1.4) : i / 2), '×1000 tr/min');
+    if (p.spec?.ev) dial(75, 78, 62, p.v * 3.6 < 1 ? 0 : (p.tr?.load ?? 0) * 100, 100, 10, null, (i) => i * 10, '% puissance');
+    else dial(75, 78, 62, rpm, p.isMoto ? 10000 : 7000, 14, 6 / 7, (i) => (p.isMoto ? Math.round(i / 1.4) : i / 2), '×1000 tr/min');
     dial(225, 78, 62, p.v * 3.6, 140, 14, null, (i) => i * 10, 'km/h');
     c.fillStyle = '#ffd12b'; c.font = '800 16px sans-serif'; c.textAlign = 'center';
-    c.fillText(p.isMoto ? '' : String(p.gear || 1), 75, 108);
+    c.fillText(p.isMoto ? '' : p.spec?.ev ? 'D' : String(p.gear || 1), 75, 108);
   }
 
   playerFlash() {

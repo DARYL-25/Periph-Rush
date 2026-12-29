@@ -100,6 +100,7 @@ export class Cockpit {
     const frame = M(0x101113);
     // intérieur (au centre, côté passager)
     add(new T.PlaneGeometry(0.31, 0.105), frame, 0.24, 0.3, -0.58);
+    this.mirM = mm; this.mirF = frame; this.mirMat = mirrorMat;
     const mi = add(mirrorMat(0.18, 0.82), mm, 0.24, 0.3, -0.575);
     mi.scale.set(0.28, 0.085, 1);
     // extérieur gauche (conducteur) et droit
@@ -175,6 +176,8 @@ export class Cockpit {
     }
     this.frame = 0;
     this._p = {}; this._q = {};
+    this.commun = this.group.children.filter((o) => ![this.drops, this.riv, this.fogPane, this.bugPane, ...this.wipers].includes(o));   // v64 : décor simple, masqué quand la voiture a son propre habitacle
+    this.wPos = this.wipers.map((w) => w.position.clone());
   }
 
   // v26 : buée au démarrage d'un matin froid (désembuage en ~40 s) ; insectes les soirs d'été
@@ -205,7 +208,26 @@ export class Cockpit {
     if (rain > 0.2 && this.bugs > 0) { this.bugs = 0; this.bugCv.getContext('2d').clearRect(0, 0, 256, 256); this.bugTex.needsUpdate = true; }
   }
 
+  // v64 : habitacle propre au modèle (assets/…/<id>_int.glb), placé pour que l'œil du conducteur soit à l'origine de la caméra
+  poserHabitacle(paintHex) {
+    const T = this.T, id = this.player.carId, F = this.player.factory, H = this.player.bundle?.spec?.hab;
+    if (this.hab && this.habId !== id) { this.group.remove(this.hab); this.hab = null; }
+    if (!this.hab && H) {
+      const h = F.habitacle(id, this.hoodMat);
+      if (h) {
+        const [ex, ey, ez] = H.oeil, p = new T.Group(); h.rotation.y = Math.PI / 2; h.position.set(-ez, -ey, ex); p.add(h); this.hab = p; this.habId = id; this.habVolant = h.userData.volant; this.oeil = H.oeil;
+        h.userData.ecrans.combine.material = new T.MeshBasicMaterial({ map: this.gtex, fog: false }); h.userData.ecrans.central.material = new T.MeshBasicMaterial({ map: this.stex, fog: false });
+        // rétroviseurs : mêmes images que le décor simple, à leur vraie place
+        const r = (u0, u1, x, y, z, l, k, ry, rx = 0) => { const f = new T.Mesh(new T.PlaneGeometry(1, 1), this.mirF), g = new T.Mesh(this.mirMat(u0, u1), this.mirM), q = new T.Group(); f.scale.set(l + 0.016, k + 0.016, 1); g.scale.set(l, k, 1); g.position.z = 0.002; q.add(f, g); q.position.set(x, y, z); q.rotation.set(rx, ry, 0); p.add(q); };
+        r(0.18, 0.82, 0.28, 0.235, -0.60, 0.235, 0.062, -0.14); for (const [u0, u1, k, ry] of [[0, 0.42, 'g', 0.24], [0.58, 1, 'd', -0.24]]) { const [x, y, z] = H.retro[k]; r(u0, u1, x, y, z, 0.176, 0.078, ry); }
+        p.traverse((o) => { if (o.isMesh) { o.renderOrder = 10; o.frustumCulled = false; } }); this.group.add(p);
+      }
+    }
+    for (const o of this.commun) o.visible = !this.hab; this.wipers.forEach((w, i) => { w.position.copy(this.wPos[i]); if (this.hab) w.position.set(i ? 0.42 : -0.38, H.essuie[0], H.essuie[1]); });
+  }
+
   setActive(on, paintHex) {
+    if (on) this.poserHabitacle(paintHex);
     this.active = on;
     this.group.visible = on;
     this.player.bundle.group.visible = !on;
@@ -218,8 +240,8 @@ export class Cockpit {
   updateCamera(camera, dt) {
     const pl = this.player, p = this._p;
     this.track.pointAt(pl.s - 0.2, p);
-    const lat = pl.lat - 0.36;                 // conducteur à gauche
-    const y = (pl.y ?? p.y) + 1.13 - pl.pitch * 0.6;
+    const oe = this.hab ? this.oeil : null, lat = pl.lat + (oe ? oe[2] : -0.36);                 // conducteur à gauche
+    const y = (pl.y ?? p.y) + (oe ? oe[1] : 1.13) - pl.pitch * 0.6;
     camera.position.set(p.x + p.rx * lat, y, p.z + p.rz * lat);
     const q = this._q;
     this.track.pointAt(pl.s + 30, q);
@@ -234,7 +256,7 @@ export class Cockpit {
     camera.fov = damp(camera.fov, 72, 4, dt);
     camera.updateProjectionMatrix();
     // volant, instruments, essuie-glaces, gouttes
-    this.wheel.rotation.z = -pl.steerCmd * 1.7;
+    this.wheel.rotation.z = -pl.steerCmd * 1.7; if (this.hab) this.habVolant.rotation.x = pl.steerCmd * 1.7;
     this.drawGauges(pl);
     const rain = Math.min(1, (this.rain || 0) + (this.extraRain || 0));
     if ((this.frame & 15) === 1) this.drawScreen(pl);
@@ -252,6 +274,7 @@ export class Cockpit {
     const c = this.gcv.getContext('2d');
     c.fillStyle = '#07080a'; c.fillRect(0, 0, 256, 96);
     const kmh = Math.round(pl.kmh);
+    if (pl.spec?.ev) { this.combineElec(c, pl, kmh); this.gtex.needsUpdate = true; return; }
     // compte-tours simulé (rapport selon la vitesse)
     const rpm = pl.tr?.rpm || 900;
     const dial = (cx, val, max, col) => {
@@ -270,6 +293,15 @@ export class Cockpit {
     c.fillStyle = pl.health < 60 ? '#ffb020' : '#3ddc84';
     c.fillRect(104, 70, 48 * Math.max(0, pl.health) / 100, 5);
     this.gtex.needsUpdate = true;
+  }
+
+  // v64 : combiné d'une électrique — vitesse au centre, puissance, autonomie et état de la voiture
+  combineElec(c, pl, kmh) {
+    const p = pl.tr?.load ?? 0; c.fillStyle = '#0b1016'; c.fillRect(0, 0, 256, 96); c.textAlign = 'center';
+    c.fillStyle = kmh > 55 ? '#ff6a5a' : '#f1f5f9'; c.font = '400 40px sans-serif'; c.fillText(String(kmh), 128, 40); c.fillStyle = '#8b9aab'; c.font = '500 11px sans-serif'; c.fillText('km/h', 128, 56);
+    c.fillStyle = '#1c2733'; c.fillRect(18, 82, 220, 4); c.fillStyle = '#6fb4e8'; c.fillRect(128, 82, 110 * p, 4); if (pl.braking) { c.fillStyle = '#4fc08d'; c.fillRect(88, 82, 40, 4); }
+    c.textAlign = 'left'; c.fillStyle = '#f1f5f9'; c.font = '600 17px sans-serif'; c.fillText('D', 20, 32); c.fillStyle = pl.health < 60 ? '#ffb020' : '#4fc08d'; c.fillRect(20, 46, 40 * Math.max(0, pl.health) / 100, 4);
+    c.textAlign = 'right'; c.fillStyle = '#f1f5f9'; c.font = '500 14px sans-serif'; c.fillText('412 km', 238, 32); c.fillStyle = '#4fc08d'; c.fillRect(198, 44, 32, 6);
   }
 
   drawScreen(pl) {

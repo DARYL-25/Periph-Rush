@@ -10,6 +10,7 @@
 // ============================================================
 
 import { mergeGeoms, colorize, xform, clamp, lerp } from './utils.js';
+import { Matieres } from './matieres.js';
 
 // ---------- palettes réalistes -------------------------------------
 const P = {
@@ -72,6 +73,9 @@ export const CATALOG = {
     cols: [P.grisNardo, P.noir, P.bleuSport, P.blancNacre, P.rougeSport, P.argent, P.jaune], w: 0 },
   tornade: { name: 'Tornade', kind: 'hatch', dims: [4.319, 1.799, 1.434], wb: 2.67, wr: 0.328, plateR: 0.71, plateF: 0.5, plateXF: 2.165, plateXR: 2.110, brakeY: 0.82,
     cols: [P.rougeSport, P.bleuSport, P.blancNacre, P.noir, P.grisF, P.argent, P.orange], w: 0 },
+  bastille: { name: 'Bastille', kind: 'suv', dims: [4.75, 1.9, 1.65], wb: 2.89, wr: 0.372, plateR: 0.735, plateF: 0.485, plateXF: 2.372, plateXR: 2.362, brakeY: 0.835, ev: true,
+    hab: { volant: [0.515, 0.858, -0.37], incl: 0.40, oeil: [-0.05, 1.245, -0.37], combine: [0.743, 0.9954, -0.37, 0.3, 0.1125, 15, 0], central: [0.725, 1.0295, 0.035, 0.36, 0.18, 13, 7], retro: { g: [-0.530, -0.095, -0.826], d: [1.270, -0.095, -0.826] }, essuie: [-0.122, -1.235] },
+    cols: [0x2e4a52, P.blancNacre, 0x4b5057, P.noir, 0x7a2f2a, 0x9fa9ad, 0x1f3357], w: 0 },   // v64 : SUV familial électrique, dessin propre au jeu
   basalte: { name: 'Basalte', kind: 'suv', dims: [5.06, 1.992, 1.645], wb: 3.0, wr: 0.4, plateR: 0.805, plateF: 0.52, plateXF: 2.532, plateXR: 2.512, brakeY: 0.93, v8: true,
     cols: [0x4b5057, 0x1550b4, P.noir, P.blancNacre, P.vertF, P.rougeSport, P.grisNardo], w: 0 },   // v63 : SUV coupé V8, dessin propre au jeu
   foudre: { name: 'Foudre', kind: 'sedan', dims: [4.756, 1.839, 1.426], wb: 2.84, wr: 0.336, plateR: 0.7, plateF: 0.45, plateXF: 2.374, plateXR: 2.348, brakeY: 0.82, v8: true,
@@ -192,11 +196,11 @@ for (const id of Object.keys(CATALOG)) {
 }
 
 // alias « <id>_hi » (non énumérables : ni trafic, ni garage)
-for (const id of ['azur', 'basalte', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize', 'mistral', 'tramontane', 'aurore', 'meridien', 'atlas', 'riviera', 'concorde', 'odyssee', 'u6', 'u10', 'u14', 'u17', 'furia']) Object.defineProperty(CATALOG, id + '_hi', { value: CATALOG[id], enumerable: false });
+for (const id of ['azur', 'basalte', 'bastille', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize', 'mistral', 'tramontane', 'aurore', 'meridien', 'atlas', 'riviera', 'concorde', 'odyssee', 'u6', 'u10', 'u14', 'u17', 'furia']) Object.defineProperty(CATALOG, id + '_hi', { value: CATALOG[id], enumerable: false });
 export const TRAFFIC_IDS = Object.keys(CATALOG).filter((id) => (CATALOG[id].w || 0) > 0);
 // v46 : modèles neufs conduisibles (version _hi avec habitacle, chargée à la demande)
 const PERF46 = {
-  azur: [180, 0.50, 0.77, 0.60], garance: [200, 0.60, 0.72, 0.68], onyx: [215, 0.68, 0.75, 0.74], tornade: [220, 0.72, 0.84, 0.76], foudre: [250, 1.0, 0.80, 0.92], basalte: [250, 0.96, 0.70, 0.90], zephyr: [205, 0.62, 0.76, 0.70], alize: [185, 0.56, 0.74, 0.68],
+  azur: [180, 0.50, 0.77, 0.60], garance: [200, 0.60, 0.72, 0.68], onyx: [215, 0.68, 0.75, 0.74], tornade: [220, 0.72, 0.84, 0.76], foudre: [250, 1.0, 0.80, 0.92], basalte: [250, 0.96, 0.70, 0.90], bastille: [190, 0.86, 0.74, 0.80], zephyr: [205, 0.62, 0.76, 0.70], alize: [185, 0.56, 0.74, 0.68],
   mistral: [150, 0.42, 0.78, 0.55], tramontane: [175, 0.52, 0.66, 0.62], aurore: [195, 0.64, 0.74, 0.70], meridien: [185, 0.70, 0.62, 0.70],
   atlas: [185, 0.56, 0.58, 0.64], riviera: [205, 0.62, 0.66, 0.70], concorde: [215, 0.68, 0.68, 0.74], odyssee: [180, 0.48, 0.52, 0.60], u6: [165, 0.38, 0.48, 0.52], u10: [155, 0.32, 0.40, 0.48], u14: [150, 0.28, 0.34, 0.45], u17: [145, 0.24, 0.28, 0.42], furia: [240, 0.94, 0.78, 0.86],
 };
@@ -206,7 +210,7 @@ export const isLocal = (id, m) => !!(m.emergency || m.municipal || m.taxi || /^(
 export const teinte = (id, i) => { const m = CATALOG[id], n = m.cols.length, L = m.util ? m.livs : [], k = (i ?? 0) % (n + L.length); return k < n ? m.cols[k] : { liv: L[k - n] }; };
 export const NEW46 = Object.keys(PERF46);
 // v47 : le garage ne propose plus que les modèles neufs (les anciennes voitures nommées ont été retirées à la demande de Daryl)
-export const NEW54 = ['azur', 'garance', 'onyx', 'tornade', 'foudre', 'basalte', 'zephyr', 'alize'];   // v54 : en tête du garage
+export const NEW54 = ['azur', 'garance', 'onyx', 'tornade', 'foudre', 'basalte', 'bastille', 'zephyr', 'alize'];   // v54 : en tête du garage
 export const PLAYER_IDS = [...NEW54, 'lutece', ...NEW46.filter((id) => !NEW54.includes(id))];
 
 // ============================================================
@@ -436,6 +440,7 @@ export class VehicleFactory {
       for (const { g } of w.geoms) { g.computeBoundingBox(); box3.union(g.boundingBox); }
       const c = box3.getCenter(new T.Vector3());
       const tireGs = [], rimGs = [];
+      if (w.geoms.some((q) => q.g.getAttribute('uv'))) for (const { g } of w.geoms) if (!g.getAttribute('uv')) g.setAttribute('uv', new T.BufferAttribute(new Float32Array(g.getAttribute('position').count * 2), 2));   // v64 : pneus texturés
       for (const { g, matName } of w.geoms) {
         g.translate(-c.x, -c.y, -c.z);
         (matName === 'rim' ? rimGs : tireGs).push(g);
@@ -1192,11 +1197,36 @@ export class VehicleFactory {
     return out;
   }
 
+  // v64 : habitacle détaillé à part (<id>_int.glb), commun à la vue extérieure et à la vue intérieure. Matières partagées par nom.
+  async loadHab(id, url, GLTFLoaderClass) {
+    const T = this.T; if (!this.matieres) this.matieres = new Matieres(T);
+    const [gltf] = await Promise.all([new GLTFLoaderClass().loadAsync(url), this.matieres.charger()]);
+    gltf.scene.updateMatrixWorld(true);
+    const lots = { corps: new Map(), volant: new Map() };
+    gltf.scene.traverse((o) => { if (!o.isMesh) return; let v = false; for (let a = o; a; a = a.parent) if (/^Volant/.test(a.name)) v = true; const L = lots[v ? 'volant' : 'corps'], k = o.material.name, g = o.geometry; for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(n)) g.deleteAttribute(n); const c = g.getAttribute('color'); if (c && c.itemSize !== 3) { const a = new Float32Array(c.count * 3); for (let i = 0; i < c.count; i++) { a[i * 3] = c.getX(i); a[i * 3 + 1] = c.getY(i); a[i * 3 + 2] = c.getZ(i); } g.setAttribute('color', new T.BufferAttribute(a, 3)); } if (!L.has(k)) L.set(k, []); L.get(k).push(g); });
+    for (const L of Object.values(lots)) for (const [k, l] of L) L.set(k, l.length > 1 ? this.souder(l) : l[0]);
+    (this.hab ||= new Map()).set(id, lots); return lots;
+  }
+  brightNoir() { return this._bn ||= new this.T.MeshStandardMaterial({ color: 0x0b0c0d, roughness: 0.7 }); }
+  souder(l) { // fusion simple : mêmes attributs, indices décalés
+    const T = this.T, g = new T.BufferGeometry(); let nv = 0, ni = 0; for (const q of l) { nv += q.attributes.position.count; ni += q.index.count; }
+    for (const n of Object.keys(l[0].attributes)) { const s = l[0].attributes[n].itemSize, a = new Float32Array(nv * s); let o = 0; for (const q of l) { a.set(q.attributes[n].array, o); o += q.attributes[n].array.length; } g.setAttribute(n, new T.BufferAttribute(a, s)); }
+    const ix = new (nv > 65535 ? Uint32Array : Uint16Array)(ni); let o = 0, d = 0; for (const q of l) { const a = q.index.array; for (let i = 0; i < a.length; i++) ix[o++] = a[i] + d; d += q.attributes.position.count; } g.setIndex(new T.BufferAttribute(ix, 1)); return g;
+  }
+  // groupe prêt à poser, repère du modèle (x avant, z droite) ; volant : pivot à part. peinture : matériau du capot (vue intérieure seulement)
+  habitacle(id, peinture = null) {
+    const L = this.hab?.get(id), H = CATALOG[id]?.hab; if (!L || !H) return null;
+    const T = this.T, g = new T.Group(), v = new T.Group(), mettre = (lot, dans) => { for (const [k, geo] of lot) { const m = k === 'capot' ? peinture : k === 'base' ? peinture && this.brightNoir() : this.matieres.get(k); if (m) dans.add(new T.Mesh(geo, m)); } };
+    mettre(L.corps, g); mettre(L.volant, v); const incl = new T.Group(); incl.position.set(...H.volant); incl.rotation.z = -H.incl; incl.add(v); g.add(incl); g.userData = { volant: v, ecrans: {} };
+    for (const k of ['combine', 'central']) { const [x, y, z, l, h, i, t] = H[k], e = new T.Group(), p = new T.Mesh(this.ecranGeo ||= new T.PlaneGeometry(1, 1), this.matieres.ecran(k)); e.position.set(x, y, z); e.rotation.set(0, t * Math.PI / 180, -i * Math.PI / 180, 'YXZ'); p.rotation.y = -Math.PI / 2; p.scale.set(l, h, 1); p.position.x = 0.0005; e.add(p); g.add(e); g.userData.ecrans[k] = p; }
+    return g;
+  }
+
   // v46 : version détaillée (habitacle) d'une voiture conduisible, chargée au garage ; faux si absente
   loadHi(id, GLTFLoaderClass) {
     if (!NEW46.includes(id)) return Promise.resolve(false);
     if (!this._hi) this._hi = new Map();
-    if (!this._hi.has(id)) this._hi.set(id, this.loadGLB(id + '_hi', `assets/cars${NEW54.includes(id) ? 56 : CATALOG[id].util ? 61 : 57}/${id}_hi.glb`, GLTFLoaderClass).then(() => true, () => { this._hi.delete(id); return false; }));
+    if (!this._hi.has(id)) this._hi.set(id, this.loadGLB(id + '_hi', `assets/cars${NEW54.includes(id) ? 56 : CATALOG[id].util ? 61 : 57}/${id}_hi.glb`, GLTFLoaderClass).then(() => CATALOG[id].hab ? this.loadHab(id, `assets/cars56/${id}_int.glb`, GLTFLoaderClass) : null).then(() => true, () => { this._hi.delete(id); return false; }));
     return this._hi.get(id);
   }
 
@@ -1245,7 +1275,8 @@ export class VehicleFactory {
     const lamps = this.lampInfo(id);
     const inside = forPlayer && (id === 'lutece' || id.endsWith('_hi'));
     if (inside && lamps && !this.glassHero) { this.glassHero = this.glassMat.clone(); Object.assign(this.glassHero, { transparent: true, opacity: 0.66, side: T.FrontSide, depthWrite: false }); }
-    const mats = [paintMat, inside && lamps ? this.glassHero : this.glassMat, this.matteMat, this.brightMat, this.lensFMat, this.lensRMat];
+    if (inside && m.hab && this.glassHero && !this.glassHab) { this.glassHab = this.glassHero.clone(); this.glassHab.opacity = 0.42; }   // v64 : habitacle détaillé, vitres plus claires
+    const mats = [paintMat, inside && m.hab && this.glassHab ? this.glassHab : inside && lamps ? this.glassHero : this.glassMat, this.matteMat, this.brightMat, this.lensFMat, this.lensRMat];
     const mesh = new T.Mesh(geom, mats);
     mesh.castShadow = true;
     mesh.userData.ud = ud;
@@ -1259,6 +1290,8 @@ export class VehicleFactory {
       lod.addLevel(far, 34);
       group.add(lod);
     } else group.add(mesh);
+
+    if (inside && m.hab) { const h = this.habitacle(id.replace(/_hi$/, '')); if (h) { h.rotation.y = -Math.PI / 2; group.add(h); } }
 
     // plaques
     const perso = joueur && this.plaque;                           // v57 : plaque choisie dans le menu
@@ -1316,7 +1349,7 @@ export class VehicleFactory {
       const sorted = [...glbTpl.wheels].sort((a, b) => b.center.x - a.center.x);
       for (const w of sorted) {
         const wrap = new T.Group();
-        const wm = new T.Mesh(w.geom, [tireM, this.brightMat]);
+        const wm = new T.Mesh(w.geom, [w.geom.getAttribute('uv') && this.matieres?.get('pneu') || tireM, this.brightMat]);
         wm.rotation.y = -Math.PI / 2; // axe de roue (z) → X du groupe
         wm.castShadow = true;
         wrap.add(wm);

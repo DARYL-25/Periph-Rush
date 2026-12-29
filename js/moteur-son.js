@@ -8,6 +8,8 @@
 // ============================================================
 
 export const MOTEURS = {
+  // v64 : électrique — un seul rapport, aucune soupape : seul le sifflement (ev, evf) s'entend
+  elec: { ph: [0], a: [0], t: [1], p: 3, m: [1.5, 2.5, 3.5], damp: 0.3, br: 0, me: 0, tu: 0, kn: 0, cr: 0, idle: 500, red: 15000, g: 0, k: [12.6], elec: true },
   // t : tubes (ms) · p : ligne (ms) · m : silencieux (ms) · br : souffle · me : distribution · tu : turbo · kn : cognement diesel · cr : pétarades
   i3: { ph: [0, 1 / 3, 2 / 3], a: [1, 0.93, 0.97], t: [1.5, 1.62, 1.55], p: 5.6, m: [2.9, 4.3, 7.1], damp: 0.30, br: 0.22, me: 0.5, tu: 0.5, kn: 0.05, cr: 0, idle: 830, red: 6000, g: 0.62, k: [7.6, 13.6, 20.5, 28, 36.5, 44] },
   i4: { ph: [0, 0.25, 0.5, 0.75], a: [1, 0.95, 0.98, 0.93], t: [1.45, 1.6, 1.58, 1.47], p: 6.1, m: [3.1, 4.7, 7.9], damp: 0.28, br: 0.2, me: 0.45, tu: 0.45, kn: 0.05, cr: 0, idle: 780, red: 6200, g: 1.0, k: [8, 14.4, 21.8, 30, 39, 48] },

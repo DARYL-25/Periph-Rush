@@ -29,6 +29,7 @@ def volume(D):
     prof = lambda y: _f(mf(y)); _r = pc(S.get('pra', [(.10, .10), (.22, .055), (.32, .012), (.42, 0), (.555, .004), (.600, .018), (.640, .058), (.76, .064), (.815, .040), (.865, .036), (.93, .066), (1.05, .110), (1.2, .17)]))
     prr = lambda y: _r(mr(y)); lun = pc(S['lun']); y0c, sl, rc = S['pli']; R = wr + S['garde']
     def Zs(x, y):
+        if S.get('flanc'): return S['flanc'](S, x, y)
         t = (a0 - x) / 2.6; yc = y0c + sl * t; u = np.clip((x - a0 + .25) / (xf - a0 + .25), 0, 1.3); v = np.clip((a1 + .15 - x) / (a1 + .15 - xr), 0, 1.3)
         z = hw - S.get('pav', .075) * u ** 2.2 - S.get('par', .055) * v ** 2.2 - .012 * np.clip((x - S.get('mil', -.2)) / 1.4, -1, 1) ** 2
         z = z - S['pente'] * sp(y - yc, rc) + .10 * sp(y - yc - .16, .03) * 0 - .055 * np.clip(yc - y, 0, 1)
@@ -50,7 +51,7 @@ def volume(D):
         be = S['belt'](x); f['gs'] = Zs(x, be) - S['led'] - S['tum'] * (y - be) - .10 * np.clip(y - be, 0, 1) ** 2 - S.get('gav', .10) * np.clip((x - xt + .15) / 1., 0, 1) ** 1.6 - S.get('gar', .11) * np.clip((-.55 - x) / 1.45, 0, 1.2) ** 2 - z
         f['gw'] = (xw - (y - yw) * S['cot'] - S['bw'] * np.clip(z / .7, 0, 1.3) ** 2.2 - x) * .47; f['gr'] = roof(x) - .046 * np.clip(z / .62, 0, 1.4) ** 2.3 - y
         f['gb'] = (x - (xr + lun(y) + S.get('bl', .10) * np.clip(z / .65, 0, 1.3) ** 2.4)) * S.get('kb', .85)
-        up = smin(smin(smin(f['gs'], f['gw'], S['k_mont']), f['gr'], S['k_toit']), f['gb'], S['k_lun']); f['up'] = up; f['F'] = smax(lo, smin(up, y - .80, .02), S.get('k_joint', .022)); return f
+        up = smin(smin(smin(f['gs'], f['gw'], S['k_mont']), f['gr'], S['k_toit']), f['gb'], S['k_lun']); f['up'] = up; f['F'] = smax(lo, smin(up, y - S.get('ybas', .80), .02), S.get('k_joint', .022)); return f
     S['comps'] = comps; S['Zs'] = Zs; return S
 
 def maillage(S, h=.0125):
@@ -82,11 +83,13 @@ def vitres(m, S):
     A = m.A; o = lambda k: A[k]; xt, xw = S['xt'], S['xw']; belt = S['belt']; bp = S['bp']; xc, pc_ = S['custode']          # custode : abscisse au bas, pente
     up = lambda: np.where(o('up') > o('lo') - .004, 1., -1.) * .02
     def cote(Q): 
-        x, y = Q[:, 0], Q[:, 1]; f = smin(o('gw') / .47 - .085, o('gr') - .050, .05); f = smin(f, x - xc - (y - belt(x)) * pc_, .05); f = smin(f, y - belt(x) - S.get('vb', .036), .02); return np.minimum(f, m.N[:, 2] - .30)
+        x, y = Q[:, 0], Q[:, 1]; f = smin(o('gw') / .47 - .085, o('gr') - .050, .05); f = smin(f, x - xc - (y - belt(x)) * pc_, .05)
+        if S.get('arc'): f = smin(o('gw') / .47 - .085, S['arc'](x) - y, .06)
+        f = smin(f, y - belt(x) - S.get('vb', .036), .02); return np.minimum(f, m.N[:, 2] - .30)
     zone(m, 'sideA', lambda Q: cote(Q) + .014, 10); zone(m, 'sideA', lambda Q: np.minimum(cote(Q), np.maximum(np.maximum(Q[:, 0] - bp - .020, bp - .050 - Q[:, 0]) , -1)), 1, only=(10,))
     for x0, k in S.get('mt', ()): zone(m, 'sideA', lambda Q: .009 - np.abs(Q[:, 0] - x0 - (Q[:, 1] - 1.0) * k), 10, only=(1,))
     if S.get('jonc'): zone(m, 'sideA', lambda Q: np.minimum(cote(Q) + .020, .0045 - np.abs(Q[:, 1] - belt(Q[:, 0]) - .024)), 8, only=(10, 0), mask=lambda m: m.N[:, 2] - .4)
-    ws = lambda: np.minimum(np.minimum(np.minimum(o('gs') - .026, m.P[:, 1] - .85), o('gr') - .016), np.minimum(o('up') - o('lo') + .012, .030 - o('gw'))); zone(m, 'zy', lambda Q: ws(), 10, mask=lambda m: m.N[:, 0] - .04); zone(m, 'zy', lambda Q: np.minimum(ws() - .012, Q[:, 1] - S['cowl_y'] - .035 + .05 * Q[:, 0] ** 2), 1, only=(10,), mask=lambda m: m.N[:, 0] - .04)
+    ws = lambda: np.minimum(np.minimum(np.minimum(o('gs') - .026, m.P[:, 1] - .85), o('gr') - .016), np.minimum(S['xw'] + .022 - S['bw'] * (np.abs(m.P[:, 2]) / .7) ** 2.2 - m.P[:, 0] if S.get('basenette') else o('up') - o('lo') + .012, .030 - o('gw'))); zone(m, 'zy', lambda Q: ws(), 10, mask=lambda m: m.N[:, 0] - .04); zone(m, 'zy', lambda Q: np.minimum(ws() - .012, Q[:, 1] - S['cowl_y'] - .035 + .05 * Q[:, 0] ** 2), 1, only=(10,), mask=lambda m: m.N[:, 0] - .04)
     y0, y1 = S['lunette']; rw = lambda Q: smin(smin(o('gs') - S.get('mc', .045), Q[:, 1] - y0 - .02 * Q[:, 0] ** 2, .06), y1 - .03 * Q[:, 0] ** 2 - Q[:, 1], .04)
     zone(m, 'zy', lambda Q: rw(Q), 10, mask=lambda m: np.minimum(-m.N[:, 0] - .18, S['ax'][1] + .75 - m.P[:, 0])); zone(m, 'zy', lambda Q: rw(Q) - .022, 1, only=(10,), mask=lambda m: np.minimum(-m.N[:, 0] - .18, S['ax'][1] + .75 - m.P[:, 0]))
     if S.get('toitnoir'): zone(m, 'sideA', lambda Q: np.minimum(o('gs') - .02, .03 - o('gr')), 10, mask=lambda m: m.N[:, 1] - .3)
@@ -144,13 +147,14 @@ def construire(D, lod, hero):
     S.update(Yi=m.yinv, Xi=m.xinv, g=[(S['xw'], 0, 0)] * 3 + [(S['xt'], S['xr'] + .3, .25)]); hw, wr = S['hw'], S['wr']; C = Car(); vitres(m, S); face_av(m, S); face_ar(m, S); joints(m, S); m.yinv = lambda y: y
     if S.get('feux_seuls'): return c.extraire_feux(m, S)
     if S.get('garni'):                                                        # SUV : protections noires d'ailes et de bas de caisse
-        R = wr + S['garde'] + S['garni']; dyy = S['yb'] - .175; zone(m, 'sideA', lambda Q: np.maximum(np.maximum(R - np.hypot(Q[:, 0] - S['a0'], Q[:, 1] - wr), R - np.hypot(Q[:, 0] - S['ax'][1], Q[:, 1] - wr)), np.minimum(.325 + dyy * 1.5 - Q[:, 1], 1.45 - np.abs(Q[:, 0] - .05))), 2, r=0, only=(0,), mask=lambda m: np.minimum(m.N[:, 2] - .15, .75 - m.P[:, 1]))
+        R = wr + S['garde'] + S['garni']; dyy = S['yb'] - .175; zone(m, 'sideA', lambda Q: np.maximum(np.maximum(R - np.hypot(Q[:, 0] - S['a0'], Q[:, 1] - wr), R - np.hypot(Q[:, 0] - S['ax'][1], Q[:, 1] - wr)), np.minimum(.325 + dyy * 1.5 - Q[:, 1], 1.45 - np.abs(Q[:, 0] - .05))), 2, r=0, only=(0,), mask=lambda m: np.minimum(m.N[:, 2] - .15, S.get('garnih', .75) - m.P[:, 1]))
     if S.get('livree'): S['livree'](m, S)
     S['X'] = lambda x: x
     zone(m, 'sideA', lambda Q: np.minimum(S.get('seuil', .245 + S['yb'] - .175) - Q[:, 1], 1.2 - np.abs(Q[:, 0])), 10)
     recess(m, 1, .003, 10); recess(m, 4, .008, 10); recess(m, 7, .050, 7); recess(m, 14, .012, 7); recess(m, 15, .003, 7); recess(m, 13, .002, 13)
     ga = S['garde']; hole = lambda a: (lambda Q: np.where(Q[:, 1] > wr, wr + ga - np.hypot(Q[:, 0] - a, Q[:, 1] - wr), wr + ga - np.abs(Q[:, 0] - a)))
     for a in S['ax']: zone(m, 'sideA', hole(a), 9, only=range(0, 40), mask=lambda m: m.P[:, 2] - .45)
+    if S.get('affleur'): S['affleur'](m, S)
     m.drop(9); hem(m, S, wr + ga, .42, 0, 16); recess(m, 3, .009, 3)
     K, K2, DK = c.K, c.K2, c.DK; ZM = {0: ('paint', None), 1: ('glass', None), 2: ('det', K2), 3: ('det', (.006, .006, .007)), 4: ('glass', None), 5: ('lensF', None), 6: ('lensR', None), 7: ('det', (.008, .008, .009)), 8: ('bright', None), 10: ('det', K), 12: ('det', (.16, .006, .005)), 13: ('glass', None), 14: ('det', DK), 15: ('bright', None), 16: ('det', DK)}
     ZM.update({18: ('det', K2), 19: ('det', K2)}); ZM.update(S.get('couleurs', {}))
@@ -158,10 +162,10 @@ def construire(D, lod, hero):
     for z, (mat, col) in ZM.items():
         f = m.F[m.R == z]
         if len(f): C.add(mat, (m.P, m.N, f), col, w=0, mirror=True)
-    if hero: S['dash'] = (S['cowl'] - .27, float(S['belt'](S['cowl'])) - .085); S['seat'] = (S['cowl'] - .86, float(S['belt'](0)) - .955 + S.get('siege', 0)); c.interior(C, m, S)
+    if hero: S['dash'] = (S['cowl'] - .27, float(S['belt'](S['cowl'])) - .085); S['seat'] = (S['cowl'] - .86, float(S['belt'](0)) - .955 + S.get('siege', 0)); (S.get('habitacle') or c.interior)(C, m, S)
     for a in S['ax']:
         R = wr + ga; t = np.linspace(.02, np.pi - .02, 26); p = np.stack([a + R * np.cos(t), wr + R * np.sin(t)], 1); q = np.vstack([[a, wr, .42], np.c_[p, np.full(len(p), .42)]]); F = np.array([[0, i, i + 1] for i in range(1, len(p))]); n = smooth(q, F, 60); n = n if n[1][0, 2] > 0 else (n[0], -n[1], n[2][:, ::-1]); C.add('det', n, DK, mirror=True, lod=1)
-    C.add('det', rbox(((S['xf'] + S['xr']) / 2, S['yb'] + .045, 0), (S['xf'] - S['xr'] - .75, .05, 1.16), .02, 1), DK, lod=1); c.wheels(C, S)
+    C.add('det', rbox(((S['xf'] + S['xr']) / 2, S['yb'] + .045, 0), (S['xf'] - S['xr'] - .75, .05, 1.16), .02, 1), DK, lod=1); (S.get('jantes') or c.wheels)(C, S)
     # éléments rapportés
     def bout(y, sg): lo, hi = 0., 3.; 
     def nez(y, sg):
@@ -170,8 +174,8 @@ def construire(D, lod, hero):
         return sg * lo
     for y, sg in ((S['plF'], 1), (S['plR'], -1)): C.add('det', outw(rbox((nez(y, sg) - sg * .004, y, 0), (.030, .130, .545), .006, 2)), K, lod=2)
     S['bouts'] = (nez(S['plF'], 1), nez(S['plR'], -1)); yh = S['pli'][0] + S['pli'][1] * .35 + S.get('dpoi', .035)
-    c.handle(C, S, m, S['bp'] + .10, yh, .19); c.handle(C, S, m, S['ax'][1] + .30, yh + S['pli'][1] * .33, .19)
-    xm = S['xw'] - .30; c.mirror(C, S, m, xm, float(S['belt'](xm)) + .062, .96)
+    if not S.get('affleur'): c.handle(C, S, m, S['bp'] + .10, yh, .19); c.handle(C, S, m, S['ax'][1] + .30, yh + S['pli'][1] * .33, .19)
+    xm = S['xw'] - .30; (S.get('retroviseur') or c.mirror)(C, S, m, xm, float(S['belt'](xm)) + .062, .96)
     x, y = S['aileron']; C.add('lensR', outw(rbox((x, y, 0), (.008, .011, .34), .002, 1)), lod=2)
     for z0, z1 in ((-.56, .08), (.06, .60)):
         z = np.linspace(z0, z1, 7); yy = S['cowl_y'] + .030; C.add('det', tube(np.stack([S['xw'] - .030 * S['cot'] - S['bw'] * (np.abs(z) / .7) ** 2.2 + .014, 0 * z + yy, z], 1), .006, 5), K, lod=2)

@@ -152,8 +152,18 @@ def simplify(P, N, F, target, lock=False, wn=.35, err=.2, own=None):
     idx = np.ascontiguousarray(G.astype(np.uint32).ravel()); dst = np.zeros_like(idx); V = np.ascontiguousarray(P.astype(np.float32)); A = np.ascontiguousarray(N.astype(np.float32)); w = np.full(3, wn, np.float32)
     n = fn(dst.ctypes.data, idx.ctypes.data, len(idx), V.ctypes.data, len(V), 12, A.ctypes.data, 12, w.ctypes.data, 3, None, int(target) * 3, err, 0, None); return us[first][dst[:n].reshape(-1, 3).astype(int)]
 
+def deplier(P, N, F, C):
+    """coordonnées de texture en mètres, projetées selon la face dominante de chaque triangle (sommets dédoublés aux changements d'axe)"""
+    n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); ax = np.abs(n).argmax(1); K = np.repeat(ax, 3) * len(P) + F.ravel(); u, inv = np.unique(K, return_inverse=True); v = u % len(P); a = u // len(P)
+    Q = P[v]; uv = np.where((a == 0)[:, None], Q[:, [2, 1]], np.where((a == 1)[:, None], Q[:, [2, 0]], Q[:, [0, 1]])); return Q, N[v], inv.reshape(-1, 3), C[v], uv
+def deplier_pneu(P, N, F, c):
+    """u : tour de roue × 12 ; v : 0 → .5 flanc (jante → épaule), .5 → 1 bande de roulement ; coutures dédoublées"""
+    q = P - c; r = np.hypot(q[:, 0], q[:, 1]); R = r.max(); a = np.arctan2(q[:, 1], q[:, 0]) / (2 * np.pi); r0 = r.min(); w = np.abs(q[:, 2]).max(); G = F.reshape(-1); at = a[G].reshape(-1, 3); at = np.where(at - at[:, :1] > .5, at - 1, np.where(at - at[:, :1] < -.5, at + 1, at))
+    roul = (r[F].min(1) > R - .024); v = np.where(np.repeat(roul, 3), .5 + .5 * np.clip((q[G, 2] / w + 1) / 2, .004, .996), .5 * np.clip((r[G] - r0) / (R - r0), .004, .996)); s = np.sign(q[G, 2])
+    U = np.stack([at.ravel() * 12 * np.where(np.repeat(roul, 3), 1, 1), v], 1); K = np.hstack([G[:, None], np.round(U * 4096)]).astype(np.int64); _, first, inv = np.unique(K, axis=0, return_index=True, return_inverse=True); return P[G[first]], N[G[first]], inv.reshape(-1, 3), U[first]
+MATIERES = ['cuir', 'tissu', 'grain', 'moquette', 'laque', 'alu', 'lueur', 'capot', 'base']
 def write_glb(path, nodes):
-    buf = bytearray(); bv, acc, meshes, nd = [], [], [], []; mats = ['paint', 'glass', 'det', 'bright', 'lensF', 'lensR', 'tire', 'rim']; J = {'asset': {'version': '2.0', 'generator': 'periph-rush carkit'}, 'scene': 0, 'materials': [{'name': m, 'pbrMetallicRoughness': {}} for m in mats]}
+    buf = bytearray(); bv, acc, meshes, nd = [], [], [], []; mats = ['paint', 'glass', 'det', 'bright', 'lensF', 'lensR', 'tire', 'rim'] + (MATIERES if any(k in MATIERES for ms in nodes.values() for k in ms) else []); J = {'asset': {'version': '2.0', 'generator': 'periph-rush carkit'}, 'scene': 0, 'materials': [{'name': m, 'pbrMetallicRoughness': {}} for m in mats]}
     def add(a, target, ty, ct, norm=False, mm=False):
         while len(buf) % 4: buf.append(0)
         o = len(buf); b = a.tobytes(); buf.extend(b); bv.append({'buffer': 0, 'byteOffset': o, 'byteLength': len(b), 'target': target}); q = {'bufferView': len(bv) - 1, 'componentType': ct, 'count': len(a) if ty != 'SCALAR' else a.size, 'type': ty}
@@ -169,8 +179,13 @@ def write_glb(path, nodes):
                 u, inv = np.unique(F, return_inverse=True); Ps.append(P[u]); Ns.append(N[u]); Fs.append(inv.reshape(-1, 3) + off); off += len(u); c = np.array(C if C is not None else (.02, .02, .022)); Cs.append(np.tile(c, (len(u), 1)))
             if not Ps: continue
             P = np.vstack(Ps).astype(np.float32); N = np.vstack(Ns).astype(np.float32); F = np.vstack(Fs); C = np.vstack(Cs)
+            uv = None
+            if mat == 'tire' and any(k == 'rim' for k in ms) and len(P) > 1500:
+                c0 = (P.min(0) + P.max(0)) / 2; P, N, F, uv = deplier_pneu(P, N, F, c0); C = np.zeros((len(P), 3)); P = P.astype(np.float32); N = N.astype(np.float32)
+            elif mat in MATIERES[:4]: P, N, F, C, uv = deplier(P, N, F, C); P = P.astype(np.float32); N = N.astype(np.float32)
             at = {'POSITION': add(P, 34962, 'VEC3', 5126, mm=True), 'NORMAL': add(N, 34962, 'VEC3', 5126)}
-            if mat == 'det': at['COLOR_0'] = add(np.hstack([np.clip(C * 255, 0, 255).round(), np.full((len(C), 1), 255)]).astype(np.uint8), 34962, 'VEC4', 5121, norm=True)
+            if uv is not None: at['TEXCOORD_0'] = add(uv.astype(np.float32), 34962, 'VEC2', 5126)
+            if mat == 'det' or mat in MATIERES[:7]: at['COLOR_0'] = add(np.hstack([np.clip(C * 255, 0, 255).round(), np.full((len(C), 1), 255)]).astype(np.uint8), 34962, 'VEC4', 5121, norm=True)
             prims.append({'attributes': at, 'indices': add(F.astype(np.uint32 if len(P) > 65535 else np.uint16).ravel(), 34963, 'SCALAR', 5125 if len(P) > 65535 else 5123), 'material': mats.index(mat)})
         if prims: meshes.append({'name': name, 'primitives': prims}); nd.append({'name': name, 'mesh': len(meshes) - 1})
     J.update(scenes=[{'nodes': list(range(len(nd)))}], nodes=nd, meshes=meshes, accessors=acc, bufferViews=bv, buffers=[{'byteLength': len(buf)}])
