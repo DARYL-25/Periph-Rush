@@ -4,7 +4,7 @@ D='/home/claude/lyon/'
 O=json.load(open(D+'pano_s.json'))
 def get(o,k='sd'):
     f=D+'ph/'+o['id']+'_'+k+'.jpg'
-    if not os.path.exists(f): subprocess.run(['curl','-s','-L','-m','60','-o',f,o[k]])
+    if not os.path.exists(f) or os.path.getsize(f)<5000: subprocess.run(['curl','-s','-f','-L','--retry','5','--retry-all-errors','-m','90','-o',f,o[k]])
     return cv2.imread(f)
 def persp(im,yaw,pitch=0,fov=85,w=640,h=400):
     H,W=im.shape[:2];f=w/2/np.tan(np.radians(fov/2))

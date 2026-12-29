@@ -290,16 +290,17 @@ export class Fleet {
   update(dt, camera) {
     this.time += dt;
     const camPos = camera.getWorldPosition(this.camPos);
-    const k = (this.lodScale ?? 1) * (this.handles.size > 90 ? 0.75 : 1);
+    let nb = 0; for (const h of this.handles) if (!h.decor) nb++;   // v67 : les voitures du quai de Lyon ne comptent pas
+    const k = (this.lodScale ?? 1) * (nb > 90 ? 0.75 : 1);
     let D1 = (LOD_DIST * k) ** 2;
     const D2 = (LOD_DIST2 * k) ** 2;
     // v20 : au plus nearCap véhicules en haute définition (bouchons : des dizaines de
     // voitures à moins de 34 m) — on garde les plus proches, les autres passent en LOD
     const cap = this.nearCap ?? 14;
-    if (this.handles.size > cap) {
+    if (nb > cap) {
       const ds = this._ds || (this._ds = []);
       ds.length = 0;
-      for (const h of this.handles) if (h.visible) { const q = h.group.position.distanceToSquared(camPos); if (q < D1) ds.push(q); }
+      for (const h of this.handles) if (h.visible && !h.decor) { const q = h.group.position.distanceToSquared(camPos); if (q < D1) ds.push(q); }
       if (ds.length > cap) { ds.sort((a, b) => a - b); D1 = ds[cap - 1] + 0.01; }
     }
     for (const b of this.buckets.values()) { b.near.begin(); b.brakeGeo?.begin(); b.blinkGeo?.L.begin(); b.blinkGeo?.R.begin(); b.far?.begin(); b.ufar?.begin(); if (b.wheels) for (const l of b.wheels.layers) l.begin(); }
@@ -315,7 +316,7 @@ export class Fleet {
       g.updateMatrix();
       const base = g.matrix;
       const d2 = g.position.distanceToSquared(camPos);
-      const lod = b.ufar && d2 > D2 ? b.ufar : b.far && d2 > D1 ? b.far : b.near;
+      const lod = b.ufar && d2 > D2 ? b.ufar : b.far && d2 > (h.decor ? 196 : D1) ? b.far : b.near;
       this._m.multiplyMatrices(base, b.rot);
       lod.push(this._m, h.color, null, h.liv);
       // roues proches : rotation selon la vitesse, braquage des roues avant
@@ -335,7 +336,7 @@ export class Fleet {
           w.layer.push(this._w2);
         }
       }
-      if (d2 > 260 * 260) continue; // détails invisibles au loin
+      if (d2 > (h.decor ? 14400 : 67600)) continue; // détails invisibles au loin
       for (const pl of b.plates) this.pushLocal(this.L.plate, base, pl, h.plateUV);
       if (h.brake.visible && b.brakeGeo) { this._m.multiplyMatrices(base, b.rot); b.brakeGeo.push(this._m); for (const q of b.halo.stop) this.pushLocal(this.L.haloR, base, q); } else if (h.brake.visible) for (const q of b.brakes) this.pushLocal(this.L.brake, base, q);
       if (h.blink && blinkOn(h)) {

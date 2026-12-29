@@ -6,6 +6,8 @@ HAUT=RA['haut']; BATR=RA['bati']
 def val(A,x,z): i=np.clip(((x-rx)*2).astype(int),0,A.shape[1]-1);j=np.clip(((z-rz)*2).astype(int),0,A.shape[0]-1);return A[j,i]
 SPL=cv2.GaussianBlur(cv2.medianBlur(SP.astype(np.float32),5),(0,0),1.2)
 RES=.1
+import shapely
+QU=pickle.load(open(D+'quai_part.pkl','rb'))[1].buffer(-.05) if os.path.exists(D+'quai_part.pkl') else None
 def lim(s):  # bornes latérales du sol, gauche / droite (m)
     return -70,75
 def chunk_sol(c):
@@ -19,6 +21,7 @@ def chunk_sol(c):
     # raccord doux avec la rive à droite quand le niveau est voisin
     e=L-(SR+1.7); k=(e>=0)&(e<5)&(np.abs(y-hS)<1.2); y=np.where(k,y+(hS-.02-y)*np.clip(1-e/5,0,1)*(np.abs(y-hS)<1.2),y)
     y=np.where((s[:,None]>2412)&(s[:,None]<2830)&(L>18),y-.45,y)
+    if QU is not None: from shapely import contains_xy as cx; y=np.where(cx(QU,np.broadcast_to(s[:,None],y.shape),np.broadcast_to(L,y.shape)),y-.45,y)
     bat=val(BATR,x,z)>0
     # triangles
     ns,nl=y.shape; idx=np.arange(ns*nl).reshape(ns,nl); tri=[]

@@ -1,0 +1,16 @@
+# retire du photomaillage proche ce que les façades planes et le quai redessiné remplacent
+from quai_mesh import *; from fac6 import PAN,latp; import shutil,glob; from coins import COINS
+from shapely import contains_xy
+O=D_+'out/'; os.makedirs(D_+'b_orig',exist_ok=True); D2_=DOM.buffer(.2)
+NE=[(1270,1372)]
+for c in range(3,33):
+    f=O+f'b{c}.bin'; o=D_+f'b_orig/b{c}.bin'
+    if not os.path.exists(o): shutil.copy2(f,o)
+    b=open(o,'rb').read(); nv,ni=np.frombuffer(b,np.uint32,2); q=np.frombuffer(b,'<f4',6,8); k=32; p=np.frombuffer(b,np.uint16,nv*4,k).reshape(-1,4)[:,:3]/65535*q[3:]+q[:3]; t0=k+nv*16; dt=np.uint16 if nv<65536 else np.uint32; ix=np.frombuffer(b,dt,ni,t0).reshape(-1,3)
+    ce=p[ix].mean(1); s,l=sl(ce[:,0],ce[:,2]); cut=np.zeros(len(ix),bool); y=ce[:,1]-alt(np.clip(s,320,3299),np.clip(l,14,36.5))
+    cut|=contains_xy(D2_,s,l)&(y<np.where(l>32,9,7))&(l>13)
+    for a,b_,l0,l1,h0,h1 in PAN:
+        m=(s>=a-.1)&(s<=b_+.1); L=l0+(l1-l0)*(s-a)/(b_-a); H=h0+(h1-h0)*(s-a)/(b_-a); cut|=m&(l<L+.9)&(l>13)&(y<H-.15)
+    for e,sg,L,dep,w0,w1,H in COINS: cut|=(np.abs(s-e)<1.3)&(l>L-.5)&(l<L+dep)&(y<H-.1)&(sg*(s-e)>-1.0)
+    cut|=(s>1270)&(s<1372)&(l>20)&(l<54)
+    j=ix[~cut]; open(f,'wb').write(np.array([nv,j.size],np.uint32).tobytes()+b[8:t0]+j.astype(dt).tobytes()); print(c,len(ix),int(cut.sum()),end=' | ')

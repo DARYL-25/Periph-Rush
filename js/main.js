@@ -17,6 +17,7 @@ import { World } from './world.js';
 import { LyonTrack } from './lyon-track.js';
 import { LyonWorld } from './lyon-world.js';
 import { outilsLyon, texLyon, boucleLyon } from './lyon-boot.js';
+import { Quai } from './lyon-quai.js';
 import { loadSignFont } from './signs.js';
 import { Livrees } from './livrees.js';
 import { Ambience } from './weather.js';
@@ -177,6 +178,7 @@ async function boot() {
 
   const fleet = new Fleet(THREE, scene, factory, plates);
   const traffic = new Traffic(THREE, scene, track, factory, fleet);
+  const quai = LYON ? new Quai(track, fleet, traffic) : null;
   const events = new Events(THREE, scene, track, factory, world);
   const player = new Player(THREE, scene, track, factory);
   player.input = ui.input;
@@ -475,6 +477,7 @@ async function boot() {
     const drawScene = () => {
       fleet.wet = ambience.wet;
       fleet.night = ambience.headlightsOn;
+      if (quai) quai.update(state === 'paused' ? 0 : rawDt, player.s);
       fleet.update(rawDt, camera);
       game.beforeRender(rawDt, camera, renderer);
       present(scene, camera, { dt: rawDt });
@@ -520,7 +523,7 @@ async function boot() {
   // hook de debug/tests (console)
   window.__periph = {
     realTex, pipe, cine, present,
-    THREE_: THREE, renderer, scene, camera, track, world, traffic, events, player, game, ambience, prog, fleet,
+    THREE_: THREE, renderer, scene, camera, track, world, traffic, events, player, game, ambience, prog, fleet, quai,
     fps: () => fpsEMA, state: () => state, tier: () => qualityTier,
     // mini-capture : rend une frame et renvoie un JPEG data-URL (test hors écran)
     snap: (w = 420, q = 0.6) => {

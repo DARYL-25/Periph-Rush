@@ -2,7 +2,7 @@ import sys,time,json
 from playwright.sync_api import sync_playwright
 def run(S,st=3,out='/tmp/j',w=1180,h=545,hour=14.5,q='',cam=None,extra='',dt=0):
     with sync_playwright() as p:
-        b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); pg=b.new_page(viewport={'width':w,'height':h})
+        b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); pg=b.new_page(viewport={'width':w,'height':h}); pg.set_default_timeout(150000)
         pg.on('pageerror',lambda e:print('ERR',str(e)[:600])); pg.on('console',lambda m:print('C',m.type,m.text[:400]) if m.type in('error','warning') and 'GL Driver' not in m.text else None); pg.on('response',lambda r:print(r.status,r.url) if r.status>=400 else None)
         pg.goto('http://127.0.0.1:8814/?test&ville=lyon'+q); t=time.time()
         while time.time()-t<260 and not pg.evaluate('!!(window.__periph&&window.__periph.step)'): time.sleep(1)

@@ -3,7 +3,7 @@ s=G[0]; P='/home/claude/periph-rush/'
 R=lambda a,n=2:[round(float(q),n) for q in a]
 ax=np.arange(0,3301,2.); X=np.interp(ax,s,G[1]);Z=np.interp(ax,s,G[2]); k=np.arange(0,3301,5)
 xz=[];[xz.extend((round(float(a),2),round(float(b),2))) for a,b in zip(X,Z)]
-A=json.load(open(D+'arbres_pilote.json')); fl=[v+0.0 if v else 0 for o in A for v in o]  # -0.0 interdit (pack-data)
+A=json.load(open(D+'arbres_pilote.json')); fl=[v for o in A for v in o]
 sg=[]  # niveau du terrain à droite / à gauche de la plateforme
 def lig(l): X,Z,tx,tz=frame(G,np.minimum(k,3299).astype(float)); return sol(X-tz*l,Z+tx*l)
 SR=T['SR'][k];NO=T['NO'][k]

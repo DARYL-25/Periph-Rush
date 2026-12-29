@@ -15,6 +15,8 @@ import { RealWorld } from './real.js';
 import { treeGeo51, tuftGeo } from './vegetation.js';
 import { panneauLyon, disque, ecranLyon } from './lyon-panneaux.js';
 import * as TX from './textures.js';
+import { matQuai, buisson } from './lyon-quai.js';
+import { LY_HAIES, LY_LAMPES } from './lyon-quai-data.js';
 
 const DIR = 'assets/lyon/', W1 = [1, 1, 1], EAU = -2.65, NC = LY_FIN / 100;
 // béton des murets lyonnais : gris-brun, tête plus claire
@@ -30,8 +32,9 @@ export class LyonWorld {
     // arbres : même feuillage que Paris
     const R = Object.create(RealWorld.prototype); R.T = THREE; R.tex = tex; this.leafMat = R.makeLeafMat();
     this.real = { mat: this.mats.photo, leafMat: this.leafMat, lamps: this.lampU, winT: { value: 0 }, update() {} };
-    this.arb = [0, 1].map((v) => [0, 1, 2, 3, 4, 5].map((k) => ({ near: treeGeo51(THREE, k, 0, v), mid: treeGeo51(THREE, k, 1, v), far: treeGeo51(THREE, k, 2, v) }))); this.herbe = tuftGeo(THREE);
+    this.arb = [0, 1].map((v) => [0, 1, 2, 3, 4, 5].map((k) => ({ near: treeGeo51(THREE, k, 0, v), mid: treeGeo51(THREE, k, 1, v), far: treeGeo51(THREE, k, 2, v) }))); this.herbe = tuftGeo(THREE); this.buis = buisson(THREE);
     this.arbres = new Map(); for (let i = 0; i < LY_ARBRES.length; i += 7) { const c = Math.floor(LY_ARBRES[i] / 100); if (!this.arbres.has(c)) this.arbres.set(c, []); this.arbres.get(c).push(LY_ARBRES.slice(i, i + 7)); }
+    this.haies = new Map(); for (let i = 0; i < LY_HAIES.length; i += 4) { const c = Math.floor(LY_HAIES[i] / 100); if (!this.haies.has(c)) this.haies.set(c, []); this.haies.get(c).push(LY_HAIES.slice(i, i + 4)); }
     this.fixe();
   }
 
@@ -63,21 +66,21 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     const tx = (n) => { const t = new T.TextureLoader().load(DIR + n); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };
     const m = {
       photo, road: route, sol, musee: patch(new T.MeshStandardMaterial({ roughness: .42, metalness: .30, side: DS }), 'diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.04)) * vec3(.56, .56, .555);', 'lymusee'),
-      muret: new T.MeshLambertMaterial({ map: tx('muret.webp'), vertexColors: true, side: DS }), mur: new T.MeshLambertMaterial({ map: tx('mur.webp'), vertexColors: true, side: DS }), tag: new T.MeshLambertMaterial({ map: tx('tag.webp'), vertexColors: true, side: DS }),
+      muret: new T.MeshLambertMaterial({ map: tx('muret.webp'), vertexColors: true, side: DS }), mur: new T.MeshLambertMaterial({ map: tx('mur.webp'), vertexColors: true, side: DS }), tag: new T.MeshLambertMaterial({ map: tx('tag.webp'), vertexColors: true, side: DS }), mural: new T.MeshLambertMaterial({ map: tx('mural.webp'), vertexColors: true, side: DS }),
       struct: null, concrete: new T.MeshLambertMaterial({ vertexColors: true, side: DS }), metal: new T.MeshPhongMaterial({ vertexColors: true, shininess: 40, specular: 0x333333, side: DS }),
       lamp: new T.MeshBasicMaterial({ color: 0x3a3f45 }), tunnelLight: new T.MeshBasicMaterial({ color: 0xffdfa0 }),
       lampGlow: new T.PointsMaterial({ map: TX.glowTexture(T, '255,226,190'), size: 5.5, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, sizeAttenuation: true }),
       bld: new T.MeshLambertMaterial({ color: 0x888888, emissive: 0xffffff, emissiveIntensity: 0 }), paint: new T.MeshLambertMaterial({ color: 0xffffff }), signCache: new Map(),
       eau: new T.MeshStandardMaterial({ color: 0x3a4d43, roughness: .13, metalness: .2, envMapIntensity: 1.5 }),
     };
-    m.muret.cineKind = m.mur.cineKind = m.tag.cineKind = m.metal.cineKind = m.concrete.cineKind = 'pbr'; m.struct = m.muret; m.buildings = [m.bld]; this.eauU = { value: 0 };
+    m.muret.cineKind = m.mur.cineKind = m.tag.cineKind = m.mural.cineKind = m.metal.cineKind = m.concrete.cineKind = 'pbr'; m.struct = m.muret; m.buildings = [m.bld]; this.eauU = { value: 0 };
     m.eau.onBeforeCompile = (sh) => { sh.uniforms.uT = this.eauU; sh.uniforms.uSunK = sun; sh.uniforms.uNo = { value: no };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uT; uniform float uSunK; uniform sampler2D uNo;\nfloat ond(vec2 p) { return texture2D(uNo, p * .021 + vec2(uT * .0035, uT * .006)).r + .6 * texture2D(uNo, p * .067 - vec2(uT * .009, -uT * .012)).g + .35 * texture2D(uNo, p * .21 + vec2(uT * .02, uT * .03)).r; }')
         .replace('#include <normal_fragment_maps>', `{ vec2 p = vW.xz; float d = length(vViewPosition), e = .5 + d * .006, h0 = ond(p); vec3 w = normalize(vec3((h0 - ond(p + vec2(e, 0.0))) / e, 1.0 / (.045 + .55 / (1.0 + d * .03)), (h0 - ond(p + vec2(0.0, e))) / e)); normal = normalize((viewMatrix * vec4(w, 0.0)).xyz); }`)
         .replace('#include <emissivemap_fragment>', '{ float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0); totalEmissiveRadiance += vec3(.20, .30, .36) * fr * uSunK * .75; }')
         .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .8 + .5 * texture2D(uNo, vW.xz * .0042).r;'); };
-    m.eau.customProgramCacheKey = () => 'lyeau';
+    m.eau.customProgramCacheKey = () => 'lyeau'; m.quai = matQuai(T, no, lamp); m.quai.cineKind = 'surf';
     return m;
   }
   ambienceHooks() { return { roadMat: this.mats.road, buildingMats: this.mats.buildings, lampMat: this.mats.lamp, tunnelLightMat: this.mats.tunnelLight, lampGlowMat: this.mats.lampGlow, paintMat: this.mats.paint }; }
@@ -96,6 +99,11 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
   async tuile(f, mat, t2) {
     const T = this.T, [d, t] = await Promise.all([this.mo(f), new Promise((ok, ko) => this.o.ktx.load(DIR + (t2 || f) + '.ktx2', ok, undefined, ko))]);
     t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const m = new T.Mesh(d.g, this.avec(mat, t)); m.position.set(...d.lo); m.scale.set(...d.ex); m.updateMatrix(); m.matrixAutoUpdate = false; m.receiveShadow = true; m.userData.t = t; return m;
+  }
+  // sol du quai : même paquet que les autres maillages, mais couleur et matière à la place des coordonnées de texture
+  async quai(k) {
+    const T = this.T, d = await this.mo('q' + k), a = d.g.getAttribute('uv').data; d.g.deleteAttribute('uv'); d.g.setAttribute('mat4c', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(new Uint8Array(a.array.buffer), 16), 4, 12, true));
+    const m = new T.Mesh(d.g, this.mats.quai); m.position.set(...d.lo); m.scale.set(...d.ex); m.updateMatrix(); m.matrixAutoUpdate = false; m.receiveShadow = true; m.userData.q = 1; return m;
   }
   avec(mat, map) { const m = mat.clone(); m.map = map; m.cineKind = mat.cineKind; m.cineWin = mat.cineWin; m.cineLite = mat.cineLite; m.userData = {}; return m; }
   essai(f, n = 0) { return f().catch((e) => { if (n > 5) { console.warn('Lyon', e); return null; } return new Promise((r) => setTimeout(r, 400 * (n + 1))).then(() => this.essai(f, n + 1)); }); }
@@ -136,12 +144,12 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
   construire(k) {
     const T = this.T, g = new T.Group(), c = { group: g, geoms: [], lod: [], pret: null }; this.chunks.set(k, c); this.scene.add(g);
     const s0 = k * 100, rows = []; for (let i = 0; i <= 20; i++) rows.push(this.rangee(Math.min(LY_FIN - .5, s0 + i * 5)));
-    const B = {}; for (const n of ['muret', 'mur', 'tag', 'metal', 'concrete']) B[n] = new Batch();
+    const B = {}; for (const n of ['muret', 'mur', 'tag', 'mural', 'metal', 'concrete']) B[n] = new Batch();
     const ctx = { c, B, rows, s0, s1: s0 + 100, k, rd: rng(7700 + k), g };
     this.bords(ctx); this.candelabres(ctx); this.ponts(ctx); this.portiques(ctx); this.treillis(ctx); this.vegetation(ctx);
     for (const n in B) { const geo = B[n].build(T); if (!geo) continue; c.geoms.push(geo); const m = new T.Mesh(geo, this.mats[n]); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); }
     const L = this.o.liste, pose = (m) => { if (!m) return; if (c.mort) { m.userData.t.dispose(); m.geometry.dispose(); return; } g.add(m); };
-    c.pret = Promise.all([this.essai(() => this.chaussee(ctx)).then(pose), L.s.includes(k) && this.essai(() => this.tuile('s' + k, this.mats.sol)).then(pose), L.b.includes(k) && this.essai(() => this.tuile('b' + k, this.mats.photo)).then((m) => { if (m) c.bat = m; pose(m); })]);
+    c.pret = Promise.all([this.essai(() => this.chaussee(ctx)).then(pose), L.s.includes(k) && this.essai(() => this.tuile('s' + k, this.mats.sol)).then(pose), L.q?.includes(k) && this.essai(() => this.quai(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.geoms.push(m.geometry); g.add(m); }), ...(L.v || []).filter((n) => n[0] === k).map((n) => this.essai(() => this.tuile(n[1], this.mats.photo)).then(pose)), L.b.includes(k) && this.essai(() => this.tuile('b' + k, this.mats.photo)).then((m) => { if (m) c.bat = m; pose(m); })]);
     return c;
   }
   // chaussée : bande texturée par l'image réelle redressée le long de l'axe
@@ -200,8 +208,11 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     // écran anti-bruit de La Mulatière : lames sombres et vitrage vert en tête
     const ec = (r) => dans(r.s, [2905, 3055]); band(B.metal, rows, (r) => (ec(r) ? [r.SR + 2.2, r.h + .1] : null), (r) => (ec(r) ? [r.SR + 2.25, r.h + 3.1] : null), [.022, .022, .024], 4, 1); band(B.metal, rows, (r) => (ec(r) ? [r.SR + 2.25, r.h + 3.1] : null), (r) => (ec(r) ? [r.SR + 2.35, r.h + 4.3] : null), [.07, .30, .22], 4, 1);
     for (let s = Math.max(2905, ctx.s0); s < Math.min(3055, ctx.s1); s += .5) { const r = this.rangee(s); boxAt(B.metal, r, r.SR + 2.18, r.h + .1, .09, 3.0, .07, [.03, .03, .033]); } for (let s = Math.max(2905, ctx.s0); s < Math.min(3055, ctx.s1); s += 4) { const r = this.rangee(s); boxAt(B.metal, r, r.SR + 2.2, r.h, .16, 4.4, .16, [.045, .05, .05]); }
+    // palissades peintes des terrains en chantier, au fond du trottoir
+    { const pa = (r) => dans(r.s, [1175, 1265], [1450, 1550]); band(B.mural, rows, (r) => (pa(r) ? [34.3, r.gR - .3] : null), (r) => (pa(r) ? [34.3, r.gR + 2.25] : null), W1, 26, 2.55); band(B.metal, rows, (r) => (pa(r) ? [34.25, r.gR + 2.25] : null), (r) => (pa(r) ? [34.36, r.gR + 2.25] : null), [.3, .3, .3], 4, 1); }
     // clôture légère le long du quai Perrache
     this.garde(ctx, (r) => dans(r.s, [335, 500], [2060, 2160]), (r) => r.SR + 1.95, (r) => Math.max(r.gR, r.h - .4), [.05, .055, .055], 1.35, .45, .04);
+    this.garde(ctx, (r) => dans(r.s, [555, 1580]), () => 16.08, (r) => r.h - .45, [.045, .05, .05], 1.15, .4, .035);
     // pont Pasteur / La Mulatière : bordure, garde-corps bleu-gris
     const pt = (r) => dans(r.s, [2210, 2414]); band(B.muret, rows, (r) => (pt(r) ? [r.SR + .32, r.h] : null), (r) => (pt(r) ? [r.SR + .34, r.h + .15] : null), BET2, 5, 1.7); band(B.muret, rows, (r) => (pt(r) ? [r.SR + .34, r.h + .15] : null), (r) => (pt(r) ? [r.SR + .62, r.h + .15] : null), BET2, 5, 1.7);
     const po = (r) => dans(r.s, [2240, 2414]); this.garde(ctx, po, (r) => r.SR + 4.55, hh, [.56, .61, .635], 1.12, .16, .085); band(B.mur, rows, (r) => (po(r) ? [r.SR + 4.75, r.h - 1.9] : null), (r) => (po(r) ? [r.SR + 4.75, r.h + .1] : null), [.6, .64, .66], 6, 6);
@@ -219,6 +230,9 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     for (const [s, w, h, n] of L) { if (s < ctx.s0 || s >= ctx.s1) continue; const r = this.rangee(s), la = w === 1 ? r.SR + 1.5 : w === -1 ? r.NO - 1.4 : w < 0 ? w : Math.min(0, Math.max(-1.9, r.NI / 2 + .05)), y = w === -1 ? r.hN : r.h, c = rgb(0x9a9890);
       for (let k = 0; k < 3; k++) boxAt(B.metal, r, la, y + (k ? h * k / 3 : 0), .17 - k * .035, h / 3 + .02, .17 - k * .035, c);
       const D = n === 2 ? [-1, 1] : n === 1 ? [w === 1 ? -1 : 1] : []; for (const d of D) { this.barre(B.metal, P(r, la, y + h - .1), P(r, la + d * 1.5, y + h + .28), .08, c); boxAt(B.metal, r, la + d * 1.75, y + h + .22, .75, .12, .3, rgb(0x777a7a)); const q = P(r, la + d * 1.75, y + h + .15); pts.push(...q); } }
+    // quai : mâts fins à double crosse, un feu sur la rue, un feu plus bas sur le trottoir
+    for (const [s, l, y] of LY_LAMPES) { if (s < ctx.s0 || s >= ctx.s1) continue; const r = this.rangee(s), c = rgb(0x4c5254), e = s > 2500 ? 7.5 : 8.6; boxAt(B.metal, r, l, y, .24, .9, .24, c); boxAt(B.metal, r, l, y + .9, .13, e - .9, .13, c);
+      this.barre(B.metal, P(r, l, y + e - .1), P(r, l - 1.7, y + e + .22), .07, c); boxAt(B.metal, r, l - 1.95, y + e + .16, .72, .09, .26, c); pts.push(...P(r, l - 1.95, y + e + .1)); if (s < 2500) { this.barre(B.metal, P(r, l, y + 5.2), P(r, l + .9, y + 5.35), .06, c); boxAt(B.metal, r, l + 1.1, y + 5.3, .5, .08, .22, c); pts.push(...P(r, l + 1.1, y + 5.24)); } }
     if (pts.length) { const T = this.T, g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); ctx.c.geoms.push(g); ctx.g.add(new T.Points(g, this.mats.lampGlow)); }
   }
 
@@ -310,7 +324,8 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     for (const kd in par) { const A = par[kd], v = ctx.k % 2, g = this.arb[v][kd]; ['near', 'mid', 'far'].forEach((n, i) => { const m = new T.InstancedMesh(g[n], this.leafMat, A.length); A.forEach((a, j) => { const [, x, y, z, h, r] = a, e = clamp(r * (+kd === 0 ? 1.18 : 1) / (W[kd] * h), .75, 1.8); d.position.set(x, y - .1, z); d.rotation.set(0, (x * 7.3 + z * 3.1) % 6.28, 0); d.scale.set(h * e, h, h * e); d.updateMatrix(); m.setMatrixAt(j, d.matrix); const t = ((x * 13.7 + z * 5.3) % 1 + 1) % 1; col.setRGB(.86 + t * .2, .92 + t * .16, .78 + t * .14); m.setColorAt(j, col); }); m.castShadow = i < 2; m.receiveShadow = true; m.computeBoundingSphere(); G[i].add(m); }); }
     ctx.c.lod.push(G);
     // haies et herbes au pied des murets, îlots
-    const pts = [], rd = ctx.rd; for (const r0 of ctx.rows.slice(0, -1)) for (let k = 0; k < 9; k++) { const r = this.rangee(r0.s + rd() * 5), s = r.s; let l = null, h = .3 + rd() * .5, y = 0; if (s > 335 && s < 520 && k < 6) { l = lerp(r.NI + 1.4, -1, rd()); y = lerp(r.hN, r.h, .5) - .1; } else if (s > 570 && s < 1600) { l = r.SR + 1.8 + rd() * 1.9; y = r.gR - .15; h = .5 + rd() * .9; } else if (s > 2070 && s < 2200 && k < 5) { l = lerp(r.NI + 1.1, -.8, rd()); y = lerp(r.hN, r.h, .5); } if (l !== null) pts.push([...P(r, l, y), h]); }
+    const pts = [], rd = ctx.rd; for (const r0 of ctx.rows.slice(0, -1)) for (let k = 0; k < 9; k++) { const r = this.rangee(r0.s + rd() * 5), s = r.s; let l = null, h = .3 + rd() * .5, y = 0; if (s > 335 && s < 520 && k < 6) { l = lerp(r.NI + 1.4, -1, rd()); y = lerp(r.hN, r.h, .5) - .1; } else if (s > 2070 && s < 2200 && k < 5) { l = lerp(r.NI + 1.1, -.8, rd()); y = lerp(r.hN, r.h, .5); } if (l !== null) pts.push([...P(r, l, y), h]); }
+    const H = this.haies.get(ctx.k); if (H) { const m = new T.InstancedMesh(this.buis, this.leafMat, H.length); H.forEach(([q, l, y, h], j) => { const r = this.rangee(q), p = P(r, l, y); d.position.set(p[0], p[1] - .06, p[2]); d.rotation.set(0, j * 2.4, 0); d.scale.set(.72 + h * .28, h, .72 + h * .28); d.updateMatrix(); m.setMatrixAt(j, d.matrix); const t = rd(); col.setRGB(.74 + t * .30, .47 + t * .16, .55 + t * .2); m.setColorAt(j, col); }); m.castShadow = false; m.receiveShadow = true; m.computeBoundingSphere(); ctx.g.add(m); }
     if (pts.length) { const m = new T.InstancedMesh(this.herbe, this.leafMat, pts.length); pts.forEach((p, j) => { d.position.set(p[0], p[1], p[2]); d.rotation.set(0, j * 1.7, 0); d.scale.set(p[3] * 1.5, p[3], p[3] * 1.5); d.updateMatrix(); m.setMatrixAt(j, d.matrix); col.setRGB(.8 + rd() * .25, .85 + rd() * .15, .62); m.setColorAt(j, col); }); m.receiveShadow = true; m.computeBoundingSphere(); ctx.g.add(m); }
   }
 }

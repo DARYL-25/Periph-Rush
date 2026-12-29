@@ -26,7 +26,7 @@ export async function texLyon(T) {
   return { st: { err: '', light: false }, ensure: async () => true, verify: async () => true, leaves: tex(leaves, true), noise: tex(noise, false, true), road: tex(road, true, true), roadN: tex(roadN, false, true) };
 }
 // fin du tronçon : fondu, puis retour à la sortie de Perrache en gardant vitesse et voie
-export function boucleLyon(world, track, player, traffic) {
+export function boucleLyon(world, track, player, traffic, quai) {
   CFG.SPEED_LIMIT_KMH = 70; const li = document.querySelector('#hud-limit span'); if (li) li.textContent = '70';
   const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4'; document.body.appendChild(v); let op = 0;
   world.fin = (s) => {
