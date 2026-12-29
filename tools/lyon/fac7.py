@@ -35,6 +35,7 @@ def panneau(p,A,ok):
         h_=min(q_[4] for q_ in ps) if len(ps)<3 else (19.5 if a<1500 else 12); i0,i1=int((a-S0)/RES_),int((b-S0)/RES_); h1=A.shape[0]-int(3/RES_);h0=A.shape[0]-int((h_-.8)/RES_); a_=A[h0:h1,i0:i1].reshape(-1,3)[ok[h0:h1,i0:i1].ravel()]; qq=q[q.shape[0]-int((h_-.6)/RF):q.shape[0]-int(3/RF)]
         if len(a_)>500: ga=np.array([np.percentile(a_[:,j],60) for j in range(3)]); gq=np.array([np.percentile(qq[...,j],60) for j in range(3)]); g=np.clip(ga/gq,.7,2.4); g=g.mean()*(g/g.mean())**.75*.95; g*=min(1,236/np.percentile(qq*g,97)); q=q*g
     if a==1073: n=int(2.3/RF); w_=q.shape[1]; o_=int(.6/RF); q[:,:n]=q[:,n+o_:2*n+o_][:,::-1]; q[:,w_-n:]=q[:,w_-2*n-o_:w_-n-o_][:,::-1]
+    if a==538: n=int(.95/RF); q[:,:n]=q[:,n:2*n][:,::-1]
     f=np.clip(q/255,0,1); lu=f.mean(-1,keepdims=True); f=np.clip(lu+(f-lu)*1.12,0,1); f=f*.82+.18*(f*f*(3-2*f)); im=(f*255).astype(np.uint8); G0=float(np.median(ysol(np.linspace(a0,b,40)))); CACHE[key]=(im,a0,ht+.2,G0); return CACHE[key]
 def tuile(k,A,ok):
     s0=S0+50*k; s1=s0+50; ps=[p for p in PAN if p[1]>s0 and p[0]<s1]
