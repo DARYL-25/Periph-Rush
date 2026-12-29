@@ -1170,3 +1170,12 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - Dessins originaux, une signature lumineuse propre par modèle, aucun logo. Une ressemblance recherchée avec un modèle réel demanderait une licence.
 - Trafic : `PARC` + `tirageParc()` (vehicles.js), `parcEnCirculation()` (traffic.js). 8 modèles tirés par partie sur téléphone, 14 sur ordinateur, pondérés par `w` ; les autres ne chargent que `_ufar`. Voitures génériques à 40 % de leur poids.
 - `CATALOG[id].mot` : architecture du moteur (i3, i4).
+
+## v66 — Lyon, premier tronçon (M7, Perrache → Confluence → La Mulatière, 3 km)
+- **Choix de ville** au menu (`settings.ville`, ou `?ville=lyon`) : la page se recharge ; Paris n'est pas touché. Rien de Lyon n'est téléchargé tant qu'on ne choisit pas Lyon (`assets/lyon/`, ≈ 55 Mo, chargés tronçon par tronçon).
+- **Code** : `lyon-track.js` (tracé, même API que Track), `lyon-world.js` (décor), `lyon-panneaux.js`, `lyon-boot.js` (textures KTX2 → ETC2/ASTC/S3TC dans 2 workers, meshopt, fondu de bouclage), `lyon-data.js` (généré).
+- **Repère** : x = E − 841700, z = 6516900 − N (Lambert 93), y = altitude NGF − 165 ; ellipsoïde − 49,42 m. s = 0 à la sortie de la trémie de Perrache ; axe = bord gauche de la chaussée − 1,3 m, si bien que la grille de voies de 3,5 m du jeu tombe sur les lignes réelles.
+- **Sources** (Licence Ouverte) : photomaillage 3D 2023 (3D Tiles `data.grandlyon.com/files/grandlyon/2023/mesh`), LiDAR 2023, orthophoto 5 cm 2023, arbres, BD TOPO IGN ; photos Panoramax pour murets, portiques et textes des panneaux.
+- **Chaîne** (`tools/lyon`, dossier de données `/home/claude/lyon`) : telech → raster → lignes/lignes2/lignes3 → calage → tables → passe1 → nettoie → passe2 → musee → route_tex → sols → arbres → loin p1/p2 → export → paquet.
+  Les bâtiments = triangles du photomaillage, faces invisibles depuis la route supprimées, texture recuite ; chaussée = photomaillage vu de dessus (sans véhicules).
+- **Provisoire** : tronçon ouvert (fondu à s ≈ 3 000 puis retour à Perrache) ; bretelles visibles mais non empruntables ; pas d'événements (moins de 4 voies) ; bus RATP et taxis parisiens retirés du trafic.

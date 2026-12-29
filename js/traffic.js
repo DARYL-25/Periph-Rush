@@ -17,6 +17,8 @@ const CAR_IDS = TRAFFIC_IDS.filter((id) => CATALOG[id].kind !== 'moto');
 const CAR_W = CAR_IDS.map((id) => CATALOG[id].w);
 // v65 : seuls les modèles du parc chargés pour cette partie circulent ; les voitures génériques leur laissent la place
 const GENERIQUES = ['lutece', 'lutece_t', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'tramontane', 'meridien'];
+// Lyon : pas de bus RATP ni de taxis parisiens
+export function parcLyon() { CAR_IDS.forEach((id, i) => { if (['bus', 'bus_noct', 'taxi', 'taxi_b'].includes(id)) CAR_W[i] = 0; }); }
 export function parcEnCirculation(ids) { CAR_IDS.forEach((id, i) => { CAR_W[i] = PARC.includes(id) && !ids.includes(id) ? 0 : CATALOG[id].w * (ids.length && GENERIQUES.includes(id) ? .4 : 1); }); }
 const MOTO_IDS = TRAFFIC_IDS.filter((id) => CATALOG[id].kind === 'moto');
 const MOTO_W = MOTO_IDS.map((id) => CATALOG[id].w);
@@ -1401,7 +1403,8 @@ export class Traffic {
     }
     for (const o of this.oncoming) {
       track.pointAt(o.s, p);
-      const lat = -laneCenter(o.lane);
+      let lat = -laneCenter(o.lane);
+      if (track.oncoming) { const q = track.oncoming(o.s, o.lane); lat = q.lat; p.y = q.y; }   // Lyon : chaussées séparées
       const g = o.bundle.group;
       g.position.set(p.x + p.rx * lat, p.y, p.z + p.rz * lat);
       g.rotation.set(0, Math.atan2(p.tx, p.tz) + Math.PI, 0);

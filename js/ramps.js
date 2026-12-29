@@ -12,6 +12,7 @@ export class Ramps {
     this.track = track;
     this.list = [];
     this.byK = new Map();
+    if (track.lyon) return;
     for (const j of track.junctions) {
       const K = Math.round(j.s), b = BRET[K], P = PROF[K];
       if (!b || !P) continue;

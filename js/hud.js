@@ -70,6 +70,7 @@ export class UI {
     // menus
     const tiltGesture = () => { if (this.prog.data.settings.steerMode === 'inclinaison') { (this.tiltOn ? Promise.resolve() : this.enableTilt()).then(() => setTimeout(() => this.calibrateTilt(), 60)); } };
     $('m-play').onclick = () => { this.audio.click(); tiltGesture(); this.emit('play'); };
+    for (const b of document.querySelectorAll('#ville-seg button')) b.onclick = () => { if (b.dataset.v === this.prog.ville) return; this.audio.click(); this.prog.data.settings.ville = b.dataset.v; this.prog.save(); const u = new URL(location.href); u.searchParams.delete('ville'); setTimeout(() => location.replace(u.href), 120); };
     $('m-garage').onclick = () => { this.audio.click(); this.emit('garage'); };
     $('m-defis').onclick = () => { this.audio.click(); this.show('defis'); };
     $('m-reglages').onclick = () => { this.audio.click(); this.show('reglages'); };
@@ -361,9 +362,11 @@ export class UI {
     if (!this.starts) return;
     const set = this.prog.data.settings;
     const i = this.startIndex(), o = this.starts[i];
-    $('start-name').textContent = o.name;
+    $('start-name').textContent = o.name; const LY = this.prog.ville === 'lyon';
+    for (const b of document.querySelectorAll('#ville-seg button')) b.classList.toggle('sel', b.dataset.v === this.prog.ville);
+    $('ville-desc').textContent = LY ? 'Premier tronçon : 3 km sur la M7' : 'Boulevard périphérique, 35 km';
     const km = ((o.s - this.track.startS + this.track.length) % this.track.length) / 1000;
-    $('start-sub').textContent = `${i + 1}/${this.starts.length} · ${i === 0 ? 'départ historique' : `${km.toFixed(1).replace('.', ',')} km après Maillot`}`;
+    $('start-sub').textContent = `${i + 1}/${this.starts.length} · ${i === 0 ? (LY ? 'sortie de la trémie' : 'départ historique') : `${km.toFixed(1).replace('.', ',')} km après ${LY ? 'Perrache' : 'Maillot'}`}`;
     for (const b of document.querySelectorAll('#traffic-seg button')) b.classList.toggle('sel', +b.dataset.lv === set.traffic);
     $('traffic-desc').textContent = ['Ça roule, place aux chronos', 'Quelques ralentissements', 'Saturé, arrêts, motos en interfile', 'Très chargé, coups de frein, ça repart'][set.traffic] || '';
     $('set-traffic').value = String(set.traffic);
@@ -389,7 +392,7 @@ export class UI {
     const ox = W / 2 - ((x0 + x1) / 2) * k, oy = H / 2 - ((z0 + z1) / 2) * k;
     const P = (x, z) => [ox + x * k, oy + z * k];
     ctx.lineJoin = 'round';
-    const path = () => { ctx.beginPath(); pts.forEach(([x, z], i) => ctx[i ? 'lineTo' : 'moveTo'](...P(x, z))); ctx.closePath(); };
+    const path = () => { ctx.beginPath(); pts.forEach(([x, z], i) => ctx[i ? 'lineTo' : 'moveTo'](...P(x, z))); if (!this.track.lyon) ctx.closePath(); };
     path(); ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 9 * dpr; ctx.stroke();
     path(); ctx.strokeStyle = 'rgba(255,209,43,0.75)'; ctx.lineWidth = 2.2 * dpr; ctx.stroke();
     // trafic : teinte de l'anneau

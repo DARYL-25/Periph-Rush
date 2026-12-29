@@ -20,7 +20,7 @@ const DEFAULT = {
   selected: 'azur', v54: true,
   colors: {},
   challenges: null,
-  settings: { audio: true, haptics: true, autoThrottle: false, sensitivity: 1.0, quality: 'auto', render: 'cine', traffic: 1, startPorte: "Porte d'Ivry", weather: 'auto', startHour: 'auto', radio: true, camera: 'chase' },
+  settings: { audio: true, haptics: true, autoThrottle: false, sensitivity: 1.0, quality: 'auto', render: 'cine', traffic: 1, ville: 'paris', startPorte: "Porte d'Ivry", weather: 'auto', startHour: 'auto', radio: true, camera: 'chase' },
 };
 
 const CHALLENGE_POOL = [
@@ -34,6 +34,8 @@ const CHALLENGE_POOL = [
 export class Progression {
   constructor() {
     this.data = this.load();
+    const u = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ville'); if (u) this.data.settings.ville = u === 'lyon' ? 'lyon' : 'paris';
+    this.ville = this.data.settings.ville === 'lyon' ? 'lyon' : 'paris';
     this.ensureChallenges();
   }
 

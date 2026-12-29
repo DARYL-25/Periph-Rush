@@ -768,3 +768,5 @@ body.tilt-steer #steer { visibility: hidden; }
   #plaque-vue { max-width: 330px; margin-bottom: 6px; }
   #g-plaque { margin-top: 5px; }
 }
+.seg.seg-2 { grid-template-columns: repeat(2, 1fr); }
+.seg-2 button { --c: #ffd12b; padding: 9px 3px; }

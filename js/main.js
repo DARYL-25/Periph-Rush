@@ -14,11 +14,14 @@ import { Mirror } from './mirror.js';
 import { Fleet } from './fleet.js';
 import { VehicleFactory, CATALOG, PARC, PLAYER_IDS, teinte, tirageParc } from './vehicles.js';
 import { World } from './world.js';
+import { LyonTrack } from './lyon-track.js';
+import { LyonWorld } from './lyon-world.js';
+import { outilsLyon, texLyon, boucleLyon } from './lyon-boot.js';
 import { loadSignFont } from './signs.js';
 import { Livrees } from './livrees.js';
 import { Ambience } from './weather.js';
 import { loadReal } from './real.js';
-import { Traffic, parcEnCirculation } from './traffic.js';
+import { Traffic, parcEnCirculation, parcLyon } from './traffic.js';
 import { Events } from './events.js';
 import { Player } from './player.js';
 import { Score } from './score.js';
@@ -94,8 +97,9 @@ async function boot() {
     pmrem.dispose();
   }
 
+  const LYON = prog.ville === 'lyon';
   await step(22, 'Tracé du périphérique…');
-  const track = new Track();
+  const track = LYON ? new LyonTrack() : new Track();
 
   await step(30, 'Immatriculations préfecture…');
   const plates = new PlatePool(THREE, rng(777));
@@ -126,7 +130,7 @@ async function boot() {
       try { await factory.loadGLB(id, `${dirOf(file || id)}${file || id}.glb`, GLTFLoader); }
       catch (e) { console.warn('GLB ' + id + ' indisponible — repli procédural', e); }
     }));
-    parcEnCirculation(parcVu.filter((id) => factory.glb?.has(id)));
+    parcEnCirculation(parcVu.filter((id) => factory.glb?.has(id))); if (LYON) parcLyon();
     await feux; await factory.livrees.pret;
     // LOD lointains (≈ 1/3 des triangles) pour le trafic dense
     const FAR = ['u6', 'u10', 'u14', 'u17', 'lutece', 'mistral', 'aurore', 'concorde', 'taxi', 'riviera', 'atlas', 'odyssee', 'furia', 'tramontane', 'meridien', 'm_maxi', 'm_scoot', 'm_road', 'm_trail', 'm_livreur', 'police_pn', 'crs_van', 'm_police', 'patrol_van',
@@ -158,9 +162,10 @@ async function boot() {
   let realTex = null;
   // v41 : jamais de décor appauvri en silence — l'état des textures s'affiche (utile sur une capture d'écran)
   const texNote = (m) => { let e = document.getElementById('tex-note'); if (!m) { if (e) e.remove(); return; } if (!e) { e = document.createElement('div'); e.id = 'tex-note'; e.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:99;font:11px sans-serif;color:#fff;background:rgba(150,30,20,.85);padding:4px 8px;border-radius:6px;pointer-events:none;max-width:90vw'; document.body.appendChild(e); } e.textContent = m + ' · v' + window.PERIPH_V; };
-  try { realTex = await loadReal(THREE, renderer, light); } catch (e) { console.warn('Textures réalistes indisponibles', e); texNote('Textures non chargées : ' + (e && e.message || e)); }
-  const world = new World(THREE, scene, track, realTex);
+  try { realTex = LYON ? await texLyon(THREE) : await loadReal(THREE, renderer, light); } catch (e) { console.warn('Textures réalistes indisponibles', e); texNote('Textures non chargées : ' + (e && e.message || e)); }
+  const world = LYON ? new LyonWorld(THREE, scene, track, realTex, await outilsLyon(THREE0, renderer)) : new World(THREE, scene, track, realTex);
   const ambience = new Ambience(THREE, scene, camera);
+  world.amb = ambience;
   ambience.register(world.ambienceHooks());
   ambience.register({ renderer, realTex, realMat: world.real && world.real.mat, ...(cine ? { cineEnv } : {}) });
   if (realTex) {   // v41 : le téléphone peut reprendre la mémoire graphique (veille, autre application) → tout renvoyer
@@ -183,7 +188,7 @@ async function boot() {
   let studioEnv = null, bakeStudio0 = null;
   if (cine) {
     world.mats.road.cineKind = 'road';
-    if (world.real) { world.real.mat.cineKind = 'surf'; world.real.mat.cineWin = true; world.real.leafMat.cineLite = true; }
+    if (world.real) { world.real.mat.cineKind = 'surf'; world.real.mat.cineWin = !LYON; if (world.mats.sol) world.mats.sol.cineKind = 'surf'; world.real.leafMat.cineLite = true; }
     for (const k of ['canopy', 'trunk']) if (world.mats[k]) world.mats[k].cineLite = true;
     // sources lumineuses : au-delà du blanc, pour que l'exposition et le halo réagissent comme une caméra
     const L = fleet.L, hot = (m, k) => { if (m?.color && !m._hot) { m._hot = 1; m.color.multiplyScalar(k); } };
@@ -192,7 +197,7 @@ async function boot() {
     const bakeStudio = () => { const pm = new THREE0.PMREMGenerator(renderer), back = cineEnv.studio(); studioEnv = pm.fromScene(cineEnv.scene, 0, .5, 120).texture; back(); pm.dispose(); };
     bakeStudio0 = bakeStudio;
   }
-  const cover = cine ? new CoverMap(THREE0, renderer) : null, coverMats = new Set(cine ? [world.mats.struct, world.mats.concrete, world.mats.road, world.real?.mat].filter(Boolean) : []), dirV = new THREE0.Vector3();
+  const cover = cine ? new CoverMap(THREE0, renderer) : null, coverMats = new Set(cine ? [world.mats.struct, world.mats.concrete, world.mats.road, LYON ? null : world.real?.mat, world.mats.mur].filter(Boolean) : []), dirV = new THREE0.Vector3();
   const boxes = [], pbox = { m: null, key: {} };
   function present(sc, cam, extra = {}) {
     if (!pipe) { renderer.render(sc, cam); return; }
@@ -214,7 +219,7 @@ async function boot() {
   const loadHi = async (id) => { const { GLTFLoader } = await import('../vendor/GLTFLoader.js'); return factory.loadHi(id, GLTFLoader); };
   await Promise.race([loadHi(prog.data.selected).catch(() => false), new Promise((r) => setTimeout(r, 8000))]);
 
-  await step(78, 'Ouverture de la Porte Maillot…');
+  await step(78, LYON ? 'Direction la Confluence…' : 'Ouverture de la Porte Maillot…');
   ui.setTrack(track);
   {
     const set = prog.data.settings;
@@ -225,6 +230,7 @@ async function boot() {
     world.prebuild(s0);
     traffic.reset(s0);
   }
+  if (LYON) { await step(84, 'Façades de Lyon…'); await Promise.race([world.attendre(track.startFor(prog.data.settings.startPorte)), new Promise((ok) => setTimeout(ok, 25000))]); boucleLyon(world, track, player, traffic); }
   ambience.startDay(game.startHour(prog.data.settings), prog.data.settings.weather || 'auto');
   ambience.update(0.016, player.bundle.group.position, false);
 

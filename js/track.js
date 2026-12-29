@@ -30,7 +30,8 @@ function catmullC(p0, p1, p2, p3, t) { // Catmull-Rom centripète (alpha 0.5)
 }
 
 export class Track {
-  constructor() {
+  constructor(vide) {
+    if (vide === 'vide') return;   // Lyon : tracé fourni par lyon-track.js
     // --- 1. polyligne OSM → courbe dense ---
     const P = [];
     for (let i = 0; i < RING_PTS.length; i += 2) P.push([RING_PTS[i], RING_PTS[i + 1]]);
