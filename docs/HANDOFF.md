@@ -1243,3 +1243,10 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - Arbres photogrammétriques en bloc remplacés par de vrais arbres jusqu'à 108 m à droite ; herbe des talus générée (`sols.py`).
 - La maille du sol des bretelles est recoupée tous les 2 m dans la courbe 14130–14360, sinon le dévers cache la peinture.
 - Estimé : rythme et arrière des façades, sous-bois, terrain 16500–16760 laissé nu (chantier en cours).
+
+## v77 — Lyon : contrôle complet du trafic
+- **Files réelles** : `js/lyon-files-data.js` (`LY_LIGNES`, généré) donne la position de chaque ligne peinte tous les 10 m ; `track.centre/centreInter/fileDe` remplacent les files constantes de 3,5 m (`traffic.lc/ic`). Paris inchangé.
+- **Sens opposé et routes voisines** : `LY_CHEMINS` (x, y, z) suivi par `js/lyon-quai.js` ; `traffic.oncoming` n'existe plus à Lyon. F0, F1, F2 : D383 en face ; G0, G1 : A7 nord ; A, B, PA, DC : rues.
+- **Apparitions** : jamais à moins de 300 m devant (`enVue`), ou au début caché d'une branche. En bout de route modélisée encore visible, la voiture attend comme à un feu.
+- `js/lyon-tabliers.js` : ponts manquants de la chaussée d'en face (`LB_TABLIERS`).
+- **Contrôle** (`tools/lyon/audit`) : `geo.py` (géométrie du jeu) → `poses.py A B niveau` → `juge.py`, `ecarts.py`, `vus.py`. À refaire pour chaque nouveau tronçon. Chemins : `coupe`, `voiesq`, `manuel`, `flux2`, `flux3`, `retouche`, `ecrit`, `tabliers`.

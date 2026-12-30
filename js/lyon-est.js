@@ -22,7 +22,7 @@ const pont = (s) => dans(s, [6716, 7246]);
 export function bordsEst(w, ctx) {
   const { rows, B, s0, s1 } = ctx, hh = (r) => r.h, hN = (r) => r.hN;
   // rive gauche de notre chaussée : muret, ouvert là où une bretelle se détache ou arrive
-  const g = (r) => (dans(r.s, [6700, 7330], [7375, 7560], [7645, 7666], [7726, 7880], [7885, 9980], [9995, 10800]) ? Math.max(-24, BL(r.s)) : null);
+  const g = (r) => (dans(r.s, [6700, 7330], [7375, 7560], [7645, 7666], [7726, 7880], [7889, 9980], [9995, 10800]) ? Math.max(-24, BL(r.s)) : null);
   w.dba(ctx, rows, g, hh, -1, .84); w.ouies(ctx, g, hh, -1);
   glissiere(w, ctx, (r) => (dans(r.s, [7560, 7635]) ? .5 : null), hh, 1);
   // chaussée d'en face : muret du terre-plein et rive extérieure
@@ -33,7 +33,7 @@ export function bordsEst(w, ctx) {
   band(B.muret, rows, (r) => (faceA(r.s) && r.NI > -2.9 && r.s > 7955 ? [Math.min(-.1, r.NI + 1.0), r.hN + .8] : null), (r) => (faceA(r.s) && r.NI > -2.9 && r.s > 7955 ? [.2, r.h + .8] : null), shade(BET, .8), 5, 1.7);
   if (s0 <= 10104 && s1 > 10104) { const r = w.rangee(10104); boxAt(B.muret, r, -.75, r.h - .3, 2.9, r.hN + 1.1 - r.h, .3, BET, 5); }
   // rive droite
-  const d = (r) => (dans(r.s, [6700, 7388], [7645, 7718], [7726, 7754], [7768, 8344], [8600, 8806], [8905, 9320], [9545, 9660], [10243, 10800]) ? BR(r.s) : null); w.dba(ctx, rows, d, hh, 1); w.ouies(ctx, d, hh, 1);
+  const d = (r) => (dans(r.s, [6700, 7388], [7645, 7718], [7726, 7754], [7768, 8344], [8600, 8806], [8905, 9320], [9545, 9660], [10243, 10765], [10790, 10800]) ? BR(r.s) : null); w.dba(ctx, rows, d, hh, 1); w.ouies(ctx, d, hh, 1);
   glissiere(w, ctx, (r) => (dans(r.s, [7385, 7494], [7553, 7560], [8486, 8602], [8836, 8908], [9470, 9548], [9683, 10212]) ? BR(r.s) + .12 : null), hh, -1); w.dba(ctx, rows, (r) => (dans(r.s, [7494, 7556]) ? BR(r.s) + .1 : null), hh, 1, .8);
   // passages de rue fermés à la circulation dans le jeu : séparateurs rouges et blancs
   for (const [a, b, l] of [[7634, 7645, .3], [7668, 7690, .3], [7718, 7726, .3], [7636, 7645, 9.6], [7718, 7726, 9.7]]) for (let s = a + .5, k = 0; s < b; s += 1.05, k++) if (s >= s0 && s < s1) { const r = w.rangee(s), c = k % 2 ? rgb(0xe9e8e3) : rgb(0xc23a2e); boxAt(B.metal, r, l, r.h - .02, .42, .62, 1.0, c); boxAt(B.metal, r, l, r.h + .6, .24, .22, 1.0, shade(c, 1.05)); }

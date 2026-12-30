@@ -6,7 +6,8 @@
 // ============================================================
 import { rng, clamp, lerp } from './utils.js';
 import { CATALOG } from './vehicles.js';
-import { LY_VOIES, LY_PARC } from './lyon-quai-data.js';
+import { LY_PARC } from './lyon-quai-data.js';
+import { LY_CHEMINS } from './lyon-files-data.js';
 
 // détail de matière : R enrobé (granulats), G pavés, B dalles, A terre et feuilles — carreau de 3,2 m
 export function detailQuai(T, n = 512) {
@@ -50,39 +51,65 @@ export function buisson(T) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix); return g;
 }
 
-// ---------- véhicules du quai ----------
-const AV = 620, AR = 70, V0 = 12.5;
+// ---------- circulation à côté du périphérique : quai, routes voisines et chaussée d'en face ----------
+// Chaque voie est une vraie trajectoire (x, y, z) posée sur la route construite. Une voiture n'entre qu'au loin ou derrière le joueur,
+// et ne quitte sa voie qu'au loin : jamais d'apparition sous les yeux.
+const LOIN = 640, LOIN0 = 430, DOS = -150, V0 = 12.5, G2 = 2.4;
+const FLUX = [{ v: 24, e: 150 }, { v: 19, e: 105 }, { v: 7.5, e: 62 }, { v: 12, e: 78 }];   // chaussée d'en face, par niveau de trafic
 export class Quai {
   constructor(track, fleet, traffic, niveau = 1) {
-    this.track = track; this.fleet = fleet; this.traffic = traffic; this.p = {}; this.r = rng(9173); this.gares = new Map();
-    this.voies = Object.keys(LY_VOIES).map((k) => { const a = LY_VOIES[k], P = []; let d = 0; for (let i = 0; i < a.length; i += 3) { this.track.pointAt(clamp(a[i], 1, 17890), this.p); const q = this.p, e = { s: a[i], x: q.x + q.rx * a[i + 1], y: a[i + 2], z: q.z + q.rz * a[i + 1] }; if (P.length) { const b = P[P.length - 1]; d += Math.hypot(e.x - b.x, e.z - b.z); } e.d = d; P.push(e); } return { P, L: d, sens: P[P.length - 1].s > P[0].s ? 1 : -1, cars: [] }; });
-    this.ecart = niveau === 0 ? 85 : 58;
+    this.track = track; this.fleet = fleet; this.traffic = traffic; this.p = {}; this.r = rng(9173); this.gares = new Map(); void niveau;
+    this.voies = Object.keys(LY_CHEMINS).map((k) => {
+      const a = LY_CHEMINS[k], P = []; let x = 0, y = 0, z = 0, d = 0;
+      for (let i = 0; i < a.length; i += 3) { const px = x, pz = z; x += a[i]; y += a[i + 1]; z += a[i + 2]; if (i) d += Math.hypot(x - px, z - pz) / 100; P.push({ x: x / 100, y: y / 100, z: z / 100, d }); }
+      const v = { k, P, L: d, flux: /^[FG]/.test(k), cars: [], I: [], g: .8, V: [] }, n = Math.ceil(d / 6) + 1, o = {}, q = {};
+      // allure tenable tous les 6 m : courbure, puis freinage anticipé
+      for (let i = 0; i < n; i++) { this.en(v, clamp(i * 6 - 7, 0, d), o); this.en(v, clamp(i * 6 + 7, 0, d), q); let t = Math.abs(o.c - q.c); if (t > Math.PI) t = 2 * Math.PI - t; v.V.push(clamp(Math.sqrt(G2 / Math.max(t / 14, .0005)), 4.5, 40)); }
+      for (let i = n - 2; i >= 0; i--) v.V[i] = Math.min(v.V[i], Math.sqrt(v.V[i + 1] ** 2 + 2 * 1.4 * 6));
+      return v;
+    });
   }
   id(court) { for (let k = 0; k < 12; k++) { const i = this.traffic.pickId(false), m = CATALOG[i]; if (/^semi|bus|u14|u17|pol|patrou|munic|depan/.test(i) || m.kind === 'moto' || m.emergency) continue; if (court && /^u|fourgon|livraison/.test(i)) continue; return i; } return 'lutece'; }
-  en(v, d, o) { const P = v.P; let a = 0, b = P.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (P[m].d <= d) a = m; else b = m; } const p = P[a], q = P[b], f = (d - p.d) / (q.d - p.d || 1); o.x = lerp(p.x, q.x, f); o.y = lerp(p.y, q.y, f); o.z = lerp(p.z, q.z, f); o.s = lerp(p.s, q.s, f); o.c = Math.atan2(q.x - p.x, q.z - p.z); o.t = Math.atan2(q.y - p.y, q.d - p.d || 1); return o; }
-  // abscisse le long de la voie la plus proche de s
-  sur(v, s) { const P = v.P; let b = 0, m = 1e9; for (let i = 0; i < P.length; i++) { const e = Math.abs(P[i].s - s); if (e < m) { m = e; b = P[i].d; } } return b; }
-  ajoute(v, d) { const i = this.id(false), b = this.traffic.acquire(i); b.decor = true; v.cars.push({ d, v: V0, v0: V0 * (.86 + this.r() * .3), L: b.ud.L, b, cap: null }); v.cars.sort((a, c) => a.d - c.d); }
+  en(v, d, o) { const P = v.P; let a = 0, b = P.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (P[m].d <= d) a = m; else b = m; } const p = P[a], q = P[b], f = (d - p.d) / (q.d - p.d || 1); o.x = lerp(p.x, q.x, f); o.y = lerp(p.y, q.y, f); o.z = lerp(p.z, q.z, f); o.c = Math.atan2(q.x - p.x, q.z - p.z); return o; }
+  // tronçons de la voie proches du joueur : devant jusqu'à LOIN, derrière jusqu'à DOS
+  troncons(v, p) {
+    const I = []; let a = null, n = Math.ceil(v.L / 10), o = this._t || (this._t = {});
+    for (let i = 0; i <= n; i++) { const d = Math.min(v.L, i * 10); this.en(v, d, o); const x = o.x - p.x, z = o.z - p.z, f = x * p.tx + z * p.tz, dedans = f > DOS && x * x + z * z < LOIN * LOIN; if (dedans && a === null) a = d; if (a !== null && (!dedans || i === n)) { if (d - a > 40) I.push([a, d]); a = null; } }
+    return I;
+  }
+  cache(v, d, p) { const o = this._t; this.en(v, d, o); const x = o.x - p.x, z = o.z - p.z; return Math.hypot(x, z) > LOIN0 || x * p.tx + z * p.tz < -60; }
+  regle(v) { const f = FLUX[this.traffic.level] || FLUX[1]; v.e = v.flux ? f.e / Math.max(.6, this.traffic.quality || 1) : 58; v.v = v.flux ? f.v : V0; }
+  ajoute(v, d) { const i = this.id(false), b = this.traffic.acquire(i), w = v.v * (.88 + this.r() * .24); b.decor = true; v.cars.push({ d, v: Math.min(w, v.V[Math.min(v.V.length - 1, d / 6 | 0)]), v0: w, L: b.ud.L, b, cap: null }); v.cars.sort((a, c) => a.d - c.d); v.g = .55 + this.r() * .95; }
   ote(v, k) { this.traffic.release(v.cars[k].b); v.cars.splice(k, 1); }
-  vide() { for (const v of this.voies) while (v.cars.length) this.ote(v, 0); for (const b of this.gares.values()) this.traffic.release(b); this.gares.clear(); this.dernier = null; }
+  vide() { for (const v of this.voies) { while (v.cars.length) this.ote(v, 0); v.I = []; } for (const b of this.gares.values()) this.traffic.release(b); this.gares.clear(); this.dernier = null; }
   update(dt, s) {
-    dt = Math.min(dt, .05); const saut = this.dernier == null || Math.abs(s - this.dernier) > 60; if (saut) this.vide(); this.dernier = s;
-    const o = this.p, a = s - AR, b = s + AV;
-    for (const v of this.voies) {
-      if (v.P[0].s > b && v.P[v.P.length - 1].s > b || v.P[0].s < a && v.P[v.P.length - 1].s < a) { while (v.cars.length) this.ote(v, 0); continue; }
-      const d0 = this.sur(v, a), d1 = this.sur(v, b), lo = Math.min(d0, d1), hi = Math.max(d0, d1);
-      if (saut) for (let d = lo + 5; d < hi - 10; d += this.ecart * (.45 + this.r() * 1.1)) this.ajoute(v, d);
-      for (let k = v.cars.length - 1; k >= 0; k--) { const c = v.cars[k]; if (c.d > v.L - .5 || c.d < lo - 25 || c.d > hi + 25) this.ote(v, k); }
-      // entrée : à l'avant de la fenêtre, ou au début réel de la voie
-      const C = v.cars, libre = (d) => C.every((c) => Math.abs(c.d - d) > this.ecart * v.g); v.g ??= .6 + this.r() * .8;
-      const dv = v.sens > 0 ? hi : lo; if ((v.sens > 0 ? dv < v.L - 20 : dv > 20) && libre(dv)) { this.ajoute(v, dv); v.g = .5 + this.r() * 1.0; }
-      else if (lo < 1 && C.length && C[0].d > this.ecart * v.g && Math.abs(v.P[0].s - s) > 120) { this.ajoute(v, 0); v.g = .5 + this.r() * 1.0; }
-      for (let k = 0; k < C.length; k++) {
-        const c = C[k], n = C[k + 1]; this.en(v, c.d, o); const av = this.en(v, Math.min(v.L, c.d + 9), {}); let dc = Math.abs(av.c - o.c); if (dc > Math.PI) dc = 2 * Math.PI - dc; const vm = Math.min(c.v0, dc > .12 ? Math.max(4.5, 1.9 / dc) : 99);
-        let acc = 1.6 * (1 - (c.v / vm) ** 4); if (n) { const g = Math.max(.5, n.d - c.d - (n.L + c.L) / 2), g0 = 2.2 + c.v * 1.3 + c.v * (c.v - n.v) / 4; acc -= 1.6 * (Math.max(0, g0) / g) ** 2; } acc = clamp(acc, -6, 1.8); c.v = Math.max(0, c.v + acc * dt); c.d = Math.min(v.L, c.d + c.v * dt);
-        const G = c.b.group; let cap = o.c; if (c.cap !== null) { let e = cap - c.cap; e -= Math.round(e / (2 * Math.PI)) * 2 * Math.PI; cap = c.cap + e * Math.min(1, dt * 5); } c.b.steer = clamp((o.c - cap) * 1.2, -.5, .5); c.cap = cap; G.position.set(o.x, o.y, o.z); G.rotation.order = 'YXZ'; G.rotation.set(-o.t, cap, 0); c.b.speed = c.v; c.b.brake.visible = acc < -.9; c.b.blink = 0;
+    dt = Math.min(dt, .05); const saut = this.dernier == null || Math.abs(s - this.dernier) > 60 || this.niv !== this.traffic.level; if (saut) this.vide(); this.dernier = s; this.niv = this.traffic.level;
+    const o = this.p, p = this._j || (this._j = {}), av = this._a || (this._a = {}), ar = this._b || (this._b = {}); this.track.pointAt(s, p); this.tour = (this.tour || 0) + 1;
+    this.voies.forEach((v, iv) => {
+      if (saut || (this.tour + iv) % 12 === 0) {
+        this.regle(v); v.I = this.troncons(v, p);
+        if (saut) for (const [a, b] of v.I) for (let d = a + v.e * this.r(); d < b - 5; d += v.e * (.5 + this.r())) this.ajoute(v, d);
+        for (let k = v.cars.length - 1; k >= 0; k--) { const c = v.cars[k]; if (!v.I.some(([a, b]) => c.d > a - 30 && c.d < b + 30)) this.ote(v, k); }
+        // entrées : à chaque bout de tronçon, au loin ou dans le dos ; au vrai début de la voie, si le joueur n'est pas à côté
+        for (const [a, b] of v.I) {
+          const libre = (d) => v.cars.every((c) => Math.abs(c.d - d) > v.e * v.g);
+          if (libre(a) && (this.cache(v, a, p) || a === 0 && Math.hypot(this._t.x - p.x, this._t.z - p.z) > (v.flux ? 300 : 210))) this.ajoute(v, a);
+          this.en(v, b, o); if (b < v.L - 20 && libre(b) && (o.x - p.x) * p.tx + (o.z - p.z) * p.tz > 0 && this.cache(v, b, p)) this.ajoute(v, b);
+        }
       }
-    }
+      const C = v.cars;
+      this.en(v, v.L, o); const fx = o.x - p.x, fz = o.z - p.z, bout = Math.hypot(fx, fz) < 300 && fx * p.tx + fz * p.tz > 0;   // fin de voie en vue : on y attend
+      for (let k = C.length - 1; k >= 0; k--) if (!bout && C[k].d > v.L - C[k].L / 2 - 7) this.ote(v, k);
+      for (let k = 0; k < C.length; k++) {
+        const c = C[k], n = C[k + 1], vm = Math.min(c.v0, v.V[Math.min(v.V.length - 1, c.d / 6 | 0)]);
+        let acc = 1.6 * (1 - (c.v / vm) ** 4); if (bout && !n && v.L - c.d < 90) { const g = Math.max(.3, v.L - 1 - c.d - c.L / 2); acc -= 1.6 * (Math.max(0, 1.5 + c.v * 1.1 + c.v * c.v / 4.5) / g) ** 2; } if (n) { const g = Math.max(.5, n.d - c.d - (n.L + c.L) / 2), g0 = 2.2 + c.v * 1.3 + c.v * (c.v - n.v) / 4; acc -= 1.6 * (Math.max(0, g0) / g) ** 2; } acc = clamp(acc, -6, 1.8); c.v = Math.max(0, c.v + acc * dt); c.d = Math.min(v.L, c.d + c.v * dt);
+        // la voiture est posée sur ses deux essieux : elle suit exactement la voie, en plan comme en pente
+        const e = c.L * .3; this.en(v, Math.min(v.L, c.d + e), av); this.en(v, Math.max(0, c.d - e), ar); this.en(v, Math.min(v.L, c.d + e + 4), o);
+        const dx = av.x - ar.x, dz = av.z - ar.z, cap = Math.atan2(dx, dz); let br = o.c - cap; br -= Math.round(br / (2 * Math.PI)) * 2 * Math.PI;
+        const G = c.b.group; G.position.set((av.x + ar.x) / 2, (av.y + ar.y) / 2, (av.z + ar.z) / 2); G.rotation.order = 'YXZ'; G.rotation.set(-Math.atan2(av.y - ar.y, Math.hypot(dx, dz) || 1), cap, 0); G.visible = true;
+        c.b.steer = clamp(br * 1.2, -.5, .5); c.b.speed = c.v; c.b.brake.visible = acc < -.9; c.b.blink = 0;
+      }
+    });
     // stationnement : seules les places proches portent une voiture
     if (saut || (this.n = (this.n || 0) + 1) % 12 === 0) { const pres = (e) => Math.abs(e[0] - s - 40) + Math.abs(e[1]) * .7, D = LY_PARC.filter((e) => e[0] > s - 40 && e[0] < s + 380).map(pres).sort((a, b) => a - b), lim = D.length > 100 ? D[99] : 1e9; LY_PARC.forEach(([q, l, y, uti, ang], k) => {
       const vu = q > s - 40 && q < s + 380 && Math.abs(q - s - 40) + Math.abs(l) * .7 <= lim, b0 = this.gares.get(k); if (vu && !b0) { const b1 = this.traffic.acquire(uti ? 'fourgon' : this.id(true)), G = b1.group; b1.decor = true; this.track.pointAt(q, o); G.position.set(o.x + o.rx * l, y, o.z + o.rz * l); G.rotation.set(0, Math.atan2(o.tx, o.tz) + (l < 0 ? Math.PI : 0) + (ang || 0), 0); b1.speed = 0; b1.gare = true; this.gares.set(k, b1); } else if (!vu && b0) { this.traffic.release(b0); this.gares.delete(k); }

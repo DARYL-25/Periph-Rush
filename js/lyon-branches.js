@@ -49,19 +49,23 @@ export class Branches {
     for (const o of T.npcs) if (o.br === b && Math.abs(o.u - u) < (o.len + n.len) / 2 + 12 && Math.abs(o.boT - v) < 2) return;
     const o = b.a(u, this._o); n.v = Math.min(n.v0, o.vmax) * .9; n.lat = n.latT = FANTOME; n.X = { x: o.x + o.rx * v, y: o.y, z: o.z + o.rz * v, a: Math.atan2(o.tx, o.tz), p: 0 }; n.bundle = T.acquire(id); T.npcs.push(n);
   }
+  // Les entrées se peuplent bien avant d'être visibles ; ensuite les voitures partent du début de la branche, qui est caché.
   arrivees(T, dt, player) {
-    const p = this._p; this.track.pointAt(player.s, p); const px = p.x, pz = p.z, W = T.LV.winA;
+    const p = this._p; this.track.pointAt(player.s, p); const px = p.x, pz = p.z, W = T.LV.winA, loin = (o) => Math.hypot(o.x - px, o.z - pz);
     for (const b of this.arr) {
-      const d = b.s0 - player.s; if (d < 25 || d > W + 60) { this.vues.delete(b); continue; }
-      if (!this.vues.has(b)) { this.vues.add(b); this.t[b.nom] = 1; for (let u = 6; u < b.L - 30; u += 34 + T.rand() * 60) if (d > 150) this.spawn(T, b, u); continue; }
+      const d = b.s0 - player.s, P = b.P; b.R ??= (() => { let r = 0; const e = 3 * (b.m - 1); for (let i = 0; i < P.length; i += 3) r = Math.max(r, Math.hypot(P[i] - P[e], P[i + 1] - P[e + 1])); return r; })(); b.act = Math.max(W, 330 + b.R);
+      if (d < 25 || d > b.act) { this.vues.delete(b); continue; }
+      if (!this.vues.has(b)) { this.vues.add(b); this.t[b.nom] = 1; for (let u = 6; u < b.L - 30; u += 34 + T.rand() * 60) if (loin(b.a(u, this._o)) > 300) this.spawn(T, b, u); continue; }
       this.t[b.nom] -= dt * (T.level === 2 ? 1.8 : T.level === 0 ? .6 : 1); if (this.t[b.nom] > 0) continue; this.t[b.nom] = (b.n > 1 ? 2.2 : 5) + T.rand() * (b.n > 1 ? 3 : 7);
-      const o = b.a(0, this._o); if (Math.hypot(o.x - px, o.z - pz) > 150 && T.npcs.filter((n) => n.br === b).length < (b.n > 1 ? 9 : 4)) this.spawn(T, b, 0);
+      if (loin(b.a(0, this._o)) > 210 && T.npcs.filter((n) => n.br === b).length < (b.n > 1 ? 9 : 4)) this.spawn(T, b, 0);
     }
   }
   maj(T, dt, player) {
-    this.arrivees(T, dt, player); const o = this._o, L = T.npcs.filter((n) => n.mode === 'branche').sort((a, b) => b.u - a.u), p = {}; this.track.pointAt(player.s, p);
+    this.arrivees(T, dt, player); const o = this._o, L = T.npcs.filter((n) => n.mode === 'branche').sort((a, b) => b.u - a.u), p = {}, p2 = {}; this.track.pointAt(player.s, p);
     for (const n of L) {
       const b = n.br; b.a(n.u, o); let v0 = Math.min(n.v0 * 1.12, o.vmax * (n.heavy ? .8 : 1)), gap = 1e9, vl = 0;
+      // bout de la route modélisée : tant que le joueur peut le voir, il attend là, comme à un feu
+      if (b.k === 'part' && n.u > b.L - 90) { b.a(b.L, p2); const x = p2.x - p.x, z = p2.z - p.z; n.bout = Math.hypot(x, z) < 300 && x * p.tx + z * p.tz > 0; if (n.bout) gap = Math.max(.3, b.L - 2 - n.u - n.len / 2); } else n.bout = false;
       for (const q of L) if (q !== n && q.br === b && q.u > n.u && Math.abs(q.bo - n.bo) < (q.wid + n.wid) / 2 + .25) { const g = q.u - n.u - (q.len + n.len) / 2; if (g < gap) { gap = g; vl = q.v; } }
       // celui qui arrive regarde sa future file ; le joueur compte aussi
       if (b.k === 'arr' && b.L - n.u < 90) for (const q of [player, ...T.npcs]) if (q !== n && q.mode !== 'branche' && Math.abs((q.lat ?? 0) - n.lat) < (q.wid + n.wid) / 2 + .5) { const g = q.s - n.s - (q.len + n.len) / 2; if (g > -2 && g < gap) { gap = g; vl = q.v; } }
@@ -74,7 +78,7 @@ export class Branches {
       n.X = { x: o.x + o.rx * n.bo, y, z: o.z + o.rz * n.bo, a: Math.atan2(o.tx, o.tz), p: -Math.atan(o.pente) }; n.roll *= .95; n.pitch *= .95; n.steer = clamp(vb * .05, -.2, .2); n.brk = n.acc < -.9; n.hornCd = 5;
       if (b.k === 'arr' && n.u >= b.L - 1.5) { this.insere(T, n); continue; }
       this.vuDuPeriph(n, n.X, player); const far = Math.hypot(n.X.x - p.x, n.X.z - p.z), dv = (n.X.x - p.x) * p.tx + (n.X.z - p.z) * p.tz;
-      if (n.u > b.L - 1 && b.k === 'part' || far > 460 || dv < 0 && far > 130) n.gone = true;
+      if (n.u > b.L - n.len / 2 - 6 && b.k === 'part' && !n.bout || far > (b.act ? b.act + 120 : 520) || dv < 0 && far > 130) n.gone = true;
     }
   }
   insere(T, n) {

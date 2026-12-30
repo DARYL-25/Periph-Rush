@@ -168,8 +168,8 @@ export class Police {
     n.v = Math.max(0, n.v + clamp(vT - n.v, -7 * dt, Math.abs(acc) * dt));
     n.s = wrap(n.s + n.v * dt, L);
     // trajectoire : interfile la plus proche du joueur, puis à côté de lui
-    const g = player.lat < interfileCenter(0) + 1.75 ? 0 : 1;
-    n.latT = ds > 25 ? interfileCenter(g) : clamp(player.lat - 1.6, CFG.LATERAL_MIN + 0.3, 14);
+    const g = player.lat < (t.centreInter ? t.centreInter(n.s, 0) : interfileCenter(0)) + 1.75 ? 0 : 1;
+    n.latT = ds > 25 ? (t.centreInter ? t.centreInter(n.s, g) : interfileCenter(g)) : clamp(player.lat - 1.6, CFG.LATERAL_MIN + 0.3, 14);
     this.traffic.dynamics(n, dt);
     n.acc = 0;
     // interpellation : à hauteur du joueur, assez longtemps (ou joueur arrêté)

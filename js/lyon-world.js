@@ -21,6 +21,7 @@ import { LY_HAIES, LY_LAMPES, LY_SORTIES } from './lyon-quai-data.js';
 import { LS_HAIES, LS_EAU } from './lyon-sud-data.js';
 import { LE_HAIES } from './lyon-est-data.js';
 import { LP_HAIES } from './lyon-par-data.js';
+import { tabliers } from './lyon-tabliers.js';
 import { LB_HAIES } from './lyon-bron-data.js';
 import { BRON0, bordsBron, portiquesBron, lampesBron, milieu } from './lyon-bron.js';
 import { PAR0, bordsPar, portiquesPar, lampesPar } from './lyon-par.js';
@@ -296,6 +297,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     F(V, [q(r0, a, y0), q(r0, b, y0), q(r0, b, y1), q(r0, a, y1)], c); F(V, [q(r1, a, y0), q(r1, b, y0), q(r1, b, y1), q(r1, a, y1)], c); F(V, [q(r0, a, y0), q(r0, b, y0), q(r1, b, y0), q(r1, a, y0)], cd); F(V, [q(r0, a, y1), q(r0, b, y1), q(r1, b, y1), q(r1, a, y1)], c);
   }
   ponts(ctx) {
+    if (ctx.s0 >= EST0) tabliers(this, ctx);
     if (ctx.s0 >= EST0) return;
     const { B } = ctx, inn = (s) => s >= ctx.s0 && s < ctx.s1;
     if (ctx.s0 >= SUD0) { pontsSud(this, ctx); return; }

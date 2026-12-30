@@ -10,6 +10,7 @@ import { clamp, lerp, wrap } from './utils.js';
 import { LY_AXE, LY_TAB } from './lyon-data.js';
 import { Branches } from './lyon-branches.js';
 import { LY_SORTIES } from './lyon-quai-data.js';
+import { LY_LIGNES, LY_LIGNES0 } from './lyon-files-data.js';
 
 export const LY_FIN = 17900, LY_LONG = 17760, LY_DEBUT = 232;
 const tab = (A, s) => { const f = clamp(s, 0, LY_FIN - .01) / 5, i = Math.floor(f); return lerp(A[i], A[Math.min(A.length - 1, i + 1)], f - i); };
@@ -66,6 +67,11 @@ export class LyonTrack extends Track {
   decale(g, s) { return 3.5 * g.n - lig(g.D, Math.min(s, g.s1)); }
   // glissement de l'axe entre deux abscisses : le joueur aussi garde sa file réelle sans braquer
   glissement(a, b) { if (b <= a || b - a > 20) return 0; for (const g of GLISSES) if (b > g.s0 && a < g.s1) return lig(g.D, Math.min(b, g.s1)) - lig(g.D, Math.max(a, g.s0)); return 0; }
+  // lignes réellement peintes : centre de la file k, ligne entre les files k et k + 1, file où l'on se trouve
+  ligne(s, k) { const L = LY_LIGNES[clamp(k, 0, 4)], f = clamp((this._c(s) - LY_LIGNES0) / 10, 0, L.length - 1.001), i = Math.floor(f); return lerp(L[i], L[i + 1], f - i) / 100 + (k < 0 ? k * 3.4 : 0); }
+  centre(s, k) { return k < 0 ? this.ligne(s, 0) + (k + .5) * 3.4 : (this.ligne(s, k) + this.ligne(s, k + 1)) / 2; }
+  centreInter(s, g) { return this.ligne(s, g + 1); }
+  fileDe(s, l) { let b = 0, m = 1e9; for (let k = 0; k < 4; k++) { const e = Math.abs(this.centre(s, k) - l); if (e < m) { m = e; b = k; } } return b; }
   bordGauche(s) { return tab(LY_TAB.BL, this._c(s)); }
   // rester à gauche aux deux bifurcations : on quitte le parcours
   quitte(s, lat) { if (lat < -1.4 && s > 7341 && s < 7420) return { lyon: 'A7 Marseille', msg: 'Tu as continué sur l’A7 vers Marseille. Il fallait suivre « Bd Périphérique », à droite !' }; if (lat < -2.2 && s > 9988 && s < 10080) return { lyon: 'Lyon-Centre', msg: 'Tu as pris la direction de Lyon-Centre et Gerland. Il fallait suivre « Périphérique », à droite !' }; return null; }
