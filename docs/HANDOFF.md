@@ -1200,3 +1200,12 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **Piétons des ponts** : `track.passages` donne la vraie hauteur du tablier (Lyon) ; à Paris, hauteur du sol réel au lieu de +0,3 m (`ambient.js`).
 - `elague.py` retire aussi les amas isolés du photomaillage (voitures fondues, éclats flottants).
 - Reste estimé : façades arrière, rythme des baies des immeubles secondaires de La Mulatière ; écran antibruit s 2905–3055 plus sombre qu'en vrai.
+
+## v70 — Lyon : La Mulatière → Oullins → Pierre-Bénite (M7 puis A7, s 3300 → 6700)
+- **Longueur** : `LY_FIN` 6700 (décor), `LY_LONG` 6560 (fondu sous le pont de l'A450, retour à Perrache). Tronçons 33 à 66. L'abscisse prolonge exactement l'ancien axe (raccord s 3262–3277).
+- **Données** (`/home/claude/lyon2`, scripts `tools/lyon/sud`) : mêmes sources que le premier tronçon. Ordre : axe2 → telech / raster → lignes3 → calage → tables → passe1 → nettoie → route_tex, eau, quai_def/quai_mesh, sols, arbres, passe2 → loin p1/p2 → plan → imm_sud → elague, elague_loin, loin_coupe → sud_data → export → paquet. `tools/lyon/quai_data.py` (premier tronçon) écrit les voies de rue et `LY_SORTIES` pour toute la longueur (`sorties_sud.py`).
+- **Bâtiments** : `imm_sud.py`, 70 emprises BD TOPO avec leur style relevé sur photo (Panoramax), usine (cuves, charpentes, ponts de tuyaux, wagons, voies), pylônes. Enseignes et logos retirés, graffitis d'origine.
+- **Jeu** : `js/lyon-sud.js` (murets, glissières, murs, ponts, portiques), `js/lyon-sud-data.js` (tracés, haies, polygones d'eau). `lyEp(s)` : accotement plus large après s 3285.
+- **Fonds lointains** : deux jeux (`liste.loin`, `liste.sud`), un seul gardé hors des zones d'échange (`fondsMaj`).
+- **Correction** : `pack.mjs` écrasait le sommet 0 quand les derniers sommets n'étaient plus utilisés, d'où de grands triangles parasites. Tous les `.mo` ont été refaits.
+- **Estimé** : arrière et rythme des façades secondaires, équipements de l'usine loin de la route, hauteur de quelques murs.

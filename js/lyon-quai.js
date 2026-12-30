@@ -55,7 +55,7 @@ const AV = 620, AR = 70, V0 = 12.5;
 export class Quai {
   constructor(track, fleet, traffic, niveau = 1) {
     this.track = track; this.fleet = fleet; this.traffic = traffic; this.p = {}; this.r = rng(9173); this.gares = new Map();
-    this.voies = Object.keys(LY_VOIES).map((k) => { const a = LY_VOIES[k], P = []; let d = 0; for (let i = 0; i < a.length; i += 3) { this.track.pointAt(clamp(a[i], 1, 3298), this.p); const q = this.p, e = { s: a[i], x: q.x + q.rx * a[i + 1], y: a[i + 2], z: q.z + q.rz * a[i + 1] }; if (P.length) { const b = P[P.length - 1]; d += Math.hypot(e.x - b.x, e.z - b.z); } e.d = d; P.push(e); } return { P, L: d, sens: P[P.length - 1].s > P[0].s ? 1 : -1, cars: [] }; });
+    this.voies = Object.keys(LY_VOIES).map((k) => { const a = LY_VOIES[k], P = []; let d = 0; for (let i = 0; i < a.length; i += 3) { this.track.pointAt(clamp(a[i], 1, 6690), this.p); const q = this.p, e = { s: a[i], x: q.x + q.rx * a[i + 1], y: a[i + 2], z: q.z + q.rz * a[i + 1] }; if (P.length) { const b = P[P.length - 1]; d += Math.hypot(e.x - b.x, e.z - b.z); } e.d = d; P.push(e); } return { P, L: d, sens: P[P.length - 1].s > P[0].s ? 1 : -1, cars: [] }; });
     this.ecart = niveau === 0 ? 85 : 58;
   }
   id(court) { for (let k = 0; k < 12; k++) { const i = this.traffic.pickId(false), m = CATALOG[i]; if (/^semi|bus|u14|u17|pol|patrou|munic|depan/.test(i) || m.kind === 'moto' || m.emergency) continue; if (court && /^u|fourgon|livraison/.test(i)) continue; return i; } return 'lutece'; }
@@ -84,8 +84,8 @@ export class Quai {
       }
     }
     // stationnement : seules les places proches portent une voiture
-    if (saut || (this.n = (this.n || 0) + 1) % 12 === 0) LY_PARC.forEach(([q, l, y, uti], k) => {
-      const vu = q > s - 40 && q < s + 380, b0 = this.gares.get(k); if (vu && !b0) { const b1 = this.traffic.acquire(uti ? 'fourgon' : this.id(true)), G = b1.group; b1.decor = true; this.track.pointAt(q, o); G.position.set(o.x + o.rx * l, y, o.z + o.rz * l); G.rotation.set(0, Math.atan2(o.tx, o.tz) + (l < 0 ? Math.PI : 0), 0); b1.speed = 0; b1.gare = true; this.gares.set(k, b1); } else if (!vu && b0) { this.traffic.release(b0); this.gares.delete(k); }
+    if (saut || (this.n = (this.n || 0) + 1) % 12 === 0) LY_PARC.forEach(([q, l, y, uti, ang], k) => {
+      const vu = q > s - 40 && q < s + 380, b0 = this.gares.get(k); if (vu && !b0) { const b1 = this.traffic.acquire(uti ? 'fourgon' : this.id(true)), G = b1.group; b1.decor = true; this.track.pointAt(q, o); G.position.set(o.x + o.rx * l, y, o.z + o.rz * l); G.rotation.set(0, Math.atan2(o.tx, o.tz) + (l < 0 ? Math.PI : 0) + (ang || 0), 0); b1.speed = 0; b1.gare = true; this.gares.set(k, b1); } else if (!vu && b0) { this.traffic.release(b0); this.gares.delete(k); }
     });
   }
 }

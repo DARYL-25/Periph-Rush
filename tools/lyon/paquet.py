@@ -20,5 +20,5 @@ ThreadPool(2).map(go,K)
 for b in glob.glob(O+'q*.bin')+glob.glob(O+'i*.bin'):
     m=A+os.path.basename(b)[:-4]+'.mo'
     if not os.path.exists(m) or os.path.getmtime(m)<os.path.getmtime(b): subprocess.run(['node','pack.mjs',b,m],cwd='/tmp/k',check=True,stdout=subprocess.DEVNULL)
-L=[os.path.basename(p)[:-3] for p in glob.glob(A+'*.mo')]; json.dump(dict(b=sorted(int(n[1:]) for n in L if re.match(r'b\d',n)),s=sorted(int(n[1:]) for n in L if re.match(r's\d',n)),q=sorted(int(n[1:]) for n in L if re.match(r'q\d',n)),i=sorted(int(n[1:]) for n in L if re.match(r'i\d',n)),loin=sorted(n for n in L if n[0] in 'mfh')),open(A+'liste.json','w'))
+L=[os.path.basename(p)[:-3] for p in glob.glob(A+"*.mo")]; N=lambda c:sorted(int(n[1:]) for n in L if re.match(c+r"\d",n)); json.dump(dict(b=N("b"),s=N("s"),q=N("q"),i=N("i"),loin=sorted(n for n in L if n[0] in "mfh"),sud=sorted(n for n in L if n[0]=="z")),open(A+"liste.json","w"))
 print(sum(os.path.getsize(f) for f in glob.glob(A+'*'))/1e6,'Mo')

@@ -198,7 +198,7 @@ export class Game {
     if (this.state === 'running') {
       this.player.update(dt);
       if (this.player.leftPeriph) { this.exitPeriph(); return; }
-      if (this.rules.update(dt, this.player, this.traffic) === 'permis') { this.endRun('PERMIS INVALIDÉ', 'Plus aucun point sur votre permis : retrait immédiat, la voiture reste au bord du périph.'); return; }
+      if (this.rules.update(dt, this.player, this.traffic) === 'permis') { this.endRun('PERMIS INVALIDÉ', 'Plus aucun point sur votre permis : retrait immédiat, la voiture reste au bord de la route.'); return; }
       this.score.update(dt, this.player);
       if (this.player.input.brake > 0.6 && this.player.v > MS(40)) this.score.dirty();
     }
@@ -511,7 +511,8 @@ export class Game {
     else if ((amb.seineFog || 0) > 0.3) lines.push('Brouillard givrant sur les bords de Seine ce matin : allumez vos feux.');
     else if (amb.fogAmt > 0.3) lines.push('Brouillard sur l’est parisien, allumez vos feux.');
     lines.push('Bonne route avec Périph Info.');
-    return lines.join(' ');
+    const txt = lines.join(' '); if (!t.lyon) return txt;
+    return [['Sur le périphérique intérieur', 'Sur la M7 en direction de Marseille'], ['l’ensemble du périphérique intérieur', 'l’ensemble de la M7'], ['le périphérique intérieur', 'la M7'], ['Le périphérique est saturé sur la quasi-totalité de l’anneau', 'La M7 est saturée de Perrache à Pierre-Bénite'], ['sur Paris', 'sur Lyon'], ['la capitale', 'l’agglomération'], ['bords de Seine', 'bords du Rhône'], ['l’est parisien', 'l’est lyonnais']].reduce((a, [x, y]) => a.replace(x, y), txt);
   }
 
   // bandeau GPS : prochaines sorties et position de la sortie (voie de droite)
@@ -775,7 +776,7 @@ export class Game {
     }[kind] || '';
     if (sev < 0.35) return `Petit accrochage ${where} : rayures profondes, rétroviseur arraché, pare-chocs marqué. Plus de peur que de mal — mais la course s’arrête là.`;
     if (sev < 0.7) return `Accident ${where} : aile enfoncée, optique brisée, la portière ne ferme plus. Le trafic se fige derrière vous…`;
-    return `Gros accident ${where} : carrosserie déformée, pare-brise étoilé, fumée sous le capot. La dépanneuse arrive de la ${['Porte de Bagnolet', 'Porte d’Italie', 'Porte de Clichy'][(Math.random() * 3) | 0]}.`;
+    return `Gros accident ${where} : carrosserie déformée, pare-brise étoilé, fumée sous le capot. La dépanneuse arrive de la ${(this.track.lyon ? ['Mulatière', 'Confluence', 'Saulaie'] : ['Porte de Bagnolet', 'Porte d’Italie', 'Porte de Clichy'])[(Math.random() * 3) | 0]}.`;
   }
 
   // pour l'écran de menu : caméra cinématique au-dessus du trafic

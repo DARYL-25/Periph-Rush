@@ -1,5 +1,5 @@
 // ============================================================
-// Périph' Rush — Lyon : tracé réel de la M7, de la sortie de Perrache à La Mulatière (sens Paris → Marseille)
+// Périph' Rush — Lyon : tracé réel de la M7 puis de l'A7, de la sortie de Perrache à Pierre-Bénite (sens Paris → Marseille)
 // Axe, profils en long et bords de chaussée mesurés (orthophoto 5 cm, LiDAR et photomaillage 2023 de la Métropole de Lyon).
 // Même interface que Track (js/track.js). s : mètres depuis la sortie de la trémie de Perrache ; latéral > 0 = à droite.
 // ============================================================
@@ -10,11 +10,13 @@ import { clamp, lerp, wrap } from './utils.js';
 import { LY_AXE, LY_TAB } from './lyon-data.js';
 import { LY_SORTIES } from './lyon-quai-data.js';
 
-export const LY_FIN = 3300, LY_LONG = 3050, LY_DEBUT = 232;
+export const LY_FIN = 6700, LY_LONG = 6560, LY_DEBUT = 232;
 const tab = (A, s) => { const f = clamp(s, 0, LY_FIN - .01) / 5, i = Math.floor(f); return lerp(A[i], A[Math.min(A.length - 1, i + 1)], f - i); };
 export const lyTab = (k, s) => tab(LY_TAB[k], s);
+// accotement plus large à partir d'Oullins
+export const lyEp = (s) => 1.12 * clamp((s - 3285) / 25, 0, 1);
 // pont de Perrache (rampe), pont ferroviaire, place de La Mulatière, passerelle
-export const LY_PONTS = [{ s0: 0, s1: 44 }, { s0: 294, s1: 323 }, { s0: 2524, s1: 2569 }];
+export const LY_PONTS = [{ s0: 0, s1: 44 }, { s0: 294, s1: 323 }, { s0: 2524, s1: 2569 }, { s0: 5452, s1: 5470 }, { s0: 6489, s1: 6522 }];
 const VOIES = [[0, 2], [560, 3], [2212, 4], [2392, 3]];
 
 export class LyonTrack extends Track {
@@ -26,7 +28,7 @@ export class LyonTrack extends Track {
     // passages où l'on marche réellement au-dessus de la M7 : bord du trottoir, cote du sol (celle du tablier construit dans lyon-world.js)
     const h = (q) => tab(LY_TAB.hS, q); this.passages = [{ s0: 2524, s1: 2569, s: 2525.4, a: -7, b: 11.5, sol: Math.max(h(2524) + 5.65, tab(LY_TAB.gR, 2524) + .1) }, { s0: 2899.5, s1: 2902.5, s: 2901, a: -16, b: 24, sol: h(2901) + 5.9 }];
     this.bridges = [{ s0: 2235, s1: 2420, seine: true }]; this.runs = [{ s0: 0, s1: LY_LONG, lanes: 3, tunnel: false, bridge: false, layer: 0 }];
-    this.portes = [{ name: 'Perrache', s: 430, exitS: 60, flags: '' }, { name: 'Confluence', s: 1180, exitS: 1000, flags: '' }, { name: 'Musée des Confluences', s: 1900, exitS: 1700, flags: '' }, { name: 'La Mulatière', s: 2420, exitS: 2395, flags: '' }];
+    this.portes = [{ name: 'Perrache', s: 430, exitS: 60, flags: '' }, { name: 'Confluence', s: 1180, exitS: 1000, flags: '' }, { name: 'Musée des Confluences', s: 1900, exitS: 1700, flags: '' }, { name: 'La Mulatière', s: 2420, exitS: 2395, flags: '' }, { name: 'Oullins', s: 3700, exitS: 4180, flags: '' }, { name: 'Pierre-Bénite', s: 5100, exitS: 5270, flags: '' }];
     this.exits = LY_SORTIES.map((q) => ({ s: q.b, kind: 'X', dests: [[q.nom]], lyon: q.nom })); this.junctions = this.exits;
     this.startS = LY_DEBUT; this.prOrigin = 0;
     this.laneRuns = VOIES.map(([s0, lanes], i) => ({ s0, s1: (VOIES[i + 1] || [LY_LONG])[0], lanes }));
@@ -50,7 +52,7 @@ export class LyonTrack extends Track {
   prAt(s) { return s; }
   // position de la chaussée d'en face (elle s'écarte du terre-plein à Perrache et au musée)
   oncoming(s, lane) { const q = this._c(s), n = tab(LY_TAB.NI, q), m = tab(LY_TAB.NO, q), v = q < 150 ? 2 : q < 480 ? 3 : 3; return { lat: n + (m - n) * (Math.min(lane, v - 1) + .5) / v, y: tab(LY_TAB.hN, q) }; }
-  startPortes() { return this._starts || (this._starts = [{ name: 'Perrache', s: LY_DEBUT }, { name: 'Confluence', s: 1040 }, { name: 'Musée des Confluences', s: 1620 }, { name: 'La Mulatière', s: 2180 }]); }
+  startPortes() { return this._starts || (this._starts = [{ name: 'Perrache', s: LY_DEBUT }, { name: 'Confluence', s: 1040 }, { name: 'Musée des Confluences', s: 1620 }, { name: 'La Mulatière', s: 2180 }, { name: 'Oullins', s: 3420 }, { name: 'Pierre-Bénite', s: 4700 }]); }
   nextExit(s) { let e = null, d = Infinity; for (const x of this.exits) { const k = x.s - s; if (k > 0 && k < d) { d = k; e = x; } } return { exit: e, dist: d }; }
 }
 
@@ -68,7 +70,7 @@ export class LyonRamps extends Ramps {
   }
   talusSep() { return false; }
   // bord roulable et muret réellement construit à droite
-  barrier(s, h = this.track.elevationAt(s), list = this.at(s, h)) { const Em = this.track.mainEdgeAt(s); let R = Em, RH = h; for (const o of list) if (Em + o.gap + o.w > R) { R = Em + o.gap + o.w; RH = o.hr; } return R > Em + .3 ? { R, RH, kind: 'dba', face: R + .5, c: .34 } : { R, RH: h, kind: 'dba', face: Math.max(R, lyTab('SR', s)) + .95, c: .72 }; }
+  barrier(s, h = this.track.elevationAt(s), list = this.at(s, h)) { const Em = this.track.mainEdgeAt(s); let R = Em, RH = h; for (const o of list) if (Em + o.gap + o.w > R) { R = Em + o.gap + o.w; RH = o.hr; } return R > Em + .3 ? { R, RH, kind: 'dba', face: R + .5, c: .34 } : { R, RH: h, kind: 'dba', face: Math.max(R, lyTab('SR', s)) + .95 + lyEp(s), c: .72 }; }
   mainMax(s, half, h = this.track.elevationAt(s)) {
     const list = this.at(s, h), b = this.barrier(s, h, list), Em = this.track.mainEdgeAt(s); let m = Math.max(b.R - .72, b.face - .12 - half);
     for (const o of list) if (!o.parallel && this.hasSep(o)) m = Math.min(m, Math.max(Em, lyTab('SR', s)) + .83 - half); return m;
