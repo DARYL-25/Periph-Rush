@@ -1235,7 +1235,7 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 ## v74 — Lyon : pont avant la porte de Parilly
 - Piles rondes posées sur le séparateur (l 23,2), deux voies de sortie de chaque côté ; mur de soutènement à droite (`tools/lyon/par/quai_def.py`, `imm_par.py`).
 
-## v75 — Lyon : parc de Parilly → échangeur A43 → Bron → Vinatier → Montchat (s 14100 → 17900)
+## v75-76 — Lyon : parc de Parilly → échangeur A43 → Bron → Vinatier → Montchat (s 14100 → 17900)
 - `LY_FIN` 17900, `LY_LONG` 17760. Tronçons 141 à 178. Scripts `tools/lyon/bron`, données `/home/claude/lyon5`. Ordre : `chaine.sh` (sans Chromium ouvert, 6 Go nécessaires), `sols.py`, `quai_mesh.py`, `est_data.py`, `export.py`, `imm_bron.py`, `elague.py`, `elague_loin.py`, `coupe_sud.py`, `passe_flotte.py`, `paquet.py`.
 - `js/lyon-bron.js` (murets, portiques, candélabres, balises), `js/lyon-bron-data.js` (généré), 5e fond lointain `bron` (`u*`).
 - **Chaussée du milieu** : la bretelle A43 → périphérique roule à gauche, à sa propre hauteur, de 14856 à 15680 (`milieu(s)`), puis s'insère en file 1 (glissement négatif dans `GLISSES`, branche `M` avec `voie: 0`).
