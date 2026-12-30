@@ -59,7 +59,8 @@ EB=[[2394,11.8,15.2,None],[2405,12.2,16.0,round(float(alt(2405,14)),2)]]+[[s,flo
 SO=[dict(nom='1.3 Gerland, La Confluence',o=1625,t=25,n=1702,b=1757,fin=1848,w=5,P=EA),dict(nom='2 Oullins-Centre, La Mulatière',o=2392,t=1.5,n=2395,b=2426,fin=2496,w=3.4,P=EB)]
 from sorties_sud import sorties; SO+=sorties(alt)
 QE=json.load(open('/home/claude/lyon3/quai_est.json')); SO+=QE['sorties']; PK+=[tuple(p) for p in QE['parc']]
-j=dict(voies=dict({k:dens(v) for k,v in VOI.items()},**QE['voies']),parc=PK,lampes=LA)
+QP=json.load(open('/home/claude/lyon4/quai_est.json')); SO+=QP['sorties']; PK+=[tuple(p) for p in QP['parc']]; PK.sort(key=lambda p:p[0])
+j=dict(voies=dict({k:dens(v) for k,v in VOI.items()},**QE['voies'],**QP['voies']),parc=PK,lampes=LA)
 nz=lambda o: {k:nz(v) for k,v in o.items()} if isinstance(o,dict) else [nz(v) for v in o] if isinstance(o,(list,tuple)) else (o+0. if o else 0)
 open('/home/claude/periph-rush/js/lyon-quai-data.js','w').write('// généré par tools/lyon/quai_data.py : voies du quai (s, latéral, altitude), stationnement, éclairage, haies\nexport const LY_VOIES = '+json.dumps(nz(j['voies']),separators=(',',':'))+';\nexport const LY_SORTIES = '+json.dumps([dict(q,P=[[p[0],round(p[1],2),round(p[2],2),p[3]] for p in q['P']]) for q in SO],separators=(',',':'),ensure_ascii=False)+';\nexport const LY_PARC = '+json.dumps(nz(PK),separators=(',',':'))+';\nexport const LY_LAMPES = '+json.dumps(nz(LA),separators=(',',':'))+';\nexport const LY_HAIES = '+json.dumps(nz([x for q in HA for x in q]),separators=(',',':'))+';\n')
 print(len(PK),len(HA),len(LA),os.path.getsize('/home/claude/periph-rush/js/lyon-quai-data.js'))

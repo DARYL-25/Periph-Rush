@@ -711,7 +711,7 @@ export class Traffic {
       // fermeture de voie (accident, travaux, voie supprimée) : obstacle fixe
       if (n.mode === 'lane') {
         for (const c of this.closures) {
-          if (c.glisse || !c.lanes.includes(n.lane) || (n.laneT < 1 && !c.lanes.includes(n.laneTo) && n.laneT > 0.5)) continue;
+          if (c.glisse || !c.lanes.includes(n.lane) || n.exitPlan && this.track.affectee?.(n.s) === n.exitPlan.j || (n.laneT < 1 && !c.lanes.includes(n.laneTo) && n.laneT > 0.5)) continue;
           const d = loopDelta(c.s0, n.s, L);
           if (d > 0 && d < 140) {
             const g2 = d - n.len / 2 - 1.5;
@@ -979,7 +979,9 @@ export class Traffic {
     }
     // fermeture de voie devant → rabattement obligatoire, en fermeture éclair si ça bouchonne
     n.mergeReq = null;
-    if (this.laneClosedAt(n.s, n.laneTo, 170) && n.laneT >= 1) {
+    // file affectée à une sortie : ceux qui sortent y restent
+    const aff = this.track.affectee?.(n.s), sort = aff && n.lane === 3 && n.exitPlan?.j === aff;
+    if (!sort && this.laneClosedAt(n.s, n.laneTo, 170) && n.laneT >= 1) {
       const dir = n.laneTo >= 3 ? -1 : (n.laneTo <= 0 ? 1 : (this.laneClosedAt(n.s, n.laneTo - 1, 170) ? 1 : -1));
       const target = clamp(n.laneTo + dir, 0, CFG.LANES - 1);
       const close = n.v < 3;
@@ -995,7 +997,7 @@ export class Traffic {
     if (nx.exit && nx.exit !== n.decided && nx.dist < 480 && nx.dist > 200) {
       n.decided = nx.exit;
       const r = this.rampOf(nx.exit, 'X');
-      const pE = this.LV.pExit + (n.lane >= right - 1 ? 0.12 : 0) + (n.heavy ? 0.05 : 0);
+      const pE = aff === nx.exit && aff && n.lane === 3 ? 0.72 : (aff === nx.exit && aff ? 0.1 : 0) + this.LV.pExit + (n.lane >= right - 1 ? 0.12 : 0) + (n.heavy ? 0.05 : 0);
       if (r && this.rand() < pE) n.exitPlan = { j: nx.exit, r, busy: this.isBusyExit(nx.exit) };
     }
     if (n.exitPlan) {
@@ -1012,7 +1014,7 @@ export class Traffic {
           this.startLaneChange(n, n.lane + 1);
           n.forced = dj < 120;
         } else if (dj < 25 && n.lane < right - 1) { n.exitPlan = null; n.blinker = 0; } // sortie ratée
-      } else if (n.laneT >= 1 && n.lane === right) {
+      } else if (n.laneT >= 1 && (n.lane === right || sort)) {
         const o = this.ramps.one(n.exitPlan.r, n.s, 0);
         if (o && o.w > n.wid + 0.4 && o.g < 1.2 && this.rampFree(n, n.exitPlan.r)) {
           n.mode = 'exit'; n.ramp = n.exitPlan.r; n.rampBlend = 0; n.blinker = 1;

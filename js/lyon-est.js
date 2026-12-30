@@ -49,19 +49,24 @@ export function bordsEst(w, ctx) {
   // balises de la boucle et chevrons
   const T = w.T; for (const [s, l] of [[7352, -.5], [7362, -.6], [7372, -.4], [7384, .1], [7396, 0], [7408, 0], [7420, 0], [9992, 0], [10004, 0], [10018, 0], [10032, 0], [10046, 0]]) if (s >= s0 && s < s1) { const r = w.rangee(s), t = chevronBleu(T); w.plaque(ctx, w.rangee(s - .1), l, r.h + (s < 7380 ? .75 : 1.45), t.tex, t.w, t.h, false, .04); boxAt(B.metal, r, l, r.h, .07, 1.7, .07, ACIER); }
 }
-function musoir(w, B, s, l) { const r = w.rangee(s), v = rgb(0x0f7a4c), b = rgb(0xf2f3ee), y = r.h - .1; for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; boxAt(B.metal, w.rangee(s + Math.sin(a) * .55), l + Math.cos(a) * .55, y, .32, 1.3, .32, v); } boxAt(B.metal, w.rangee(s - .74), l - .24, y + .5, .26, .4, .06, b); boxAt(B.metal, w.rangee(s - .74), l + .24, y + .5, .26, .4, .06, b); }
+export function musoir(w, B, s, l) { const r = w.rangee(s), v = rgb(0x0f7a4c), b = rgb(0xf2f3ee), y = r.h - .1; for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; boxAt(B.metal, w.rangee(s + Math.sin(a) * .55), l + Math.cos(a) * .55, y, .32, 1.3, .32, v); } boxAt(B.metal, w.rangee(s - .74), l - .24, y + .5, .26, .4, .06, b); boxAt(B.metal, w.rangee(s - .74), l + .24, y + .5, .26, .4, .06, b); }
 
 // ---------- éclairage : mâts de béton du terre-plein reliés par un câble porteur de lanternes, mâts simples ----------
 const CAT = [7924, 8008, 8089, 8157, 8223, 8290, 8360, 8431, 8498, 8583, 8668, 8753, 8838, 8923, 9001, 9086, 9155, 9222, 9306, 9391, 9476, 9560, 9629, 9714, 9799, 9862], CAT2 = [10300, 10370, 10455, 10553, 10637, 10738, 10790];
 const MATS = [[7350, 13.2, 13, 1], [7392, 14.6, 13, 1], [7452, -9.8, 13, 0], [7588, -5.6, 14, 2], [7633, -9, 14, 2], [7738, -5.6, 14, 2], [7783, -2.6, 13, 2], [7818, -1.7, 13, 2], [8478, 24.5, 10, 0], [8462, 32, 10, 0], [8790, 24, 10, 0], [9530, 17.4, 12, 1], [9907, 12.4, 12, 1], [9950, -8.4, 13, 2], [10090, -1.4, 13, 2], [10125, -.7, 13, 2], [10160, -.7, 13, 2], [10210, -.7, 13, 2], [10250, -.7, 13, 2], [8963, 17.2, 9, 3], [9006, 17.4, 9, 3], [9045, 17, 9, 3], [9092, 17.4, 9, 3], [9140, 17.2, 9, 3], [9180, 17, 9, 3], [9290, 17.6, 9, 3]];
-export function lampesEst(w, ctx, pts) {
-  const { B } = ctx, H = 15.4, inn = (s) => s >= ctx.s0 && s < ctx.s1, lat = (s) => (s < 9830 || s > 9900 ? -.55 : -6.3), top = (s) => { const r = w.rangee(s); return P(r, lat(s), r.h + H - .5); };
-  for (const L of [CAT, CAT2]) for (let i = 0; i < L.length; i++) {
+// mâts de béton d'une file L reliés par le câble porteur de lanternes ; lat(s) : position du terre-plein
+export function catenaires(w, ctx, pts, L, lat) {
+  const { B } = ctx, H = 15.4, inn = (s) => s >= ctx.s0 && s < ctx.s1, top = (s) => { const r = w.rangee(s); return P(r, lat(s), r.h + H - .5); };
+  for (let i = 0; i < L.length; i++) {
     const s = L[i]; if (!inn(s)) continue; const r = w.rangee(s), l = lat(s); boxAt(B.concrete, r, l, r.h, .62, 5, .5, [.62, .565, .49]); boxAt(B.concrete, r, l, r.h + 5, .5, 5.2, .42, [.64, .585, .505]); boxAt(B.concrete, r, l, r.h + 10.2, .38, H - 10.2, .34, [.66, .60, .52]);
     if (i === L.length - 1) continue; const a = top(s), b = top(L[i + 1]), n = 14, at = (f) => [lerp(a[0], b[0], f), lerp(a[1], b[1], f) - 4 * 3.1 * f * (1 - f), lerp(a[2], b[2], f)], k = [.05, .05, .05];
     for (let j = 0; j < n; j++) w.barre(B.metal, at(j / n), at((j + 1) / n), .05, k);
     for (let j = 1; j < 6; j++) { const q = at(j / 6), rr = w.rangee(lerp(s, L[i + 1], j / 6)); boxAt(B.metal, rr, lat(rr.s), q[1] - .42, .34, .3, .95, [.12, .12, .125]); boxAt(B.metal, rr, lat(rr.s), q[1] - .46, .28, .05, .8, [.5, .5, .48]); pts.push(q[0], q[1] - .55, q[2]); }
   }
+}
+export function lampesEst(w, ctx, pts) {
+  const { B } = ctx, inn = (s) => s >= ctx.s0 && s < ctx.s1, lat = (s) => (s < 9830 || s > 9900 ? -.55 : -6.3);
+  catenaires(w, ctx, pts, CAT, lat); catenaires(w, ctx, pts, CAT2, lat);
   for (const [s, l, h, n] of MATS) { if (!inn(s)) continue; const r = w.rangee(s), y = (l < -5 ? r.gL : l > r.SR + 2 ? r.gR : r.h) - .3, c = n === 3 ? [.60, .53, .45] : rgb(0x9aa3a6); for (let k = 0; k < 3; k++) boxAt(n === 3 ? B.concrete : B.metal, r, l, y + h * k / 3, .2 - k * .035, h / 3 + .02, .2 - k * .035, c); for (const d of n === 2 ? [-1, 1] : [l > 4 ? -1 : 1]) { w.barre(B.metal, P(r, l, y + h - .1), P(r, l + d * 1.4, y + h + .25), .08, c); boxAt(B.metal, r, l + d * 1.7, y + h + .18, .75, .12, .3, rgb(0x777a7a)); pts.push(...P(r, l + d * 1.7, y + h + .1)); } }
 }
 

@@ -1220,6 +1220,13 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **Au-delà de `LY_LONG`-14** le joueur est renvoyé au départ : une vue libre prise là est noire, c'est normal.
 - **Estimé** : rythme des façades, équipements d'usine, arrières, hauteur de quelques murs ; barrières fermant deux rues latérales et glissière gauche s 7560–7635 ajoutées pour le jeu ; nom de la sortie 1 d'après la BD TOPO ; autre chaussée de la D383 (s 7700–7885) sans trafic.
 
+## v73 — Lyon : Gerland → Moulin à Vent → États-Unis → Grand Parilly → Parilly (s 10800 → 14100)
+- `js/lyon-par.js` (murets, portiques, mâts à câble), `js/lyon-par-data.js`, 4e fond lointain `par` (`w*`), LY_FIN 14100, LY_LONG 13950 ; générateurs `tools/lyon/par/`.
+- Enseignes : aplats de couleur réels, sans texte ni logo (`imm_par.py` : bleu_jaune, vert_blanc, garage, pignons, hyper…). Sol de secours coloré par l'orthophoto sous le décor.
+- Sorties 15 (Moulin à Vent) et contre-allée (nez 12172, partie perdue à 12330) : `track.affectee()` garde en 4e file ceux qui sortent. Entrées E5–E8.
+- Voitures garées : 100 au plus, les plus proches.
+- Estimé : rythme des façades et arrières, village moto (absent de la BD TOPO), pente de la contre-allée sur ses deux ponts (interpolée).
+
 ## v72 — Lyon : trafic aux bifurcations
 - **`js/lyon-branches.js`** : chaque branche hors périphérique (A7 Marseille, Lyon-Centre, 8 sorties, 4 entrées, D383 qui rejoint) est une trajectoire réelle (`js/lyon-branches-data.js`, généré par `tools/lyon/est/branches_fin.py` puis `branches_js.py` : relevés du jeu + filaire BD TOPO, cote posée sur le sol dessiné). Mode `branche` d'un véhicule : `br`, `u`, `bo`. Il est placé par `n.X`, pas par (s, latéral).
 - `traffic.glisser` : l'axe glisse sous la voiture, pas l'inverse (`n.lat += Δdécalage`). `sePlacer` : chacun choisit sa direction 520 m avant. Environ 13 % des voitures des deux files du milieu changent au dernier moment, seulement si la place est libre.

@@ -20,6 +20,8 @@ import { matQuai, buisson } from './lyon-quai.js';
 import { LY_HAIES, LY_LAMPES, LY_SORTIES } from './lyon-quai-data.js';
 import { LS_HAIES, LS_EAU } from './lyon-sud-data.js';
 import { LE_HAIES } from './lyon-est-data.js';
+import { LP_HAIES } from './lyon-par-data.js';
+import { PAR0, bordsPar, portiquesPar, lampesPar } from './lyon-par.js';
 import { EST0, bordsEst, portiquesEst, lampesEst } from './lyon-est.js';
 import { SUD0, tpGli, bordsSud, pontsSud, portiquesSud, LAMPES_SUD } from './lyon-sud.js';
 
@@ -39,7 +41,7 @@ export class LyonWorld {
     this.real = { mat: this.mats.photo, leafMat: this.leafMat, lamps: this.lampU, winT: { value: 0 }, update() {} };
     this.arb = [0, 1].map((v) => [0, 1, 2, 3, 4, 5].map((k) => ({ near: treeGeo51(THREE, k, 0, v), mid: treeGeo51(THREE, k, 1, v), far: treeGeo51(THREE, k, 2, v) }))); this.herbe = tuftGeo(THREE); this.buis = buisson(THREE);
     this.arbres = new Map(); for (let i = 0; i < LY_ARBRES.length; i += 7) { const c = Math.floor(LY_ARBRES[i] / 100); if (!this.arbres.has(c)) this.arbres.set(c, []); this.arbres.get(c).push(LY_ARBRES.slice(i, i + 7)); }
-    this.haies = new Map(); for (const HA of [LY_HAIES, LS_HAIES, LE_HAIES]) for (let i = 0; i < HA.length; i += 4) { const c = Math.floor(HA[i] / 100); if (!this.haies.has(c)) this.haies.set(c, []); this.haies.get(c).push(HA.slice(i, i + 4)); }
+    this.haies = new Map(); for (const HA of [LY_HAIES, LS_HAIES, LE_HAIES, LP_HAIES]) for (let i = 0; i < HA.length; i += 4) { const c = Math.floor(HA[i] / 100); if (!this.haies.has(c)) this.haies.set(c, []); this.haies.get(c).push(HA.slice(i, i + 4)); }
     this.fixe();
   }
 
@@ -133,8 +135,10 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     return F.pret = Promise.all((this.o.liste[n] || []).map((f) => this.essai(async () => { const m = await this.tuile(f, this.mats.photo); m.receiveShadow = false; if (F.mort) { m.userData.t.dispose(); m.geometry.dispose(); m.material.dispose(); } else F.g.add(m); return m; })));
   }
   fondsMaj(s) {
-    const v = s > 6990 ? 'est' : s > 3090 ? 'sud' : 'loin'; this.fondVu = v; if (s > 2300 && s < 7300) this.fond('sud'); if (s < 3400 || s > 10150) this.fond('loin'); if (s > 6150) this.fond('est');
-    for (const n in this.fonds) { const F = this.fonds[n]; F.g.visible = n === v; if (n !== v && (n === 'loin' ? s > 3500 && s < 10050 : n === 'sud' ? s > 60 && s < 2100 || s > 7600 : s > 60 && s < 5900)) { F.mort = true; this.loin.remove(F.g); F.g.traverse((o) => { if (o.userData.t) { o.userData.t.dispose(); o.geometry.dispose(); o.material.dispose(); } }); delete this.fonds[n]; } }
+    // [nom, affiché de, à, chargé de, à] ; « loin » sert aussi à préparer le retour au départ
+    const Z = [['loin', -1e9, 3090, -1e9, 3400], ['sud', 3090, 6990, 2300, 7300], ['est', 6990, 10900, 6150, 11200], ['par', 10900, 1e9, 10050, 1e9]];
+    for (const [n, a, b, c, d] of Z) { if (s > a && s <= b) this.fondVu = n; if (s > c && s < d || n === 'loin' && s > LY_LONG - 500) this.fond(n); }
+    for (const [n, , , c, d] of Z) { const F = this.fonds[n]; if (!F) continue; F.g.visible = n === this.fondVu; if (n !== this.fondVu && (s < c - 250 && s > 60 || s > d + 150) && !(n === 'loin' && s > LY_LONG - 700)) { F.mort = true; this.loin.remove(F.g); F.g.traverse((o) => { if (o.userData.t) { o.userData.t.dispose(); o.geometry.dispose(); o.material.dispose(); } }); delete this.fonds[n]; } }
   }
 
   chunkIndex(s) { return Math.floor(clamp(s, 0, LY_FIN - 1) / 100); }
@@ -157,7 +161,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
   // pluie : l'ambiance règle le matériau modèle, chaque tronçon a sa copie
   mouille() { const a = this.mats.road; for (const [, c] of this.chunks) if (c.route) { c.route.roughness = a.roughness; c.route.metalness = a.metalness; c.route.color.copy(a.color); c.route.envMapIntensity = a.envMapIntensity; } }
   updateVMS() {}
-  joints(a, b) { return [1903, 2083, 2246, 2318, 2354, 2427, 6717, 6966, 7043, 7238, 10480, 10547, 10664, 10744].filter((s) => s >= a && s < b); }
+  joints(a, b) { return [1903, 2083, 2246, 2318, 2354, 2427, 6717, 6966, 7043, 7238, 10480, 10547, 10664, 10744, 10839, 10983, 12522, 12598, 13188, 13250].filter((s) => s >= a && s < b); }
   seams(a, b) { const o = []; for (let k = Math.ceil(a / 37); k * 37 < b; k++) if (k % 3) o.push(k * 37); return o; }
   puddles() { return []; }
   medianHalf() { return 0; }
@@ -183,7 +187,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     const p = [], u = [], n = [], ix = [], cols = 12; let v = 0; const large = s0 >= 2100 && s0 < 2500;
     const est = s0 >= EST0, face = rows.map((r) => !est || faceA(r.s) > 0);
     for (const r of rows) {
-      if (est) { const L0 = Math.max(-22, lyTab('BL', r.s) - .55), R1 = r.s >= 7604 && r.s <= 7618 || r.s >= 8430 && r.s <= 8485 || r.s >= 9420 && r.s <= 9467 ? r.SR + .3 : lyTab('BR', r.s) + .45, n0 = Math.min(r.NO - 1.75, L0 - .3), n1 = Math.min(L0 - .05, r.NI + .55); for (let i = 0; i <= cols * 2 + 1; i++) { const N = i <= cols, f = (N ? i : i - cols - 1) / cols, l = N ? lerp(n0, n1, f) : lerp(L0, R1, f), q = P(r, l, N ? r.hN : r.h); p.push(q[0], q[1], q[2]); u.push((r.s - s0) / 100, (l - a) / H); n.push(0, 1, 0); } continue; }
+      if (est) { const L0 = Math.max(-22, lyTab('BL', r.s) - .55), R1 = r.s >= 7604 && r.s <= 7618 || r.s >= 8430 && r.s <= 8485 || r.s >= 9420 && r.s <= 9467 || r.s >= 10756 && r.s <= 10792 || r.s >= 12080 && r.s <= 12171 ? r.SR + .3 : lyTab('BR', r.s) + .45, n0 = Math.min(r.NO - 1.75, L0 - .3), n1 = Math.min(L0 - .05, r.NI + .55); for (let i = 0; i <= cols * 2 + 1; i++) { const N = i <= cols, f = (N ? i : i - cols - 1) / cols, l = N ? lerp(n0, n1, f) : lerp(L0, R1, f), q = P(r, l, N ? r.hN : r.h); p.push(q[0], q[1], q[2]); u.push((r.s - s0) / 100, (l - a) / H); n.push(0, 1, 0); } continue; }
       const nord = [], sud = [], gN = large && r.s > 2230 && r.s < 2432 ? 4.4 : 1.25, gS = large && r.s > 2205 && r.s < 2415 ? 4.6 : (r.s >= 4160 && r.s <= 4212) || (r.s >= 5250 && r.s <= 5287) || (r.s >= 6255 && r.s <= 6348) ? .3 : 1.35 + lyEp(r.s) * .8;
       for (let i = 0; i <= cols; i++) { const f = i / cols; nord.push([lerp(r.NO - gN, r.NI + .55, f), r.hN]); sud.push([lerp(.05, r.SR + gS, f), r.h]); }
       for (const [l, y] of [...nord, ...sud]) { const q = P(r, l, y); p.push(q[0], q[1], q[2]); u.push((r.s - s0) / 100, (l - a) / H); n.push(0, 1, 0); }
@@ -213,6 +217,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
 
   // ---------- rives : murets, murs de soutènement, garde-corps ----------
   bords(ctx) {
+    if (ctx.s0 >= PAR0) { bordsPar(this, ctx); return; }
     if (ctx.s0 >= EST0) { bordsEst(this, ctx); return; }
     const inS = (q) => q >= ctx.s0 && q < ctx.s1; const { rows, B } = ctx, dans = (s, ...L) => L.some(([a, b]) => s >= a && s <= b), hh = (r) => r.h, hN = (r) => r.hN;
     // terre-plein : deux murets ; accolés quand les chaussées se touchent
@@ -276,7 +281,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     // quai : mâts fins à double crosse, un feu sur la rue, un feu plus bas sur le trottoir
     for (const [s, l, y] of LY_LAMPES) { if (s < ctx.s0 || s >= ctx.s1) continue; const r = this.rangee(s), c = rgb(0x4c5254), e = s > 2500 ? 7.5 : 8.6; boxAt(B.metal, r, l, y, .24, .9, .24, c); boxAt(B.metal, r, l, y + .9, .13, e - .9, .13, c);
       this.barre(B.metal, P(r, l, y + e - .1), P(r, l - 1.7, y + e + .22), .07, c); boxAt(B.metal, r, l - 1.95, y + e + .16, .72, .09, .26, c); pts.push(...P(r, l - 1.95, y + e + .1)); if (s < 2500) { this.barre(B.metal, P(r, l, y + 5.2), P(r, l + .9, y + 5.35), .06, c); boxAt(B.metal, r, l + 1.1, y + 5.3, .5, .08, .22, c); pts.push(...P(r, l + 1.1, y + 5.24)); } }
-    if (ctx.s0 >= EST0) lampesEst(this, ctx, pts);
+    if (ctx.s0 >= PAR0) lampesPar(this, ctx, pts); else if (ctx.s0 >= EST0) lampesEst(this, ctx, pts);
     if (pts.length) { const T = this.T, g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); ctx.c.geoms.push(g); ctx.g.add(new T.Points(g, this.mats.lampGlow)); }
   }
 
@@ -346,7 +351,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     if (o.ech) for (const e of [-.3, .3]) { const q = this.rangee(s + e); boxAt(B.metal, q, o.ech, y + 2, .04, h, .04, c); }
   }
   portiques(ctx) {
-    const { B } = ctx, T = this.T, inn = (s) => s >= ctx.s0 && s < ctx.s1, SR = (s) => lyTab('SR', s) + 1.75, G = (s) => -.05; if (ctx.s0 >= EST0) { portiquesEst(this, ctx); return; } if (ctx.s0 >= SUD0) { portiquesSud(this, ctx); return; }
+    const { B } = ctx, T = this.T, inn = (s) => s >= ctx.s0 && s < ctx.s1, SR = (s) => lyTab('SR', s) + 1.75, G = (s) => -.05; if (ctx.s0 >= PAR0) { portiquesPar(this, ctx); return; } if (ctx.s0 >= EST0) { portiquesEst(this, ctx); return; } if (ctx.s0 >= SUD0) { portiquesSud(this, ctx); return; }
 // v68 : relevé 2026 (Street View, mai et juin). pile() empile des plaques séparées, de bas en haut
     const pile = (q, x, y, L, w) => { for (const o of L) { const t = ligneLyon(T, { w, ...o }); this.plaque(ctx, this.rangee(q), x, y + t.h / 2, t.tex, t.w, t.h, false, .05); y += t.h + .05; } return y; };
     const CONF = (tete) => [{ musee: ['musée des', 'confluences'], h: .8 }, { t: ['LA CONFLUENCE'], g: 1, h: .52 }, { t: ['GERLAND'], g: 1, h: .52 }, { num: '1.3', h: .78, ...tete }], OUL = (d) => [{ t: ['OULLINS-CENTRE', 'LA MULATIÈRE'], g: 1, h: .84 }, { num: '2', dist: d, h: .74 }];

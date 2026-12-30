@@ -364,7 +364,7 @@ export class UI {
     const i = this.startIndex(), o = this.starts[i];
     $('start-name').textContent = o.name; const LY = this.prog.ville === 'lyon';
     for (const b of document.querySelectorAll('#ville-seg button')) b.classList.toggle('sel', b.dataset.v === this.prog.ville);
-    $('ville-desc').textContent = LY ? 'M7, A7 et D383, de Perrache à Gerland : 10,4 km' : 'Boulevard périphérique, 35 km';
+    $('ville-desc').textContent = LY ? 'M7, A7 et D383, de Perrache à Parilly : 13,7 km' : 'Boulevard périphérique, 35 km';
     const km = ((o.s - this.track.startS + this.track.length) % this.track.length) / 1000;
     $('start-sub').textContent = `${i + 1}/${this.starts.length} · ${i === 0 ? (LY ? 'sortie de la trémie' : 'départ historique') : `${km.toFixed(1).replace('.', ',')} km après ${LY ? 'Perrache' : 'Maillot'}`}`;
     for (const b of document.querySelectorAll('#traffic-seg button')) b.classList.toggle('sel', +b.dataset.lv === set.traffic);
