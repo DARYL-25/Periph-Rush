@@ -52,7 +52,7 @@ export class LyonWorld {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uLamp; uniform float uSunK; uniform sampler2D uNo; uniform sampler2D uAs;')
         .replace('#include <map_fragment>', '#include <map_fragment>\n' + extra)
-        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (key === 'lyphoto' || key === 'lymusee' ? '\n{ vec3 up = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; normal = normalize(mix(normal, up, .85)); }' : ''))
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (key === 'lyphoto' || key === 'lymusee' ? '\n{ vec3 up = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; normal = normalize(mix(dot(vNormal, vNormal) > 1e-6 ? normal : up, up, .85)); }' : ''))
         .replace('#include <emissivemap_fragment>', key !== 'lyroute' && key !== 'lysol' ? `{ float lu = dot(diffuseColor.rgb, vec3(.3, .59, .11)); float vert = step(abs(normalize(cross(dFdx(vW), dFdy(vW))).y), .5);
 totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, .95, .88) * (1.0 - uLamp) * uSunK * .36;
 totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, .82, .58) * uLamp * .10 * exp(-max(0.0, vW.y - 2.0) * .06);

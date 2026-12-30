@@ -455,12 +455,47 @@ export class Traffic {
 
   // Lyon : à une bifurcation, les files changent de numéro sans que personne ne se déporte ; celles qui partent quittent le jeu avec leur route
   glisser(track) {
+    const B = track.branches;
     for (const n of this.npcs) {
+      if (n.mode === 'branche') continue;
       const g = track.glisseA(n.s);
-      if (n.gl && n.gl !== g) { if (n.lane < 0 || n.mode === 'interfile' && n.gl.n > 0) n.gone = true; else if (n.mode === 'interfile') { n.gapFrom = n.gapTo; n.gapTo = 1; n.gapT = 0; } n.gl = null; }
-      if (g && !n.gl && n.glV !== g) { n.glV = g; if (n.mode !== 'lane' && n.mode !== 'interfile') continue; if (n.s > g.s0 + 40) continue; n.gl = g; if (n.mode === 'interfile') { if (g.n < 0) { n.gapFrom = Math.min(2, n.gapFrom + 2); n.gapTo = Math.min(2, n.gapTo + 2); } continue; } n.lane -= g.n; n.laneFrom -= g.n; n.laneTo -= g.n; if (n.laneT < 1 && (n.laneFrom < 0) !== (n.laneTo < 0)) { n.laneTo = n.laneFrom = n.lane; n.laneT = 1; } n.exitPlan = null; if (n.lane > 3) { n.laneFrom = n.lane; n.laneTo = 3; n.laneT = 0; n.signalT = 0; } }
+      if (n.mode === 'exit' && B && n.ramp && n.s > n.ramp.q.n + 4 && n.rampBlend > 0.98) { const b = B.sortie.find((q) => q.x === n.ramp.i); if (b) { B.versBranche(n, b, 0); continue; } }
+      if (n.gl && n.gl !== g) { if (n.mode === 'interfile') { n.gapFrom = n.gapTo; n.gapTo = Math.min(1, n.gapTo); n.gapT = 0; } n.gl = null; n.glD = null; n.hx = 0; }
+      if (g && !n.gl && n.glV !== g) {
+        n.glV = g; if (n.mode !== 'lane' && n.mode !== 'interfile' || n.s > g.s0 + 40) continue;
+        if (n.mode === 'interfile') {
+          if (g.n < 0) { n.gapFrom = n.gapTo = Math.min(2, n.gapTo + 2); n.gapT = 1; } else if (n.gapTo < 2) { B.versBranche(n, B.fork.get(g.s0), n.gapTo ? 1.9 : 0); continue; } else { n.gapFrom = n.gapTo = 0; n.gapT = 1; }
+          n.gl = g; continue;
+        }
+        const but = clamp(Math.round((n.lat - laneCenter(0)) / 3.5), 0, 3);   // la file où il se trouve vraiment
+        if (g.n > 0) {
+          let v = but - g.n; const b = B.fork.get(g.s0), bord = v === -1 || v === 0;
+          // le distrait : il s'aperçoit au dernier moment qu'il n'est pas dans la bonne file (rare, et seulement si la place est libre)
+          if (bord && !n.heavy && n.v > MS(25) && this.rand() < 0.13) { const w = v < 0 ? 1 : -1, lx = n.lat + 3.5 * w; if (!this.npcs.some((o) => o !== n && Math.abs(o.s - n.s) < (o.len + n.len) / 2 + 9 && Math.abs(o.lat - lx) < 2.4) && !(Math.abs(this._ps - n.s) < 22 && Math.abs(this._pl - lx) < 2.6)) { n.tard = true; n.blinker = w; if (w < 0) v = -1; else { v = 0; n.laneFrom = -1; n.lane = n.laneTo = 0; n.laneT = 0; n.signalT = 0.2; n.laneDur = 2.3; n.forced = true; } } }
+          if (v < 0) { B.versBranche(n, b, v >= -1 ? 1.75 : -1.75); continue; }
+          if (!(n.tard && n.laneT < 1)) { n.lane = n.laneFrom = n.laneTo = v; n.laneT = 1; }
+          n.tard = false; n.exitPlan = null;
+        } else {
+          n.lane = n.laneFrom = n.laneTo = but - g.n; n.laneT = 1; n.exitPlan = null;
+          if (n.lane > 3) { n.laneFrom = n.lane; n.laneTo = 3; n.laneT = 0; n.signalT = 0; }
+        }
+        n.gl = g; n.glD = null;
+      }
       if (!g) n.glV = null;
+      // l'axe du jeu glisse sous la voiture, pas la voiture : elle garde exactement sa file
+      if (n.gl) { const d = track.decale(n.gl, n.s); if (n.glD != null) { n.lat += d - n.glD; const ds = Math.max(0.02, n.s - n.glS); n.hx = lerp(n.hx || 0, n.s - n.glS > 0.02 ? clamp(Math.atan2(d - n.glD, ds), -0.35, 0.35) : n.hx || 0, 0.15); } n.glD = d; n.glS = n.s; }
     }
+  }
+
+  // Lyon : bien avant une bifurcation, chacun choisit sa direction et se range calmement
+  sePlacer(n, playerObs, dt) {
+    const track = this.track; let g = null; for (const q of track.glisses) if (q.n > 0 && q.s0 > n.s && q.s0 - n.s < 520) g = q;
+    if (!g) { n.dirV = null; return false; }
+    const d = g.s0 - n.s; if (n.dirV !== g) { n.dirV = g; n.dir2 = n.heavy ? n.lane >= 2 : this.rand() < 0.8 ? n.lane >= 2 : n.lane < 2; }
+    if (n.laneT < 1) return true;
+    if (n.lane >= 2 !== n.dir2 && d > 70 && n.v > 3) { const t = n.lane + (n.dir2 ? 1 : -1); if (d < 330) n.blinker = n.dir2 ? 1 : -1; if (this.rand() < dt * 0.9 && this.gapOK(n, t, playerObs, 0.9 * n.persona.accept)) this.startLaneChange(n, t); }
+    else if (d < 70) n.blinker = 0;
+    return d < 260;
   }
 
   // position latérale (repère de la chaussée principale)
@@ -540,7 +575,7 @@ export class Traffic {
     const LV = this.LV;
     this.closures = (events ? events.closures : []).concat(this.track.laneDrops || []);
     this.slowZones = events ? events.slowZones : []; if (track.lents) this.slowZones = this.slowZones.concat(track.lents);
-    if (track.glisses) this.glisser(track);
+    if (track.glisses) { this._ps = playerS; this._pl = player.lat; this.glisser(track); track.branches.maj(this, dt, player); this.npcs = this.npcs.filter((n) => !(n.gone && n.mode === 'branche' && (this.release(n.bundle), true))); }
     this.oppZones = events && events.oppZones ? events.oppZones : [];
 
     // bouchons fantômes
@@ -615,7 +650,7 @@ export class Traffic {
     if (this.crsT <= 0 && !this.npcs.some((n) => n.mode === 'emerg' || n.crsCol)) this.crsT = this.spawnCRS(playerS) ? 200 + this.rand() * 160 : 8;
 
     // pré-calcul des positions latérales
-    for (const n of this.npcs) n.latT = this.computeLat(n); // trajectoire visée ; n.lat = position réelle
+    for (const n of this.npcs) if (n.mode !== 'branche') n.latT = this.computeLat(n); // trajectoire visée ; n.lat = position réelle
     const rel = (npc) => loopDelta(npc.s, playerS, L);
     this.npcs.sort((a, b) => rel(a) - rel(b));
     // positions relatives figées pour cette image : la recherche du meneur ne parcourt
@@ -636,7 +671,7 @@ export class Traffic {
 
     for (let i = 0; i < this.npcs.length; i++) {
       const n = this.npcs[i];
-      if (n.mode === 'chase') continue; // motard en poursuite : piloté par police.js
+      if (n.mode === 'chase' || n.mode === 'branche') continue; // motard en poursuite : piloté par police.js
       const myLat = n.lat;
       const myMoving = Math.abs(n.latT - n.lat) > 0.4;
       const special = n.mode === 'interfile' || n.mode === 'emerg';
@@ -839,7 +874,7 @@ export class Traffic {
     for (let i = this.npcs.length - 1; i >= 0; i--) {
       const n = this.npcs[i];
       const d = loopDelta(n.s, playerS, L);
-      if (n.mode === 'chase' && !n.gone) continue;
+      if ((n.mode === 'chase' || n.mode === 'branche') && !n.gone) continue;
       if (n.gone || (d > LV.winA + 60 && !(n.tow && d < 1800)) || d < -LV.winB - (n.crsCol ? 260 : n.mode === 'emerg' ? 120 : 60)) {   // v26 : la dépanneuse reste simulée jusqu'à l'accident
         this.release(n.bundle);
         this.npcs.splice(i, 1);
@@ -916,6 +951,7 @@ export class Traffic {
     const L = this.track.length;
     const right = this.rightLane(n.s);
     if (n.gl && n.laneT >= 1) return;   // bifurcation : on garde sa file
+    if (this.track.glisses && !n.crsCol && this.sePlacer(n, playerObs, dt) && n.laneT >= 1) return;
     if (n.laneT < 1) {
       // un changement de voie ne progresse que si le véhicule avance (pas de glissade latérale à l'arrêt)
       n.signalT = (n.signalT || 0) - dt;
@@ -966,6 +1002,7 @@ export class Traffic {
       const dj = loopDelta(n.exitPlan.r.n, n.s, L); // >0 : sortie devant
       if (dj < -40) { n.exitPlan = null; n.blinker = 0; return; }
       if (dj < 320) n.blinker = 1;
+      if (this.track.lyon && dj < 75 && n.lane < right && n.laneT >= 1 && !(n.tardX ??= this.rand() < 0.12)) { n.exitPlan = null; n.blinker = 0; return; }   // trop tard : il continue tout droit
       if (n.laneT >= 1 && n.lane < right) {
         // se rabattre à droite, de plus en plus pressé
         const urg = clamp(1 - dj / 300, 0, 1);
@@ -1367,6 +1404,7 @@ export class Traffic {
         const ds = loopDelta(b.s, a.s, L); // > 0 : b devant a
         const lon = (a.len + b.len) / 2 + 0.35 - Math.abs(ds);
         if (lon <= 0) { if (ds > 0) break; else continue; }
+        if (a.mode === 'branche' || b.mode === 'branche') continue;
         const ia = a.mode === 'interfile', ib = b.mode === 'interfile';
         const latOv = (a.wid + b.wid) / 2 + (ia !== ib ? 0 : 0.1) - Math.abs(b.lat - a.lat);
         if (latOv <= 0 || (latOv < 0.3 && a.v < 0.3 && b.v < 0.3)) continue;   // v57 : à l'arrêt, personne ne tremble
@@ -1399,11 +1437,12 @@ export class Traffic {
       const lat = n.lat;
       const h = n.bundle;
       const g = h.group;
-      g.position.set(p.x + p.rx * lat, (n.y ?? p.y) + (n.moto ? 0 : -Math.abs(n.roll) * 0.15), p.z + p.rz * lat);
+      g.position.set(p.x + p.rx * lat, (n.y ?? p.y) + (n.dYa ? (n.dYa *= 0.985) : 0) + (n.moto ? 0 : -Math.abs(n.roll) * 0.15), p.z + p.rz * lat);
       g.rotation.order = 'YXZ';
       // cap : + à gauche dans le repère du véhicule ; roulis de caisse / inclinaison de la moto
-      g.rotation.set(n.pitch - (n.wheelie || 0), Math.atan2(p.tx, p.tz) - n.h, n.moto ? n.lean : n.roll);
+      g.rotation.set(n.pitch - (n.wheelie || 0), Math.atan2(p.tx, p.tz) - n.h - (n.hx || 0), n.moto ? n.lean : n.roll);
       if (n.wheelie > 0) g.position.y += Math.sin(n.wheelie) * (n.wb || 1.5) * 0.5;
+      if (n.X) { g.position.set(n.X.x, n.X.y, n.X.z); g.rotation.set(n.X.p, n.X.a - (n.hB || 0), 0); }
       h.steer = -n.steer;
       h.flash = n.flashT > 0;
       h.speed = n.v;

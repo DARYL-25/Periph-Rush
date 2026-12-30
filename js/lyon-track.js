@@ -8,6 +8,7 @@ import { Ramps } from './ramps.js';
 import { CFG, MS } from './config.js';
 import { clamp, lerp, wrap } from './utils.js';
 import { LY_AXE, LY_TAB } from './lyon-data.js';
+import { Branches } from './lyon-branches.js';
 import { LY_SORTIES } from './lyon-quai-data.js';
 
 export const LY_FIN = 10800, LY_LONG = 10640, LY_DEBUT = 232;
@@ -40,7 +41,7 @@ export class LyonTrack extends Track {
     const h = (q) => tab(LY_TAB.hS, q); this.passages = [{ s0: 2524, s1: 2569, s: 2525.4, a: -7, b: 11.5, sol: Math.max(h(2524) + 5.65, tab(LY_TAB.gR, 2524) + .1) }, { s0: 2899.5, s1: 2902.5, s: 2901, a: -16, b: 24, sol: h(2901) + 5.9 }];
     this.bridges = [{ s0: 2235, s1: 2420, seine: true }]; this.runs = [{ s0: 0, s1: LY_LONG, lanes: 3, tunnel: false, bridge: false, layer: 0 }];
     this.portes = [{ name: 'Perrache', s: 430, exitS: 60, flags: '' }, { name: 'Confluence', s: 1180, exitS: 1000, flags: '' }, { name: 'Musée des Confluences', s: 1900, exitS: 1700, flags: '' }, { name: 'La Mulatière', s: 2420, exitS: 2395, flags: '' }, { name: 'Oullins', s: 3700, exitS: 4180, flags: '' }, { name: 'Pierre-Bénite', s: 5100, exitS: 5270, flags: '' }, { name: 'Pont du Rhône', s: 6860, exitS: 6800, flags: '' }, { name: 'Saint-Fons', s: 7900, exitS: 7620, flags: '' }, { name: 'Vallée de la Chimie', s: 9100, exitS: 8486, flags: '' }, { name: 'Gerland', s: 9780, exitS: 9468, flags: '' }];
-    this.glisses = GLISSES; this.lents = [{ s0: 7262, s1: 7300, v: MS(56) }, { s0: 7300, s1: 7480, v: MS(45) }, { s0: 7480, s1: 7700, v: MS(56) }, { s0: 9960, s1: 10090, v: MS(66) }];
+    this.glisses = GLISSES; this.branches = new Branches(this); this.lents = [{ s0: 7262, s1: 7300, v: MS(56) }, { s0: 7300, s1: 7480, v: MS(45) }, { s0: 7480, s1: 7700, v: MS(56) }, { s0: 9960, s1: 10090, v: MS(66) }];
     this.exits = LY_SORTIES.map((q) => ({ s: q.b, kind: 'X', dests: [[q.nom]], lyon: q.nom, route: q.route })); this.junctions = this.exits;
     this.startS = LY_DEBUT; this.prOrigin = 0;
     this.laneRuns = VOIES.map(([s0, lanes], i) => ({ s0, s1: (VOIES[i + 1] || [LY_LONG])[0], lanes }));
@@ -60,8 +61,8 @@ export class LyonTrack extends Track {
   lanesAt(s) { s = this._c(s); let n = 2; for (const [a, l] of VOIES) if (s >= a) n = l; return n; }
   // nombre de files utile devant soi : une bifurcation ne ferme aucune file, chacun continue sur la sienne
   lanesDevant(s, d) { const g = GLISSES.find((q) => q.s0 > s && q.s0 <= s + d + 40); return Math.min(this.lanesAt(s), this.lanesAt(g ? Math.min(s + d, g.s0 - 1) : s + d)); }
-  glisseA(s) { return GLISSES.find((g) => s >= g.s0 && s < g.s2) || null; }
-  decale(g, s) { return 3.5 * g.n - lig(g.D, s); }
+  glisseA(s) { return GLISSES.find((g) => s >= g.s0 && s < g.s1) || null; }
+  decale(g, s) { return 3.5 * g.n - lig(g.D, Math.min(s, g.s1)); }
   // glissement de l'axe entre deux abscisses : le joueur aussi garde sa file réelle sans braquer
   glissement(a, b) { if (b <= a || b - a > 20) return 0; for (const g of GLISSES) if (b > g.s0 && a < g.s1) return lig(g.D, Math.min(b, g.s1)) - lig(g.D, Math.max(a, g.s0)); return 0; }
   bordGauche(s) { return tab(LY_TAB.BL, this._c(s)); }
@@ -80,7 +81,7 @@ export class LyonTrack extends Track {
 // sorties réelles : [abscisse, bord gauche, bord droit, cote de la chaussée] ; n : pointe du musoir, b : nez du muret, o : ouverture de la voie, fin : partie perdue
 export class LyonRamps extends Ramps {
   constructor(track) {
-    super(track); this.list = LY_SORTIES.map((q, i) => { const e = q.P[q.P.length - 1][0], j = track.exits[i]; return { j, K: j.s, d: { g: 0 }, kind: 'X', W: q.w, n: q.n, b: q.b, B: q.b - q.n, par: q.n - q.o - q.t, taper: q.t, div: e - q.n, s0: q.o, s1: e, q, fin: (q.fin - q.n) / (e - q.n), En: 0 }; });
+    super(track); this.list = LY_SORTIES.map((q, i) => { const e = q.P[q.P.length - 1][0], j = track.exits[i]; return { i, j, K: j.s, d: { g: 0 }, kind: 'X', W: q.w, n: q.n, b: q.b, B: q.b - q.n, par: q.n - q.o - q.t, taper: q.t, div: e - q.n, s0: q.o, s1: e, q, fin: (q.fin - q.n) / (e - q.n), En: 0 }; });
     for (const r of this.list) this.byK.set(r.K, r);
   }
   raw(r, s, hMain) {

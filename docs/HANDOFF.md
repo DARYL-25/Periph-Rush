@@ -1219,3 +1219,8 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **`flotte.py`** : retire les morceaux de photomaillage qui flottent au-dessus du vide.
 - **Au-delà de `LY_LONG`-14** le joueur est renvoyé au départ : une vue libre prise là est noire, c'est normal.
 - **Estimé** : rythme des façades, équipements d'usine, arrières, hauteur de quelques murs ; barrières fermant deux rues latérales et glissière gauche s 7560–7635 ajoutées pour le jeu ; nom de la sortie 1 d'après la BD TOPO ; autre chaussée de la D383 (s 7700–7885) sans trafic.
+
+## v72 — Lyon : trafic aux bifurcations
+- **`js/lyon-branches.js`** : chaque branche hors périphérique (A7 Marseille, Lyon-Centre, 8 sorties, 4 entrées, D383 qui rejoint) est une trajectoire réelle (`js/lyon-branches-data.js`, généré par `tools/lyon/est/branches_fin.py` puis `branches_js.py` : relevés du jeu + filaire BD TOPO, cote posée sur le sol dessiné). Mode `branche` d'un véhicule : `br`, `u`, `bo`. Il est placé par `n.X`, pas par (s, latéral).
+- `traffic.glisser` : l'axe glisse sous la voiture, pas l'inverse (`n.lat += Δdécalage`). `sePlacer` : chacun choisit sa direction 520 m avant. Environ 13 % des voitures des deux files du milieu changent au dernier moment, seulement si la place est libre.
+- **Éclats noirs à l'horizon** : normales nulles du photomaillage lointain → couleur invalide. Corrigé dans le matériau `lyphoto`.
