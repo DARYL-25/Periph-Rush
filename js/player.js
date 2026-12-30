@@ -181,10 +181,11 @@ export class Player {
     this.delta = clamp(this.steerIn * P.steerMax * (0.35 + 0.65 / (1 + Math.pow(v / 18, 2))), -P.steerMax, P.steerMax);
     this.steerCmd = this.steerIn;
 
-    const prevLat = this.lat;
+    let prevLat = this.lat;
     const ds = v * dt;
     this.lat += this.vl * dt;
-    this.s = (this.s + ds) % track.length;
+    const sAv = this.s; this.s = (this.s + ds) % track.length;
+    this.glY = 0; if (track.glissement) { const g = track.glissement(sAv, this.s); if (g) { this.lat -= g; prevLat -= g; this.glY = Math.atan2(g, ds); } }
     this.distance += ds;
     const ayRaw = latAccNow * 0.5 + v * this.r;
     this.ay = (this.ay || 0) + (ayRaw - (this.ay || 0)) * Math.min(1, dt * 8);
@@ -300,6 +301,7 @@ export class Player {
   }
   updateRamp() {
     const t = this.track;
+    if (t.quitte) { const q = t.quitte(this.s, this.lat); t.ramps.gauche = this.lat < -1; if (q) { this.leftPeriph = true; this.ramp = null; this.lastRamp = { j: q }; return; } }
     const Em = t.mainEdgeAt(this.s);
     const list = this.rampsHere();
     this.exitT = 0;
@@ -362,7 +364,7 @@ export class Player {
     const y = this.groundY(p);
     this.y = y;
     g.position.set(p.x + p.rx * this.lat, y, p.z + p.rz * this.lat);
-    g.rotation.set(0, Math.atan2(p.tx, p.tz) + this.yaw, 0);
+    g.rotation.set(0, Math.atan2(p.tx, p.tz) + this.yaw + (this.glA = (this.glA || 0) + ((this.glY || 0) - (this.glA || 0)) * .12), 0);
     g.rotateX(this.pitch);
     g.rotateZ(this.roll);
     if (this.bundle.wheels) {

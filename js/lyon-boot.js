@@ -26,11 +26,14 @@ export async function texLyon(T) {
   return { st: { err: '', light: false }, ensure: async () => true, verify: async () => true, leaves: tex(leaves, true), noise: tex(noise, false, true), road: tex(road, true, true), roadN: tex(roadN, false, true) };
 }
 // fin du tronçon : fondu, puis retour à la sortie de Perrache en gardant vitesse et voie
-export function boucleLyon(world, track, player, traffic, quai) {
+export function boucleLyon(world, track, player, traffic, quai, dire) {
   CFG.SPEED_LIMIT_KMH = 70; const li = document.querySelector('#hud-limit span'); if (li) li.textContent = '70';
   const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4'; document.body.appendChild(v); let op = 0;
+  // deux bifurcations à ne pas manquer : rappel à l'écran avant les panneaux
+  const RAPPEL = [[6620, '↘ PÉRIPHÉRIQUE : FILES DE DROITE'], [7040, '↘ PÉRIPHÉRIQUE : SERREZ À DROITE'], [9560, '↘ PÉRIPHÉRIQUE : FILES DE DROITE'], [9745, '↘ PÉRIPHÉRIQUE : SERREZ À DROITE']]; let av = 0;
   let lim = 70; world.fin = (s) => {
-    const l = s > 1760 && s < 2650 ? 50 : 70; if (l !== lim) { lim = CFG.SPEED_LIMIT_KMH = l; if (li) li.textContent = l; }   // zone à 50 du musée au tunnel
+    if (s > av && s - av < 40) for (const [q, t] of RAPPEL) if (av < q && s >= q && player.lat < 8) dire?.(t); av = s;
+    const l = s > 1760 && s < 2650 || s > 7296 && s < 7850 ? 50 : 70; if (l !== lim) { lim = CFG.SPEED_LIMIT_KMH = l; if (li) li.textContent = l; }   // zones à 50 : du musée au tunnel, boucle de l'échangeur
     if (s > LY_LONG - 14 || s < 60) { player.s = LY_DEBUT; traffic.reset?.(LY_DEBUT); world.prebuild(LY_DEBUT); op = 1; }
     const k = s > LY_LONG - 90 ? Math.min(1, (s - LY_LONG + 90) / 60) : 0; op = Math.max(k, op - .025); const o = op.toFixed(2); if (v.style.opacity !== o) v.style.opacity = o;
   };

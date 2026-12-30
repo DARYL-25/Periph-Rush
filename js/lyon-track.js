@@ -5,19 +5,30 @@
 // ============================================================
 import { Track } from './track.js';
 import { Ramps } from './ramps.js';
-import { CFG } from './config.js';
+import { CFG, MS } from './config.js';
 import { clamp, lerp, wrap } from './utils.js';
 import { LY_AXE, LY_TAB } from './lyon-data.js';
 import { LY_SORTIES } from './lyon-quai-data.js';
 
-export const LY_FIN = 6700, LY_LONG = 6560, LY_DEBUT = 232;
+export const LY_FIN = 10800, LY_LONG = 10640, LY_DEBUT = 232;
 const tab = (A, s) => { const f = clamp(s, 0, LY_FIN - .01) / 5, i = Math.floor(f); return lerp(A[i], A[Math.min(A.length - 1, i + 1)], f - i); };
 export const lyTab = (k, s) => tab(LY_TAB[k], s);
 // accotement plus large à partir d'Oullins
-export const lyEp = (s) => 1.12 * clamp((s - 3285) / 25, 0, 1);
+export const lyEp = (s) => (s < 6700 ? 1.12 * clamp((s - 3285) / 25, 0, 1) : lyTab('BR', s) - lyTab('SR', s) - .98);
 // pont de Perrache (rampe), pont ferroviaire, place de La Mulatière, passerelle
-export const LY_PONTS = [{ s0: 0, s1: 44 }, { s0: 294, s1: 323 }, { s0: 2524, s1: 2569 }, { s0: 5452, s1: 5470 }, { s0: 6489, s1: 6522 }];
-const VOIES = [[0, 2], [560, 3], [2212, 4], [2392, 3]];
+export const LY_PONTS = [{ s0: 0, s1: 44 }, { s0: 294, s1: 323 }, { s0: 2524, s1: 2569 }, { s0: 5452, s1: 5470 }, { s0: 6489, s1: 6522 }, { s0: 7496, s1: 7556 }, { s0: 7636, s1: 7692 }, { s0: 8669, s1: 8682 }, { s0: 9561, s1: 9581 }, { s0: 9885, s1: 9902 }];
+const VOIES = [[0, 2], [560, 3], [2212, 4], [2392, 3], [6716, 4], [7215, 2], [7768, 3], [7850, 2], [7870, 4], [8075, 3], [8840, 4], [8915, 3], [9690, 4], [9830, 2], [10250, 4], [10755, 3]];
+// chaussée d'en face réellement voisine : [début, fin, files]
+const FACES = [[0, 480, 3], [480, 7250, 3], [7405, 7558, 1], [7892, 7960, 2], [7960, 9870, 3], [10102, 10166, 2], [10166, 10800, 4]];
+export const faceA = (s) => { for (const [a, b, n] of FACES) if (s >= a && s <= b) return n; return 0; };
+// bifurcations : les files gardent leur vraie trajectoire pendant que l'axe du jeu rejoint la bretelle.
+// D(s) : écart de l'axe (m) ; n : files qui partent à gauche (n > 0) ou qui s'ajoutent à gauche (n < 0)
+const GLISSES = [
+  { s0: 7215, s1: 7285, s2: 7350, n: 2, D: [[7215, 0], [7230, 1.4], [7240, 2.9], [7250, 4.7], [7260, 5.9], [7270, 6.6], [7285, 7], [7300, 8], [7310, 10], [7320, 12.6], [7330, 16.5], [7340, 21], [7350, 27]] },
+  { s0: 7870, s1: 7962, s2: 7962, n: -2, D: [[7870, 0], [7880, -1], [7890, -2.7], [7910, -4.2], [7930, -5.5], [7950, -6.3], [7962, -7]] },
+  { s0: 9830, s1: 9905, s2: 9995, n: 2, D: [[9830, 0], [9835, .6], [9850, 2.1], [9860, 3.3], [9870, 4.5], [9880, 5.8], [9890, 6.4], [9905, 6.9], [9930, 7], [9950, 8], [9970, 11.4], [9985, 15.5], [9995, 19.5]] },
+];
+const lig = (L, s) => { let i = 0; while (i < L.length - 2 && L[i + 1][0] < s) i++; const a = L[i], b = L[i + 1]; return lerp(a[1], b[1], clamp((s - a[0]) / (b[0] - a[0]), 0, 1)); };
 
 export class LyonTrack extends Track {
   constructor() {
@@ -28,11 +39,12 @@ export class LyonTrack extends Track {
     // passages où l'on marche réellement au-dessus de la M7 : bord du trottoir, cote du sol (celle du tablier construit dans lyon-world.js)
     const h = (q) => tab(LY_TAB.hS, q); this.passages = [{ s0: 2524, s1: 2569, s: 2525.4, a: -7, b: 11.5, sol: Math.max(h(2524) + 5.65, tab(LY_TAB.gR, 2524) + .1) }, { s0: 2899.5, s1: 2902.5, s: 2901, a: -16, b: 24, sol: h(2901) + 5.9 }];
     this.bridges = [{ s0: 2235, s1: 2420, seine: true }]; this.runs = [{ s0: 0, s1: LY_LONG, lanes: 3, tunnel: false, bridge: false, layer: 0 }];
-    this.portes = [{ name: 'Perrache', s: 430, exitS: 60, flags: '' }, { name: 'Confluence', s: 1180, exitS: 1000, flags: '' }, { name: 'Musée des Confluences', s: 1900, exitS: 1700, flags: '' }, { name: 'La Mulatière', s: 2420, exitS: 2395, flags: '' }, { name: 'Oullins', s: 3700, exitS: 4180, flags: '' }, { name: 'Pierre-Bénite', s: 5100, exitS: 5270, flags: '' }];
-    this.exits = LY_SORTIES.map((q) => ({ s: q.b, kind: 'X', dests: [[q.nom]], lyon: q.nom })); this.junctions = this.exits;
+    this.portes = [{ name: 'Perrache', s: 430, exitS: 60, flags: '' }, { name: 'Confluence', s: 1180, exitS: 1000, flags: '' }, { name: 'Musée des Confluences', s: 1900, exitS: 1700, flags: '' }, { name: 'La Mulatière', s: 2420, exitS: 2395, flags: '' }, { name: 'Oullins', s: 3700, exitS: 4180, flags: '' }, { name: 'Pierre-Bénite', s: 5100, exitS: 5270, flags: '' }, { name: 'Pont du Rhône', s: 6860, exitS: 6800, flags: '' }, { name: 'Saint-Fons', s: 7900, exitS: 7620, flags: '' }, { name: 'Vallée de la Chimie', s: 9100, exitS: 8486, flags: '' }, { name: 'Gerland', s: 9780, exitS: 9468, flags: '' }];
+    this.glisses = GLISSES; this.lents = [{ s0: 7262, s1: 7300, v: MS(56) }, { s0: 7300, s1: 7480, v: MS(45) }, { s0: 7480, s1: 7700, v: MS(56) }, { s0: 9960, s1: 10090, v: MS(66) }];
+    this.exits = LY_SORTIES.map((q) => ({ s: q.b, kind: 'X', dests: [[q.nom]], lyon: q.nom, route: q.route })); this.junctions = this.exits;
     this.startS = LY_DEBUT; this.prOrigin = 0;
     this.laneRuns = VOIES.map(([s0, lanes], i) => ({ s0, s1: (VOIES[i + 1] || [LY_LONG])[0], lanes }));
-    this.laneDrops = this.laneRuns.filter((r) => r.lanes < CFG.LANES).map((r) => ({ s0: r.s0, s1: r.s1, lanes: Array.from({ length: CFG.LANES - r.lanes }, (_, k) => r.lanes + k), permanent: true }));
+    this.laneDrops = this.laneRuns.filter((r) => r.lanes < CFG.LANES).map((r) => ({ s0: r.s0, s1: r.s1, lanes: Array.from({ length: CFG.LANES - r.lanes }, (_, k) => r.lanes + k), permanent: true, glisse: GLISSES.some((g) => g.s0 === r.s0) }));
   }
   // au-delà de l'arrivée le décor continue : on ne replie pas l'abscisse
   _c(s) { return s >= 0 && s < LY_FIN ? s : s < 0 && s > -60 ? 0 : wrap(s, this.length); }
@@ -46,13 +58,22 @@ export class LyonTrack extends Track {
   elevationAt(s) { return tab(LY_TAB.hS, this._c(s)); }
   runAtS() { return this.runs[0]; }
   lanesAt(s) { s = this._c(s); let n = 2; for (const [a, l] of VOIES) if (s >= a) n = l; return n; }
+  // nombre de files utile devant soi : une bifurcation ne ferme aucune file, chacun continue sur la sienne
+  lanesDevant(s, d) { const g = GLISSES.find((q) => q.s0 > s && q.s0 <= s + d + 40); return Math.min(this.lanesAt(s), this.lanesAt(g ? Math.min(s + d, g.s0 - 1) : s + d)); }
+  glisseA(s) { return GLISSES.find((g) => s >= g.s0 && s < g.s2) || null; }
+  decale(g, s) { return 3.5 * g.n - lig(g.D, s); }
+  // glissement de l'axe entre deux abscisses : le joueur aussi garde sa file réelle sans braquer
+  glissement(a, b) { if (b <= a || b - a > 20) return 0; for (const g of GLISSES) if (b > g.s0 && a < g.s1) return lig(g.D, Math.min(b, g.s1)) - lig(g.D, Math.max(a, g.s0)); return 0; }
+  bordGauche(s) { return tab(LY_TAB.BL, this._c(s)); }
+  // rester à gauche aux deux bifurcations : on quitte le parcours
+  quitte(s, lat) { if (lat < -1.4 && s > 7341 && s < 7420) return { lyon: 'A7 Marseille', msg: 'Tu as continué sur l’A7 vers Marseille. Il fallait suivre « Bd Périphérique », à droite !' }; if (lat < -2.2 && s > 9988 && s < 10080) return { lyon: 'Lyon-Centre', msg: 'Tu as pris la direction de Lyon-Centre et Gerland. Il fallait suivre « Périphérique », à droite !' }; return null; }
   auxLanesAt() { return 0; }
   profileAt(s) { return this.coverAt(s) ? 'tunnel' : 'ground'; }
   zoneAt(s) { return { s, alt: this.elevationAt(s), flags: 'B', name: '' }; }
   prAt(s) { return s; }
   // position de la chaussée d'en face (elle s'écarte du terre-plein à Perrache et au musée)
-  oncoming(s, lane) { const q = this._c(s), n = tab(LY_TAB.NI, q), m = tab(LY_TAB.NO, q), v = q < 150 ? 2 : q < 480 ? 3 : 3; return { lat: n + (m - n) * (Math.min(lane, v - 1) + .5) / v, y: tab(LY_TAB.hN, q) }; }
-  startPortes() { return this._starts || (this._starts = [{ name: 'Perrache', s: LY_DEBUT }, { name: 'Confluence', s: 1040 }, { name: 'Musée des Confluences', s: 1620 }, { name: 'La Mulatière', s: 2180 }, { name: 'Oullins', s: 3420 }, { name: 'Pierre-Bénite', s: 4700 }]); }
+  oncoming(s, lane) { const q = this._c(s), n = tab(LY_TAB.NI, q), m = tab(LY_TAB.NO, q), v = q < 150 ? 2 : q < 480 ? 3 : faceA(q); if (q > 6700 && lane >= v) return null; return { lat: n + (m - n) * (Math.min(lane, v - 1) + .5) / v, y: tab(LY_TAB.hN, q) }; }
+  startPortes() { return this._starts || (this._starts = [{ name: 'Perrache', s: LY_DEBUT }, { name: 'Confluence', s: 1040 }, { name: 'Musée des Confluences', s: 1620 }, { name: 'La Mulatière', s: 2180 }, { name: 'Oullins', s: 3420 }, { name: 'Pierre-Bénite', s: 4700 }, { name: 'Pont du Rhône', s: 6560 }, { name: 'Saint-Fons', s: 7780 }, { name: 'Gerland', s: 9100 }]); }
   nextExit(s) { let e = null, d = Infinity; for (const x of this.exits) { const k = x.s - s; if (k > 0 && k < d) { d = k; e = x; } } return { exit: e, dist: d }; }
 }
 
@@ -77,4 +98,5 @@ export class LyonRamps extends Ramps {
   }
   rampMin(o, s, h, half) { return this.track.mainEdgeAt(s) + o.gap - .25 + half; }
   medianHalfAt() { return 0; }
+  mainMin(s, half) { const b = this.track.bordGauche(s); return s > 7341 && s < 7420 || s > 9978 && s < 10070 ? Math.min(b, this.gauche ? -40 : b) - .04 + half : b - .04 + half; }
 }

@@ -55,7 +55,7 @@ const AV = 620, AR = 70, V0 = 12.5;
 export class Quai {
   constructor(track, fleet, traffic, niveau = 1) {
     this.track = track; this.fleet = fleet; this.traffic = traffic; this.p = {}; this.r = rng(9173); this.gares = new Map();
-    this.voies = Object.keys(LY_VOIES).map((k) => { const a = LY_VOIES[k], P = []; let d = 0; for (let i = 0; i < a.length; i += 3) { this.track.pointAt(clamp(a[i], 1, 6690), this.p); const q = this.p, e = { s: a[i], x: q.x + q.rx * a[i + 1], y: a[i + 2], z: q.z + q.rz * a[i + 1] }; if (P.length) { const b = P[P.length - 1]; d += Math.hypot(e.x - b.x, e.z - b.z); } e.d = d; P.push(e); } return { P, L: d, sens: P[P.length - 1].s > P[0].s ? 1 : -1, cars: [] }; });
+    this.voies = Object.keys(LY_VOIES).map((k) => { const a = LY_VOIES[k], P = []; let d = 0; for (let i = 0; i < a.length; i += 3) { this.track.pointAt(clamp(a[i], 1, 10790), this.p); const q = this.p, e = { s: a[i], x: q.x + q.rx * a[i + 1], y: a[i + 2], z: q.z + q.rz * a[i + 1] }; if (P.length) { const b = P[P.length - 1]; d += Math.hypot(e.x - b.x, e.z - b.z); } e.d = d; P.push(e); } return { P, L: d, sens: P[P.length - 1].s > P[0].s ? 1 : -1, cars: [] }; });
     this.ecart = niveau === 0 ? 85 : 58;
   }
   id(court) { for (let k = 0; k < 12; k++) { const i = this.traffic.pickId(false), m = CATALOG[i]; if (/^semi|bus|u14|u17|pol|patrou|munic|depan/.test(i) || m.kind === 'moto' || m.emergency) continue; if (court && /^u|fourgon|livraison/.test(i)) continue; return i; } return 'lutece'; }

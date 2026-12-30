@@ -232,7 +232,7 @@ async function boot() {
     world.prebuild(s0);
     traffic.reset(s0);
   }
-  if (LYON) { await step(84, 'Façades de Lyon…'); await Promise.race([world.attendre(track.startFor(prog.data.settings.startPorte)), new Promise((ok) => setTimeout(ok, 25000))]); boucleLyon(world, track, player, traffic); }
+  if (LYON) { await step(84, 'Façades de Lyon…'); await Promise.race([world.attendre(track.startFor(prog.data.settings.startPorte)), new Promise((ok) => setTimeout(ok, 25000))]); boucleLyon(world, track, player, traffic, (t) => game.ui.popup(t, '')); }
   ambience.startDay(game.startHour(prog.data.settings), prog.data.settings.weather || 'auto');
   ambience.update(0.016, player.bundle.group.position, false);
 

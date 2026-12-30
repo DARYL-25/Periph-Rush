@@ -26,14 +26,18 @@ export function bordsSud(w, ctx) {
   // le Rhône : talus de pierres au pied du mur du quai
   band(B.mur, rows, (r) => (r.s < 4965 ? [r.NO - 1.7, -1.3] : null), (r) => (r.s < 4965 ? [r.NO - 5.5, -3.2] : null), [.5, .48, .43], 5, 3);
   // tracés libres : murs peints, gabions, murets et glissières de bretelle, clôtures
-  const seg = (L, f) => { for (let i = 0; i < L.length - 1; i++) { const a = L[i], b = L[i + 1], m = (a[0] + b[0]) / 2; if (m < s0 || m >= s1) continue; f(pt(w, a), pt(w, b), a, b); } };
-  for (const [h, L] of LS_MURS.tag) seg(L, (a, b, q) => { pan(B.tag, a, b, -.6, h, 13, 5.2, W1); chapeau(B.muret, a, b, h, .16, .13, shade(BET2, .55)); if (q[0] > 4600) poteaux(w, B.metal, a, b, h, 2.6, 1); });
-  for (const [h, L] of LS_MURS.gab) seg(L, (a, b) => { pan(B.mur, a, b, -.5, h, 2.4, 2.4, [.62, .62, .60]); chapeau(B.mur, a, b, h, .5, .03, [.66, .66, .63]); for (const y of [.02, h / 2, h - .02]) w.barre(B.metal, up(a, y), up(b, y), .03, [.2, .2, .2]); });
-  for (const [h, L] of LS_MURS.dba) seg(L, (a, b) => muretLibre(B.muret, a, b, h));
-  for (const [h, L] of LS_MURS.gli) seg(L, (a, b) => railLibre(w, B.metal, a, b, h));
-  for (const [h, L] of LS_MURS.clo) seg(L, (a, b) => { const c = [.05, .085, .06]; for (const y of [h, h * .52, .1]) w.barre(B.metal, up(a, y), up(b, y), .025, c); poteaux(w, B.metal, a, b, h, 2.5, 0, c); const n = Math.max(1, Math.round(dist(a, b) / (ctx.k % 2 ? .35 : .35))); for (let i = 0; i < n; i++) { const p = mix(a, b, i / n); w.barre(B.metal, up(p, .1), up(p, h), .012, c); } });
+  segments(w, ctx, LS_MURS);
   // musoirs verts des sorties
   for (const [s, l] of [[4211, 13.1], [5281, 15.9], [6343, 15.7]]) if (s >= s0 && s < s1) { const r = w.rangee(s), v = rgb(0x0f7a4c), b = rgb(0xf2f3ee), y = r.h - .1; for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; boxAt(B.metal, w.rangee(s + Math.sin(a) * .55), l + Math.cos(a) * .55, y, .32, 1.3, .32, v); } boxAt(B.metal, w.rangee(s - .74), l - .24, y + .5, .26, .4, .06, b); boxAt(B.metal, w.rangee(s - .74), l + .24, y + .5, .26, .4, .06, b); }
+}
+export function segments(w, ctx, M) {
+  const { B, s0, s1 } = ctx;
+  const seg = (L, f) => { for (let i = 0; i < L.length - 1; i++) { const a = L[i], b = L[i + 1], m = (a[0] + b[0]) / 2; if (m < s0 || m >= s1) continue; f(pt(w, a), pt(w, b), a, b); } };
+  for (const [h, L] of M.tag) seg(L, (a, b, q) => { pan(B.tag, a, b, -.6, h, 13, 5.2, W1); chapeau(B.muret, a, b, h, .16, .13, shade(BET2, .55)); if (q[0] > 4600 && h > 2.3 && h < 3) poteaux(w, B.metal, a, b, h, 2.6, 1); });
+  for (const [h, L] of M.gab) seg(L, (a, b) => { pan(B.mur, a, b, -.5, h, 2.4, 2.4, [.62, .62, .60]); chapeau(B.mur, a, b, h, .5, .03, [.66, .66, .63]); for (const y of [.02, h / 2, h - .02]) w.barre(B.metal, up(a, y), up(b, y), .03, [.2, .2, .2]); });
+  for (const [h, L] of M.dba) seg(L, (a, b) => muretLibre(B.muret, a, b, h));
+  for (const [h, L] of M.gli) seg(L, (a, b) => railLibre(w, B.metal, a, b, h));
+  for (const [h, L] of M.clo) seg(L, (a, b) => { const c = [.05, .085, .06]; for (const y of [h, h * .52, .1]) w.barre(B.metal, up(a, y), up(b, y), .025, c); poteaux(w, B.metal, a, b, h, 2.5, 0, c); const n = Math.max(1, Math.round(dist(a, b) / (ctx.k % 2 ? .35 : .35))); for (let i = 0; i < n; i++) { const p = mix(a, b, i / n); w.barre(B.metal, up(p, .1), up(p, h), .012, c); } });
 }
 const pt = (w, q) => { const r = w.rangee(q[0]); return P(r, q[1], q[2]); }, up = (p, y) => [p[0], p[1] + y, p[2]], dist = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), mix = (a, b, f) => [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)];
 const quad = (V, p, e, f, u0, c) => V.quad(V.v(...p[0], u0, 0, c), V.v(...p[1], u0 + e, 0, c), V.v(...p[2], u0 + e, f, c), V.v(...p[3], u0, f, c));

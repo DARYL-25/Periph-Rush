@@ -84,7 +84,7 @@ export class Traffic {
     if (id === 'depanneuse') h.sirenOn = false;   // v26 : gyrophare seulement en intervention
     return h;
   }
-  release(h) { if (h) this.fleet.remove(h); }
+  release(h) { if (h) { if (h.group) h.group.visible = true; this.fleet.remove(h); } }
 
   // ---------- difficulté --------------------------------------------------
   params() {
@@ -133,7 +133,7 @@ export class Traffic {
     return v;
   }
 
-  laneCount(s) { return this.track.lanesAt ? Math.min(this.track.lanesAt(s), this.track.lanesAt(s + 120)) : CFG.LANES; }
+  laneCount(s) { return this.track.lanesDevant ? this.track.lanesDevant(s, 120) : this.track.lanesAt ? Math.min(this.track.lanesAt(s), this.track.lanesAt(s + 120)) : CFG.LANES; }
   rightLane(s) { return Math.max(0, this.laneCount(s) - 1); }
 
   get ramps() { return this.track.ramps; }
@@ -450,17 +450,27 @@ export class Traffic {
 
   gapMaxAt(s) {
     if (!this.track.lanesAt) return 1;
-    return Math.min(this.track.lanesAt(s), this.track.lanesAt(s + 160)) < 3 ? 0 : 1;
+    return (this.track.lanesDevant ? this.track.lanesDevant(s, 160) : Math.min(this.track.lanesAt(s), this.track.lanesAt(s + 160))) < 3 ? 0 : 1;
+  }
+
+  // Lyon : à une bifurcation, les files changent de numéro sans que personne ne se déporte ; celles qui partent quittent le jeu avec leur route
+  glisser(track) {
+    for (const n of this.npcs) {
+      const g = track.glisseA(n.s);
+      if (n.gl && n.gl !== g) { if (n.lane < 0 || n.mode === 'interfile' && n.gl.n > 0) n.gone = true; else if (n.mode === 'interfile') { n.gapFrom = n.gapTo; n.gapTo = 1; n.gapT = 0; } n.gl = null; }
+      if (g && !n.gl && n.glV !== g) { n.glV = g; if (n.mode !== 'lane' && n.mode !== 'interfile') continue; if (n.s > g.s0 + 40) continue; n.gl = g; if (n.mode === 'interfile') { if (g.n < 0) { n.gapFrom = Math.min(2, n.gapFrom + 2); n.gapTo = Math.min(2, n.gapTo + 2); } continue; } n.lane -= g.n; n.laneFrom -= g.n; n.laneTo -= g.n; if (n.laneT < 1 && (n.laneFrom < 0) !== (n.laneTo < 0)) { n.laneTo = n.laneFrom = n.lane; n.laneT = 1; } n.exitPlan = null; if (n.lane > 3) { n.laneFrom = n.lane; n.laneTo = 3; n.laneT = 0; n.signalT = 0; } }
+      if (!g) n.glV = null;
+    }
   }
 
   // position latérale (repère de la chaussée principale)
   computeLat(n) {
     if (n.mode === 'interfile') {
       const base = n.gapT >= 1 ? interfileCenter(n.gapTo) : lerp(interfileCenter(n.gapFrom), interfileCenter(n.gapTo), smoothstep(0, 1, n.gapT));
-      return base + n.yieldOff;
+      return base + n.yieldOff + (n.gl ? this.track.decale(n.gl, n.s) : 0);
     }
     if (n.mode === 'emerg') return interfileCenter(0);
-    let laneLat = lerp(laneCenter(n.laneFrom), laneCenter(n.laneTo), n.laneT) + n.yieldOff + (n.laneOff || 0);
+    let laneLat = lerp(laneCenter(n.laneFrom), laneCenter(n.laneTo), n.laneT) + n.yieldOff + (n.laneOff || 0) + (n.gl ? this.track.decale(n.gl, n.s) : 0);
     if (!n.laneOff && !n.crsCol && !n.convoy2) laneLat += (n.laneTo === 0 ? -Math.abs(n.bias) : n.laneTo === 1 ? Math.abs(n.bias) : n.bias) + 0.07 * Math.sin(this.time * 0.31 + n.phPh * 3) * Math.min(1, n.v / 6);
     // v23 : conducteur au téléphone — dérive lente dans sa voie, puis se recale d'un coup de volant
     if (n.phone && n.mode === 'lane') {
@@ -514,7 +524,7 @@ export class Traffic {
     for (const c of this.closures) {
       const d = wrap(c.s0 - s, this.track.length);
       const inside = wrap(s - c.s0, this.track.length) < wrap(c.s1 - c.s0, this.track.length);
-      if ((inside || d < lookahead) && c.lanes.includes(lane)) return true;
+      if ((inside || d < lookahead && !c.glisse) && c.lanes.includes(lane)) return true;
     }
     return false;
   }
@@ -529,7 +539,8 @@ export class Traffic {
     const playerS = player.s;
     const LV = this.LV;
     this.closures = (events ? events.closures : []).concat(this.track.laneDrops || []);
-    this.slowZones = events ? events.slowZones : [];
+    this.slowZones = events ? events.slowZones : []; if (track.lents) this.slowZones = this.slowZones.concat(track.lents);
+    if (track.glisses) this.glisser(track);
     this.oppZones = events && events.oppZones ? events.oppZones : [];
 
     // bouchons fantômes
@@ -665,7 +676,7 @@ export class Traffic {
       // fermeture de voie (accident, travaux, voie supprimée) : obstacle fixe
       if (n.mode === 'lane') {
         for (const c of this.closures) {
-          if (!c.lanes.includes(n.lane) || (n.laneT < 1 && !c.lanes.includes(n.laneTo) && n.laneT > 0.5)) continue;
+          if (c.glisse || !c.lanes.includes(n.lane) || (n.laneT < 1 && !c.lanes.includes(n.laneTo) && n.laneT > 0.5)) continue;
           const d = loopDelta(c.s0, n.s, L);
           if (d > 0 && d < 140) {
             const g2 = d - n.len / 2 - 1.5;
@@ -904,6 +915,7 @@ export class Traffic {
   updateLaneMode(n, leader, gap, playerObs, dt) {
     const L = this.track.length;
     const right = this.rightLane(n.s);
+    if (n.gl && n.laneT >= 1) return;   // bifurcation : on garde sa file
     if (n.laneT < 1) {
       // un changement de voie ne progresse que si le véhicule avance (pas de glissade latérale à l'arrêt)
       n.signalT = (n.signalT || 0) - dt;
@@ -1404,7 +1416,7 @@ export class Traffic {
     for (const o of this.oncoming) {
       track.pointAt(o.s, p);
       let lat = -laneCenter(o.lane);
-      if (track.oncoming) { const q = track.oncoming(o.s, o.lane); lat = q.lat; p.y = q.y; }   // Lyon : chaussées séparées
+      if (track.oncoming) { const q = track.oncoming(o.s, o.lane); o.bundle.group.visible = !!q; if (!q) continue; lat = q.lat; p.y = q.y; }   // Lyon : chaussées séparées
       const g = o.bundle.group;
       g.position.set(p.x + p.rx * lat, p.y, p.z + p.rz * lat);
       g.rotation.set(0, Math.atan2(p.tx, p.tz) + Math.PI, 0);

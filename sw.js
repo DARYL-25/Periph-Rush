@@ -5,7 +5,7 @@
 // d'abord, cache interrogé avec délai maximal, gros fichiers mis en cache après le démarrage du jeu.
 // ============================================================
 
-const V = '70', CACHE = 'periph-v' + V;
+const V = '71', CACHE = 'periph-v' + V;
 const CORE = ['./', 'index.html', 'css/style.css', 'dist/app-' + V + '.js'];
 // v65 : les versions détaillées (_hi, _int : 3 à 4,5 Mo par voiture) ne sont plus téléchargées d'avance ; elles sont gardées hors ligne quand on choisit la voiture
 const ASSETS = [

@@ -1209,3 +1209,13 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **Fonds lointains** : deux jeux (`liste.loin`, `liste.sud`), un seul gardé hors des zones d'échange (`fondsMaj`).
 - **Correction** : `pack.mjs` écrasait le sommet 0 quand les derniers sommets n'étaient plus utilisés, d'où de grands triangles parasites. Tous les `.mo` ont été refaits.
 - **Estimé** : arrière et rythme des façades secondaires, équipements de l'usine loin de la route, hauteur de quelques murs.
+
+## v71 — Lyon : pont du Rhône → Saint-Fons → D383 → Gerland (s 6700 → 10800)
+- **Longueur** : `LY_FIN` 10800, `LY_LONG` 10640 (fondu, retour à Perrache). Tronçons 67 à 107. Scripts `tools/lyon/est`, données `/home/claude/lyon3`. Ordre : `chaine1.sh`, `chaine2.sh`, puis `passe_flotte.py`, `coupe_portique.py`, `paquet.py`.
+- **Échangeur** : l'axe passe sous lui-même. `sols.py` traite les croisements ; hauteurs des tabliers lues sur le photomaillage (`cotes_ponts.py`, `ponts_def.py`), car le relief ne contient pas les ponts.
+- **Bifurcations** (`GLISSES`, `lyon-track.js`) : A7 Marseille (s 7341) et Lyon-Centre/Gerland (s 9988) se quittent par la gauche ; `quitte()` donne le message, `traffic.glisser` fait suivre le trafic, `lents` ralentit la boucle. Zone à 50 : 7296–7850.
+- **Sorties** : index 5, 6, 7 de `LY_SORTIES` (`quai_est.json`).
+- **Jeu** : `js/lyon-est.js` (murets, candélabres, portiques), `js/lyon-est-data.js` (généré). Troisième fond lointain `liste.est` ; le tronçon z* est découpé par `coupe_sud.py`.
+- **`flotte.py`** : retire les morceaux de photomaillage qui flottent au-dessus du vide.
+- **Au-delà de `LY_LONG`-14** le joueur est renvoyé au départ : une vue libre prise là est noire, c'est normal.
+- **Estimé** : rythme des façades, équipements d'usine, arrières, hauteur de quelques murs ; barrières fermant deux rues latérales et glissière gauche s 7560–7635 ajoutées pour le jeu ; nom de la sortie 1 d'après la BD TOPO ; autre chaussée de la D383 (s 7700–7885) sans trafic.

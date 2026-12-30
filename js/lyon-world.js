@@ -9,7 +9,7 @@
 import { CFG } from './config.js';
 import { rng, clamp, lerp } from './utils.js';
 import { Batch, rgb, shade, P, band, boxAt } from './geo.js';
-import { LyonRamps, LY_FIN, LY_LONG, LY_PONTS, lyTab, lyEp } from './lyon-track.js';
+import { LyonRamps, LY_FIN, LY_LONG, LY_PONTS, lyTab, lyEp, faceA } from './lyon-track.js';
 import { LY_ARBRES, LY_RT } from './lyon-data.js';
 import { RealWorld } from './real.js';
 import { treeGeo51, tuftGeo } from './vegetation.js';
@@ -19,6 +19,8 @@ import * as TX from './textures.js';
 import { matQuai, buisson } from './lyon-quai.js';
 import { LY_HAIES, LY_LAMPES, LY_SORTIES } from './lyon-quai-data.js';
 import { LS_HAIES, LS_EAU } from './lyon-sud-data.js';
+import { LE_HAIES } from './lyon-est-data.js';
+import { EST0, bordsEst, portiquesEst, lampesEst } from './lyon-est.js';
 import { SUD0, tpGli, bordsSud, pontsSud, portiquesSud, LAMPES_SUD } from './lyon-sud.js';
 
 const DIR = 'assets/lyon/', W1 = [1, 1, 1], EAU = -2.65, NC = LY_FIN / 100;
@@ -37,7 +39,7 @@ export class LyonWorld {
     this.real = { mat: this.mats.photo, leafMat: this.leafMat, lamps: this.lampU, winT: { value: 0 }, update() {} };
     this.arb = [0, 1].map((v) => [0, 1, 2, 3, 4, 5].map((k) => ({ near: treeGeo51(THREE, k, 0, v), mid: treeGeo51(THREE, k, 1, v), far: treeGeo51(THREE, k, 2, v) }))); this.herbe = tuftGeo(THREE); this.buis = buisson(THREE);
     this.arbres = new Map(); for (let i = 0; i < LY_ARBRES.length; i += 7) { const c = Math.floor(LY_ARBRES[i] / 100); if (!this.arbres.has(c)) this.arbres.set(c, []); this.arbres.get(c).push(LY_ARBRES.slice(i, i + 7)); }
-    this.haies = new Map(); for (const HA of [LY_HAIES, LS_HAIES]) for (let i = 0; i < HA.length; i += 4) { const c = Math.floor(HA[i] / 100); if (!this.haies.has(c)) this.haies.set(c, []); this.haies.get(c).push(HA.slice(i, i + 4)); }
+    this.haies = new Map(); for (const HA of [LY_HAIES, LS_HAIES, LE_HAIES]) for (let i = 0; i < HA.length; i += 4) { const c = Math.floor(HA[i] / 100); if (!this.haies.has(c)) this.haies.set(c, []); this.haies.get(c).push(HA.slice(i, i + 4)); }
     this.fixe();
   }
 
@@ -131,8 +133,8 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     return F.pret = Promise.all((this.o.liste[n] || []).map((f) => this.essai(async () => { const m = await this.tuile(f, this.mats.photo); m.receiveShadow = false; if (F.mort) { m.userData.t.dispose(); m.geometry.dispose(); m.material.dispose(); } else F.g.add(m); return m; })));
   }
   fondsMaj(s) {
-    const v = s > 3090 ? 'sud' : 'loin'; this.fondVu = v; if (s > 2300 && s < 6700) this.fond('sud'); if (s < 3400 || s > 6050) this.fond('loin');
-    for (const n in this.fonds) { const F = this.fonds[n]; F.g.visible = n === v; if (n !== v && (n === 'loin' ? s > 3500 && s < 5950 : s > 60 && s < 2100)) { F.mort = true; this.loin.remove(F.g); F.g.traverse((o) => { if (o.userData.t) { o.userData.t.dispose(); o.geometry.dispose(); o.material.dispose(); } }); delete this.fonds[n]; } }
+    const v = s > 6990 ? 'est' : s > 3090 ? 'sud' : 'loin'; this.fondVu = v; if (s > 2300 && s < 7300) this.fond('sud'); if (s < 3400 || s > 10150) this.fond('loin'); if (s > 6150) this.fond('est');
+    for (const n in this.fonds) { const F = this.fonds[n]; F.g.visible = n === v; if (n !== v && (n === 'loin' ? s > 3500 && s < 10050 : n === 'sud' ? s > 60 && s < 2100 || s > 7600 : s > 60 && s < 5900)) { F.mort = true; this.loin.remove(F.g); F.g.traverse((o) => { if (o.userData.t) { o.userData.t.dispose(); o.geometry.dispose(); o.material.dispose(); } }); delete this.fonds[n]; } }
   }
 
   chunkIndex(s) { return Math.floor(clamp(s, 0, LY_FIN - 1) / 100); }
@@ -140,9 +142,10 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
   update(s) {
     this.tick(); this.mouille(); if (this.fin) this.fin(s); this.fondsMaj(s);
     const cur = this.chunkIndex(s), a = Math.max(0, cur - 1), b = Math.min(NC - 1, cur + 11);
-    for (const [k, c] of this.chunks) if ((k < a - 1 || k > b) && !(s > LY_LONG - 480 && k < 7)) { this.oter(c); this.chunks.delete(k); }
+    for (const [k, c] of this.chunks) if ((k < (s > 7255 && s < 7740 ? 70 : a - 1) || k > b) && !(s > LY_LONG - 480 && k < 7)) { this.oter(c); this.chunks.delete(k); }
     for (let k = Math.max(a, cur); k <= b; k++) if (!this.chunks.has(k)) { this.construire(k); break; }
     if (!this.chunks.has(a)) this.construire(a);
+    if (s > 7255 && s < 7720) for (let k = 71; k < cur; k++) if (!this.chunks.has(k)) { this.construire(k); break; }   // boucle de l'échangeur : le pont reste au-dessus de nous
     // avant le fondu de fin : le début du parcours est préparé d'avance
     if (s > LY_LONG - 460) for (let k = 2; k < 7; k++) if (!this.chunks.has(k)) { this.construire(k); break; }
     for (const [k, c] of this.chunks) { const d = k - cur; if (c.bat) c.bat.castShadow = d <= 1; if (c.imm) c.imm.castShadow = d <= 1; for (const q of c.lod) { const near = d === 0 || d === 1, mid = d <= 2; q[0].visible = near; q[1].visible = !near && mid; q[2].visible = !mid; } }
@@ -154,7 +157,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
   // pluie : l'ambiance règle le matériau modèle, chaque tronçon a sa copie
   mouille() { const a = this.mats.road; for (const [, c] of this.chunks) if (c.route) { c.route.roughness = a.roughness; c.route.metalness = a.metalness; c.route.color.copy(a.color); c.route.envMapIntensity = a.envMapIntensity; } }
   updateVMS() {}
-  joints(a, b) { return [1903, 2083, 2246, 2318, 2354, 2427].filter((s) => s >= a && s < b); }
+  joints(a, b) { return [1903, 2083, 2246, 2318, 2354, 2427, 6717, 6966, 7043, 7238, 10480, 10547, 10664, 10744].filter((s) => s >= a && s < b); }
   seams(a, b) { const o = []; for (let k = Math.ceil(a / 37); k * 37 < b; k++) if (k % 3) o.push(k * 37); return o; }
   puddles() { return []; }
   medianHalf() { return 0; }
@@ -178,12 +181,14 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
   async chaussee(ctx) {
     const T = this.T, { k, s0, rows } = ctx, a = LY_RT[0][k], H = LY_RT[1][k] * .06, t = await new Promise((ok, ko) => this.o.ktx.load(DIR + 'r' + k + '.ktx2', ok, undefined, ko)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16;
     const p = [], u = [], n = [], ix = [], cols = 12; let v = 0; const large = s0 >= 2100 && s0 < 2500;
+    const est = s0 >= EST0, face = rows.map((r) => !est || faceA(r.s) > 0);
     for (const r of rows) {
+      if (est) { const L0 = Math.max(-22, lyTab('BL', r.s) - .55), R1 = r.s >= 7604 && r.s <= 7618 || r.s >= 8430 && r.s <= 8485 || r.s >= 9420 && r.s <= 9467 ? r.SR + .3 : lyTab('BR', r.s) + .45, n0 = Math.min(r.NO - 1.75, L0 - .3), n1 = Math.min(L0 - .05, r.NI + .55); for (let i = 0; i <= cols * 2 + 1; i++) { const N = i <= cols, f = (N ? i : i - cols - 1) / cols, l = N ? lerp(n0, n1, f) : lerp(L0, R1, f), q = P(r, l, N ? r.hN : r.h); p.push(q[0], q[1], q[2]); u.push((r.s - s0) / 100, (l - a) / H); n.push(0, 1, 0); } continue; }
       const nord = [], sud = [], gN = large && r.s > 2230 && r.s < 2432 ? 4.4 : 1.25, gS = large && r.s > 2205 && r.s < 2415 ? 4.6 : (r.s >= 4160 && r.s <= 4212) || (r.s >= 5250 && r.s <= 5287) || (r.s >= 6255 && r.s <= 6348) ? .3 : 1.35 + lyEp(r.s) * .8;
       for (let i = 0; i <= cols; i++) { const f = i / cols; nord.push([lerp(r.NO - gN, r.NI + .55, f), r.hN]); sud.push([lerp(.05, r.SR + gS, f), r.h]); }
       for (const [l, y] of [...nord, ...sud]) { const q = P(r, l, y); p.push(q[0], q[1], q[2]); u.push((r.s - s0) / 100, (l - a) / H); n.push(0, 1, 0); }
     }
-    const m = (cols + 1) * 2; for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < m - 1; i++) { if (i === cols) continue; v = j * m + i; ix.push(v, v + 1, v + m + 1, v, v + m + 1, v + m); }
+    const m = (cols + 1) * 2; for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < m - 1; i++) { if (i === cols || i < cols && !(face[j] && face[j + 1])) continue; v = j * m + i; ix.push(v, v + 1, v + m + 1, v, v + m + 1, v + m); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setIndex(ix); g.computeBoundingSphere();
     const mt = this.avec(this.mats.road, t); mt.side = T.DoubleSide; const M = new T.Mesh(g, mt); M.receiveShadow = true; M.userData.t = t; ctx.c.route = mt; return M;
   }
@@ -208,6 +213,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
 
   // ---------- rives : murets, murs de soutènement, garde-corps ----------
   bords(ctx) {
+    if (ctx.s0 >= EST0) { bordsEst(this, ctx); return; }
     const inS = (q) => q >= ctx.s0 && q < ctx.s1; const { rows, B } = ctx, dans = (s, ...L) => L.some(([a, b]) => s >= a && s <= b), hh = (r) => r.h, hN = (r) => r.hN;
     // terre-plein : deux murets ; accolés quand les chaussées se touchent
     this.dba(ctx, rows, (r) => (tpGli(r.s) ? null : .62), hh, -1, .84); this.dba(ctx, rows, (r) => (tpGli(r.s) ? null : r.NI < -.62 ? r.NI + .62 : -.62), hN, 1, .84);
@@ -270,6 +276,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     // quai : mâts fins à double crosse, un feu sur la rue, un feu plus bas sur le trottoir
     for (const [s, l, y] of LY_LAMPES) { if (s < ctx.s0 || s >= ctx.s1) continue; const r = this.rangee(s), c = rgb(0x4c5254), e = s > 2500 ? 7.5 : 8.6; boxAt(B.metal, r, l, y, .24, .9, .24, c); boxAt(B.metal, r, l, y + .9, .13, e - .9, .13, c);
       this.barre(B.metal, P(r, l, y + e - .1), P(r, l - 1.7, y + e + .22), .07, c); boxAt(B.metal, r, l - 1.95, y + e + .16, .72, .09, .26, c); pts.push(...P(r, l - 1.95, y + e + .1)); if (s < 2500) { this.barre(B.metal, P(r, l, y + 5.2), P(r, l + .9, y + 5.35), .06, c); boxAt(B.metal, r, l + 1.1, y + 5.3, .5, .08, .22, c); pts.push(...P(r, l + 1.1, y + 5.24)); } }
+    if (ctx.s0 >= EST0) lampesEst(this, ctx, pts);
     if (pts.length) { const T = this.T, g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); ctx.c.geoms.push(g); ctx.g.add(new T.Points(g, this.mats.lampGlow)); }
   }
 
@@ -279,6 +286,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     F(V, [q(r0, a, y0), q(r0, b, y0), q(r0, b, y1), q(r0, a, y1)], c); F(V, [q(r1, a, y0), q(r1, b, y0), q(r1, b, y1), q(r1, a, y1)], c); F(V, [q(r0, a, y0), q(r0, b, y0), q(r1, b, y0), q(r1, a, y0)], cd); F(V, [q(r0, a, y1), q(r0, b, y1), q(r1, b, y1), q(r1, a, y1)], c);
   }
   ponts(ctx) {
+    if (ctx.s0 >= EST0) return;
     const { B } = ctx, inn = (s) => s >= ctx.s0 && s < ctx.s1;
     if (ctx.s0 >= SUD0) { pontsSud(this, ctx); return; }
     if (inn(300)) { // viaduc ferroviaire de Perrache : poutres d'acier rivetées sur culées de pierre
@@ -324,7 +332,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
 
   // ---------- portiques et panneaux ----------
   plaque(ctx, r, lat, y, tex, w, h, dos = false, ep = .08) {
-    const T = this.T, g = new T.PlaneGeometry(w, h), m = new T.Mesh(g, this.signMat(tex)), d = dos ? 1 : -1, q = P(r, lat, y); m.position.set(q[0] + r.tx * d * (ep / 2 + .02), y, q[2] + r.tz * d * (ep / 2 + .02)); m.rotation.y = Math.atan2(r.tx * d, r.tz * d); ctx.c.geoms.push(g); ctx.g.add(m); boxAt(ctx.B.metal, r, lat, y - h / 2, w, h, ep, rgb(0x8b9092));
+    const T = this.T, g = new T.PlaneGeometry(w, h), m = new T.Mesh(g, this.signMat(tex)), d = dos ? 1 : -1, q = P(r, lat, y); m.position.set(q[0] + r.tx * d * (ep / 2 + .02), y, q[2] + r.tz * d * (ep / 2 + .02)); m.rotation.y = Math.atan2(r.tx * d, r.tz * d); ctx.c.geoms.push(g); ctx.g.add(m); if (ep) boxAt(ctx.B.metal, r, lat, y - h / 2, w, h, ep, rgb(0x8b9092));
   }
   portique(ctx, s, l0, l1, o = {}) {
     const { B } = ctx, r = this.rangee(s), y = (l0 + l1 < 0 ? r.hN : r.h), h = o.h || 6.1, c = o.c || rgb(0xc9c7bf), hb = 1.35;
@@ -338,7 +346,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     if (o.ech) for (const e of [-.3, .3]) { const q = this.rangee(s + e); boxAt(B.metal, q, o.ech, y + 2, .04, h, .04, c); }
   }
   portiques(ctx) {
-    const { B } = ctx, T = this.T, inn = (s) => s >= ctx.s0 && s < ctx.s1, SR = (s) => lyTab('SR', s) + 1.75, G = (s) => -.05; if (ctx.s0 >= SUD0) { portiquesSud(this, ctx); return; }
+    const { B } = ctx, T = this.T, inn = (s) => s >= ctx.s0 && s < ctx.s1, SR = (s) => lyTab('SR', s) + 1.75, G = (s) => -.05; if (ctx.s0 >= EST0) { portiquesEst(this, ctx); return; } if (ctx.s0 >= SUD0) { portiquesSud(this, ctx); return; }
 // v68 : relevé 2026 (Street View, mai et juin). pile() empile des plaques séparées, de bas en haut
     const pile = (q, x, y, L, w) => { for (const o of L) { const t = ligneLyon(T, { w, ...o }); this.plaque(ctx, this.rangee(q), x, y + t.h / 2, t.tex, t.w, t.h, false, .05); y += t.h + .05; } return y; };
     const CONF = (tete) => [{ musee: ['musée des', 'confluences'], h: .8 }, { t: ['LA CONFLUENCE'], g: 1, h: .52 }, { t: ['GERLAND'], g: 1, h: .52 }, { num: '1.3', h: .78, ...tete }], OUL = (d) => [{ t: ['OULLINS-CENTRE', 'LA MULATIÈRE'], g: 1, h: .84 }, { num: '2', dist: d, h: .74 }];
