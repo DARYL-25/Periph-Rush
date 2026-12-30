@@ -28,6 +28,8 @@ for k in range(len(_s)):   # insertions : de la cote de la rampe à celle de la 
     q=_s[k]
     for a_,b_,c_ in((11395,11425,11506),(13300,13325,13403),(13664,13690,13723)):
         if a_<=q<=c_: f=np.clip((q-a_)/(b_-a_),0,1); f=f*f*(3-2*f); w=np.clip((T["SR"][int(q)]+9-_l)/2,0,1); f=f*w; _y[k]=_y[k]*(1-f)+(_hs[k]-.03-np.clip((_l-T["SR"][int(q)]-1.2)*.018,0,.18)-.05*np.clip((T['BR'][int(q)]+.6-_l)/.4,0,1))*f
+_a,_b=12026-S0,12112-S0; _j=_l>=18; _w=np.linspace(0,1,_b-_a+1)[:,None]   # sous le pont : la rue reste à plat, le talus commence derrière le mur
+_g0=np.minimum(_y[_a],_hs[_a]+.4)*_j; _g1=np.minimum(_y[_b],_hs[_b]+.4)*_j; _y[_a:_b+1]=np.where(_j&(_l<37)&(_l>21.4),_g0*(1-_w)+_g1*_w,_y[_a:_b+1])
 def alt(s,l):
     s,l=np.broadcast_arrays(np.asarray(s,float),np.asarray(l,float)); r=nd.map_coordinates(_y,[(s-S0).ravel(),((l-8)/.5).ravel()],order=1,mode='nearest').reshape(s.shape)+.03; return r if r.ndim else float(r)
 def monde(s,l): X,Z,tx,tz=frame(G,np.asarray(s,float)); return X-tz*l,Z+tx*l

@@ -301,9 +301,15 @@ if __name__=='__main__':
                 else: [pile(S,*Wsl(s,l),(np.array(Wsl(s,l+1))-np.array(Wsl(s,l))),y(s)-1.3,(.45,.4),.6) for l in np.linspace(l0+1,l1-1,n_)]
         lot((a+b)/2,k0)
     k0=len(S.P); n=10; E_=PD.v6(); A,B=resample(E_[0],n),resample(E_[1],n); top=np.interp(np.linspace(0,1,n+1),np.linspace(0,1,25),CP['V6']); print('pont 12060',top.round(1)); tablier(S,E_,top,1.3,cor=.25,rail='garde',lignes=((.1,.16,0),(.33,.12,1),(.55,.2,0),(.76,.12,1),(.92,.16,0)))
-    for l in(-13.6,-.45,13.6,23.6): 
+    for l in(-13.6,-.45): 
         for t in(.2,.5,.8): f=np.interp(l,(-24,42),(0,1)); a,b=[np.array([np.interp(f,np.linspace(0,1,n+1),Q[:,k]) for k in(0,1)]) for Q in(A,B)]; p=a*(1-t)+b*t; pile(S,p[0],p[1],b-a,float(np.interp(f,np.linspace(0,1,n+1),top))-1.25,(.5,.4),.6)
-    for i in(0,n): culee(S,A[i],B[i],top[i]-.4)
+    # côté droit : colonnes rondes dans le terre-plein à glissière, entre les deux voies de sortie et la rue
+    f=np.interp(23.2,(-24,42),(0,1)); a,b=[np.array([np.interp(f,np.linspace(0,1,n+1),Q[:,k]) for k in(0,1)]) for Q in(A,B)]
+    for t in(.2,.5,.8): p=a*(1-t)+b*t; sp,lp=[float(v[0]) for v in sl(p[:1],p[1:])]; rep(S,sp,lp); y0=float(QM.alt(sp,lp)); S.g=0; S.cyl(0,y0-.5,float(np.interp(f,np.linspace(0,1,n+1),top))-1.2,0,.46,BET,'beton',14); S.seg=None
+    culee(S,A[0],B[0],top[0]-.4)
+    ra=lambda s_: float(np.interp(s_,(12058,12066),(top[-3],top[-3])))
+    culee(S,Wsl(12057,34.0),Wsl(12092,34.0),float(top[-3])-1.2)
+    for i in(n,): culee(S,A[i],B[i],top[i]-.4)
     lot(12065,k0)
     # ---- voies ferrées sous la D383 (reprises du tronçon précédent) et tramway des États-Unis
     RAILS=[[(10672,-24),(10703,-7),(10719,6.5),(10731,16.3),(10767,46),(10798,72)],[(10700,-40),(10729,-6.7),(10742,7.1),(10750,16.3),(10790,51)]]
