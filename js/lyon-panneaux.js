@@ -22,7 +22,7 @@ export function disque(T, k) {
   const key = 'd' + k; if (cache.has(key)) return cache.get(key); const n = k === 'cedez' ? 122 : 134, cv = toile(n, n), g = cv.getContext('2d'), c = n / 2;
   if (k === 'cedez') { const tri = (r, f) => { g.fillStyle = f; g.beginPath(); for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i * 2.0944; g.lineTo(c + Math.cos(a) * r, c * .82 + Math.sin(a) * r); } g.closePath(); g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = f; g.stroke(); g.fill(); }; tri(60, '#c1121f'); tri(38, '#f6f6f2'); return fini(T, cv, key); }
   g.fillStyle = '#c1121f'; g.beginPath(); g.arc(c, c, c - 2, 0, 7); g.fill(); g.fillStyle = '#f6f6f2'; g.beginPath(); g.arc(c, c, c * .76, 0, 7); g.fill();
-  if (k === 'dep') { for (const [x, f] of [[-22, '#c1121f'], [22, '#111']]) { g.fillStyle = f; g.beginPath(); g.roundRect(c + x - 17, c - 8, 34, 16, 5); g.fill(); g.fillRect(c + x - 10, c - 18, 20, 12); g.fillRect(c + x - 14, c + 6, 7, 7); g.fillRect(c + x + 7, c + 6, 7, 7); } } else drawSignText(g, k, c, c, 50, '#111', 'center', L1);
+  if (k === 'dep') { for (const [x, f] of [[-22, '#c1121f'], [22, '#111']]) { g.fillStyle = f; g.beginPath(); g.roundRect(c + x - 17, c - 8, 34, 16, 5); g.fill(); g.fillRect(c + x - 10, c - 18, 20, 12); g.fillRect(c + x - 14, c + 6, 7, 7); g.fillRect(c + x + 7, c + 6, 7, 7); } } else if (k === 'pl') { g.fillStyle = '#111'; g.beginPath(); g.roundRect(c - 26, c - 24, 52, 40, 4); g.fill(); g.fillStyle = '#f6f6f2'; g.fillRect(c - 19, c - 17, 38, 13); g.fillStyle = '#111'; g.fillRect(c - 22, c + 14, 11, 9); g.fillRect(c + 11, c + 14, 11, 9); } else drawSignText(g, k, c, c, 50, '#111', 'center', L1);
   return fini(T, cv, key);
 }
 export function ecranLyon(T, lignes, petit) {

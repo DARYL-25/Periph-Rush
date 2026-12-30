@@ -104,12 +104,12 @@ def rayon(T,C,off,idx,x0,z0,nx,nz,CE,ox,oy,oz,ex,ey,ez):
                     if f7>=10: return True
                 else: return True
     return False
-def charge(k0=0,k1=179,loin=True):
+def charge(k0=0,k1=210,loin=True):
     T=[];C=[]
-    for k in range(max(k0,0),min(k1,179)):
+    for k in range(max(k0,0),min(k1,210)):
         q=np.load(f'/home/claude/audit/geo/{k}.npz'); T.append(q['t']);C.append(q['c'])
     if loin:
-        sys.path.insert(0,'/home/claude/lybron')
+        sys.path.insert(0,'/home/claude/lycus')
         def lire(f):
             b=open(f,'rb').read(); nv,ni=np.frombuffer(b,np.uint32,2); q=np.frombuffer(b,'<f4',6,8); p=np.frombuffer(b,np.uint16,nv*4,32).reshape(-1,4)[:,:3]/65535*q[3:]+q[:3]; dt=np.uint16 if nv<65536 else np.uint32; return p,np.frombuffer(b,dt,ni,32+nv*16).reshape(-1,3)
         A=np.concatenate(T); lo=A.min((0,1))-250; hi=A.max((0,1))+250
@@ -121,9 +121,9 @@ J='/home/claude/periph-rush/js/'
 def branches(): s=open(J+'lyon-branches-data.js').read(); return json.loads(s[s.index('['):s.rindex(']')+1])
 def voies(): return json.loads(re.search(r'LY_VOIES = (\{.*?\});',open(J+'lyon-quai-data.js').read(),re.S)[1])
 import pickle
-sys.path.insert(0,'/home/claude/lybron')
+sys.path.insert(0,'/home/claude/lycus')
 from passe1 import sl,frame,G
-_t=np.load('/home/claude/lyon5/tables.npz'); HS=_t['hS']
+_t=np.load('/home/claude/lyon6/tables.npz'); HS=_t['hS']
 def pt(s,l): X,Z,tx,tz=frame(G,np.atleast_1d(np.array(s,float))); l=np.atleast_1d(l); return np.c_[X-tz*l,Z+tx*l]
 def chemins():
     o={}

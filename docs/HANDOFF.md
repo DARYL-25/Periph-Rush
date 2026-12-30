@@ -1250,3 +1250,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **Apparitions** : jamais à moins de 300 m devant (`enVue`), ou au début caché d'une branche. En bout de route modélisée encore visible, la voiture attend comme à un feu.
 - `js/lyon-tabliers.js` : ponts manquants de la chaussée d'en face (`LB_TABLIERS`).
 - **Contrôle** (`tools/lyon/audit`) : `geo.py` (géométrie du jeu) → `poses.py A B niveau` → `juge.py`, `ecarts.py`, `vus.py`. À refaire pour chaque nouveau tronçon. Chemins : `coupe`, `voiesq`, `manuel`, `flux2`, `flux3`, `retouche`, `ecrit`, `tabliers`.
+
+## v78 — Lyon : tranchée couverte de Bron → porte de la Soie → Cusset → Croix-Luizet (s 17900 → 21000)
+- `LY_FIN` 21000, `LY_LONG` 20860. Tronçons 179 à 209. Scripts `tools/lyon/soie`, données `/home/claude/lyon6`. Ordre : `est_data.py`, `quai_mesh.py`, `sols.py`, `route_tex.py`, `imm_soie.py`, `branches_soie.py` (cale les chemins sur `audit/geo`, à refaire avant), `paquet.py` ; `export.py` si arbres ou tables, `elague.py` si emprise.
+- `js/lyon-soie.js`, `js/lyon-soie-data.js` (généré), 6e fond lointain `soie` (`t*`).
+- **Porte de Cusset** (`cusset.py`) : cotes LiDAR de la rampe (19092–19183), du viaduc (19183–19356) et de la rampe de droite ; voie basse entre murs qui passe dessous (branche E14).
+- `route_tex.sous_ponts` : sous un pont, la chaussée est reprise plus loin (période 13 m). `tunnel()` pour la tranchée couverte.
+- Sorties 9, 8, 6 (index 14 à 16), entrées E13, E14. Audit trafic refait aux quatre niveaux.
+- Estimé : dessins des graffitis, rythme et arrière des façades, dalle du pôle Bonnevay, panneau caché par un camion à 18445, appuis du viaduc.
