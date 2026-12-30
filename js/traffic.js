@@ -464,7 +464,7 @@ export class Traffic {
       if (g && !n.gl && n.glV !== g) {
         n.glV = g; if (n.mode !== 'lane' && n.mode !== 'interfile' || n.s > g.s0 + 40) continue;
         if (n.mode === 'interfile') {
-          if (g.n < 0) { n.gapFrom = n.gapTo = Math.min(2, n.gapTo + 2); n.gapT = 1; } else if (n.gapTo < 2) { B.versBranche(n, B.fork.get(g.s0), n.gapTo ? 1.9 : 0); continue; } else { n.gapFrom = n.gapTo = 0; n.gapT = 1; }
+          if (g.n < 0) { n.gapFrom = n.gapTo = Math.min(2, n.gapTo - g.n); n.gapT = 1; } else if (n.gapTo < 2) { B.versBranche(n, B.fork.get(g.s0), n.gapTo ? 1.9 : 0); continue; } else { n.gapFrom = n.gapTo = 0; n.gapT = 1; }
           n.gl = g; continue;
         }
         const but = clamp(Math.round((n.lat - laneCenter(0)) / 3.5), 0, 3);   // la file où il se trouve vraiment

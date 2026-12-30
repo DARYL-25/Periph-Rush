@@ -1231,3 +1231,15 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **`js/lyon-branches.js`** : chaque branche hors périphérique (A7 Marseille, Lyon-Centre, 8 sorties, 4 entrées, D383 qui rejoint) est une trajectoire réelle (`js/lyon-branches-data.js`, généré par `tools/lyon/est/branches_fin.py` puis `branches_js.py` : relevés du jeu + filaire BD TOPO, cote posée sur le sol dessiné). Mode `branche` d'un véhicule : `br`, `u`, `bo`. Il est placé par `n.X`, pas par (s, latéral).
 - `traffic.glisser` : l'axe glisse sous la voiture, pas l'inverse (`n.lat += Δdécalage`). `sePlacer` : chacun choisit sa direction 520 m avant. Environ 13 % des voitures des deux files du milieu changent au dernier moment, seulement si la place est libre.
 - **Éclats noirs à l'horizon** : normales nulles du photomaillage lointain → couleur invalide. Corrigé dans le matériau `lyphoto`.
+
+## v74 — Lyon : pont avant la porte de Parilly
+- Piles rondes posées sur le séparateur (l 23,2), deux voies de sortie de chaque côté ; mur de soutènement à droite (`tools/lyon/par/quai_def.py`, `imm_par.py`).
+
+## v75 — Lyon : parc de Parilly → échangeur A43 → Bron → Vinatier → Montchat (s 14100 → 17900)
+- `LY_FIN` 17900, `LY_LONG` 17760. Tronçons 141 à 178. Scripts `tools/lyon/bron`, données `/home/claude/lyon5`. Ordre : `chaine.sh` (sans Chromium ouvert, 6 Go nécessaires), `sols.py`, `quai_mesh.py`, `est_data.py`, `export.py`, `imm_bron.py`, `elague.py`, `elague_loin.py`, `coupe_sud.py`, `passe_flotte.py`, `paquet.py`.
+- `js/lyon-bron.js` (murets, portiques, candélabres, balises), `js/lyon-bron-data.js` (généré), 5e fond lointain `bron` (`u*`).
+- **Chaussée du milieu** : la bretelle A43 → périphérique roule à gauche, à sa propre hauteur, de 14856 à 15680 (`milieu(s)`), puis s'insère en file 1 (glissement négatif dans `GLISSES`, branche `M` avec `voie: 0`).
+- Sorties 12, 11b, 11a, 10 (index 10 à 13). Entrées E9 à E12.
+- Arbres photogrammétriques en bloc remplacés par de vrais arbres jusqu'à 108 m à droite ; herbe des talus générée (`sols.py`).
+- La maille du sol des bretelles est recoupée tous les 2 m dans la courbe 14130–14360, sinon le dévers cache la peinture.
+- Estimé : rythme et arrière des façades, sous-bois, terrain 16500–16760 laissé nu (chantier en cours).

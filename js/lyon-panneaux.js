@@ -1,7 +1,7 @@
 // Panneaux relevés sur la M7 (textes et formats d'après photos Panoramax 2017-2026), police routière du jeu
 import { drawSignText, signTextWidth, L1, L2 } from './signfont.js';
 import { drawArrow } from './signs.js';
-const K = 128, cache = new Map(), C = { bleu: ['#1d4f9c', '#fff'], blanc: ['#f4f5f2', '#111'], vert: ['#127548', '#fff'] };
+const K = 128, cache = new Map(), C = { bleu: ['#1d4f9c', '#fff'], blanc: ['#f4f5f2', '#111'], vert: ['#127548', '#fff'], jaune: ['#f0a81c', '#111'] };
 const toile = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
 function fini(T, cv, key, led) { const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; if (led) t.led = true; const o = { tex: t, w: cv.width / K, h: cv.height / K }; cache.set(key, o); return o; }
 // n° de sortie : ovale cerclé, picto « échangeur » et chiffre

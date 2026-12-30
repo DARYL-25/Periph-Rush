@@ -78,7 +78,7 @@ export class Branches {
     }
   }
   insere(T, n) {
-    const b = n.br, p = this._p, s = b.s0; this.track.pointAt(s, p); const l = (n.X.x - p.x) * p.rx + (n.X.z - p.z) * p.rz, k = b.n > 1 ? (n.boT < 0 ? 0 : 1) : this.track.lanesAt(s + 8) - 1;
+    const b = n.br, p = this._p, s = b.s0; this.track.pointAt(s, p); const l = (n.X.x - p.x) * p.rx + (n.X.z - p.z) * p.rz, k = b.voie ?? (b.n > 1 ? (n.boT < 0 ? 0 : 1) : this.track.lanesAt(s + 8) - 1);
     Object.assign(n, { mode: 'lane', br: null, X: null, s: s + (n.X.x - p.x) * p.tx + (n.X.z - p.z) * p.tz, lane: k, laneFrom: k, laneTo: k, laneT: 1, lat: l, y: null, dYa: n.X.y - p.y, h: 0, steer: 0, blinker: 0, glV: this.track.glisseA(s) });
   }
 }
