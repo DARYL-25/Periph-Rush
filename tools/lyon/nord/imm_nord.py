@@ -16,7 +16,7 @@ L_={127:(dict(fac=strie,toit='plat',ctoit=(214,216,214),tech=1),7.2),130:(dict(f
  123:(dict(fac=etages,mur=(196,196,190),et=3.7,toit='plat',ctoit=(120,118,112),tech=4),None),126:(dict(fac=etages,mur=(176,176,170),et=3.7,toit='plat',ctoit=(112,110,106),tech=5),None),128:(dict(fac=etages,mur=(110,112,114),et=3.7,toit='plat',ctoit=(96,96,94),tech=3),None),129:(dict(fac=etages,mur=(206,206,200),et=3.7,toit='plat',ctoit=(96,96,94),tech=3),None),
  83:(dict(fac=etages,mur=(120,122,124),et=3.6,toit='plat',ctoit=(150,150,146),tech=3),None),86:(dict(fac=tole,mur=(206,208,204),toit='plat',ctoit=(170,170,164),tech=4),None)}
 for _i in(89,94,104): L_[_i]=(dict(fac=garage,mur=(176,174,164),toit='plat',ctoit=(132,122,104),tech=3),None)
-TUB=(44,116,136); BLANC=(236,238,236)
+TUB=(66,104,122); BLANC=(236,238,236)
 if __name__=='__main__':
     S=Bati(); M={}; E=[]; PREM,DERN=210,248
     def lot(s0,k0): [M.setdefault(int(np.clip(s0//100,PREM,DERN)),[]).append(j) for j in range(k0,len(S.P))]
@@ -108,12 +108,12 @@ if __name__=='__main__':
         L=np.linspace(l0,l1,max(2,int(round((l1-l0)/pas)))+1)
         for a,b in zip(L[:-1],L[1:]):
             k0=len(S.P); A,B,C,D_=(s0+sk(a),a),(s1+sk(a),a),(s1+sk(b),b),(s0+sk(b),b)
-            monde(S,[W3(*A,g+h1),W3(*B,g+h1),W3(*C,g+h1),W3(*D_,g+h1)],BLANC,'peint',(0,1,0)); monde(S,[W3(*A,g+h1-.4),W3(*B,g+h1-.4),W3(*C,g+h1-.4),W3(*D_,g+h1-.4)],(196,170,128),'nervure',(0,-1,0))
+            monde(S,[W3(*A,g+h1),W3(*B,g+h1),W3(*C,g+h1),W3(*D_,g+h1)],BLANC,'peint',(0,1,0)); monde(S,[W3(*A,g+h1-.4),W3(*B,g+h1-.4),W3(*C,g+h1-.4),W3(*D_,g+h1-.4)],(226,212,182),'nervure',(0,-1,0))
             for x in(s0,s1,(s0+s1)/2):   # membrures et diagonales
                 xa,xb=x+sk(a),x+sk(b); m_=(a+b)/2; xm=x+sk(m_); tube(W3(xa,a,g+h0),W3(xb,b,g+h0),.12); tube(W3(xa,a,g+h1-.55),W3(xb,b,g+h1-.55),.1); tube(W3(xa,a,g+h0),W3(xm,m_,g+h1-.55),.07); tube(W3(xm,m_,g+h1-.55),W3(xb,b,g+h0),.07)
             tube(W3(s0+sk(a),a,g+h0),W3(s1+sk(a),a,g+h0),.07); tube(W3(s0+sk(a),a,g+h1-.55),W3(s1+sk(a),a,g+h1-.55),.07)
             for x,sg in((s0,-1),(s1,1)):
-                p,q=Wsl(x+sk(a),a),Wsl(x+sk(b),b); v=np.array(Wsl(x+1,a))-np.array(Wsl(x,a)); monde(S,[pt3(p,g+h1-.45),pt3(q,g+h1-.45),pt3(q,g+h1+.02),pt3(p,g+h1+.02)],(150,196,204),'metal',(v[0]*sg,0,v[1]*sg))
+                p,q=Wsl(x+sk(a),a),Wsl(x+sk(b),b); v=np.array(Wsl(x+1,a))-np.array(Wsl(x,a)); monde(S,[pt3(p,g+h1-.45),pt3(q,g+h1-.45),pt3(q,g+h1+.02),pt3(p,g+h1+.02)],(158,166,170),'metal',(v[0]*sg,0,v[1]*sg))
             lot(s0,k0)
         for c in cols:
             k0=len(S.P)
@@ -137,14 +137,30 @@ if __name__=='__main__':
         def bte(x0,x1,l0,l1,y0,y1,c_,f='peint',**k):
             a,b=sorted((X(x0),X(x1))); rep(S,(a+b)/2,(l0+l1)/2); S.g=0; S.box(-(b-a)/2,(b-a)/2,g+y0,g+y1,-abs(l1-l0)/2,abs(l1-l0)/2,c_,f,**k); h_=abs(l1-l0)/2; L_=(b-a)/2; S.poly([(-L_,g+y0,-h_),(L_,g+y0,-h_),(L_,g+y1,-h_),(-L_,g+y1,-h_)],(0,0,-1),c_,f); S.seg=None
         w=larg/2; bte(5,lg,c-w,c+w,-.1,.2,(172,168,158),'beton')
-        for i in range(5): bte(1.+i*.8,1.8+i*.8,c-.1-.08*i,c+.1+.08*i,0,.2+.12*i,ROU if i%2 else BLC2)
-        bte(5.0,5.9,c-.42,c+.42,.2,1.25,ROU); bte(5.9,6.1,c-.42,c+.42,.2,1.25,BLC2)
+        # musoir en béton, bandes horizontales rouge, blanche, rouge
+        for i in range(9):
+            t=(i+1)/9; e_=.16+.40*t**.6; H_=.42+.63*t; x_=.7+i*.62
+            for a_,b_,c_ in((0,.24,(176,172,162)),(.24,.5,ROU),(.5,.76,BLC2),(.76,1.,ROU)): bte(x_,x_+.62,c-e_,c+e_,H_*a_,H_*b_,c_)
+            bte(x_,x_+.62,c-e_+.05,c+e_-.05,H_,H_+.03,(188,184,174),'beton')
+        bte(6.28,11.5,c-.5,c-.36,.2,.95,(170,167,158),'beton'); bte(6.28,11.5,c+.36,c+.5,.2,.95,(170,167,158),'beton')
         if cab:
-            bte(17.2,20.6,c-.56,c+.56,.2,1.05,ROU); bte(17.2,20.6,c-.56,c+.56,1.05,2.2,(48,58,64),'verre')
+            bte(17.2,20.6,c-.56,c+.56,.2,.62,(150,154,156),'metal'); bte(17.2,20.6,c-.565,c+.565,.62,1.05,ROU); bte(17.2,20.6,c-.56,c+.56,1.05,2.2,(48,58,64),'verre')
             for x in(17.2,18.9,20.45): bte(x,x+.14,c-.58,c+.58,1.05,2.2,(176,178,178),'metal')
             bte(17.0,20.8,c-.64,c+.64,2.2,2.75,(150,154,156),'metal'); bte(17.8,20.,c-.5,c+.5,2.75,3.2,(128,132,134),'metal')
-        bte(22.,23.2,c-.42,c+.42,.2,2.3,GRI2,'metal'); bte(21.98,22.0,c-.3,c+.3,1.1,1.9,(40,60,120)); bte(23.3,24.2,c-.36,c+.36,.2,1.5,(168,172,172),'metal')
-        for x in(12.,14.2,16.4,30.,32.,34.): bte(x,x+.07,c-.5,c-.43,.2,1.1,ROU,'metal'); bte(x,x+.07,c+.43,c+.5,.2,1.1,ROU,'metal')
+        # automate : armoire grise, deux façades rondes (voitures, poids lourds), coffre voisin
+        AR=(128,134,140); bte(21.2,23.1,c-.44,c+.44,.2,2.95,AR,'metal'); bte(21.16,23.14,c-.47,c+.47,2.95,3.02,(168,172,174),'metal'); bte(20.3 if not cab else 20.85,21.1,c-.38,c+.38,.2,1.55,(140,145,150),'metal')
+        for yc,rr in((1.18,.41),(2.3,.41)):
+            lc=c-(d*-1)*.455; xc=22.55; n_=np.array(Wsl(X(xc),c+d*1.))-np.array(Wsl(X(xc),c)); n_/=np.hypot(*n_)
+            for rr_,col,e in((rr,(74,80,86),0.),(rr-.05,(38,42,47),.012)):
+                V=[W3(X(xc)+rr_*np.cos(a),c+d*(.455+e),g+yc+rr_*np.sin(a)) for a in np.linspace(0,2*np.pi,15)[:-1]]
+                for q in range(1,13,2): monde(S,[V[0],V[q],V[q+1],V[min(q+2,13)]],col,'peint',(n_[0],0,n_[1]))
+            for dx,dy,w_,h_,col in((-.12,.12,.2,.13,(150,190,210)),(.14,.1,.1,.18,(20,22,24)),(-.13,-.1,.16,.07,(236,236,232)),(.12,-.14,.14,.09,(206,48,40))):
+                monde(S,[W3(X(xc)+dx-w_/2,c+d*.482,g+yc+dy-h_/2),W3(X(xc)+dx+w_/2,c+d*.482,g+yc+dy-h_/2),W3(X(xc)+dx+w_/2,c+d*.482,g+yc+dy+h_/2),W3(X(xc)+dx-w_/2,c+d*.482,g+yc+dy+h_/2)],col,'peint',(n_[0],0,n_[1]))
+        # coffret rouge de la barrière, feu, mât d'éclairage
+        bte(23.5,23.95,c-.2,c+.2,.2,1.12,ROU,'metal'); bte(23.45,24.,c-.24,c+.24,1.12,1.18,(120,30,28),'metal')
+        bte(24.15,24.22,c-.035,c+.035,.2,1.75,(150,154,156),'metal'); bte(24.1,24.28,c-.16,c+.16,1.75,2.5,(24,26,28),'metal')
+        bte(25.4,25.55,c-.075,c+.075,.2,6.2,(176,180,182),'metal'); bte(25.1,25.75,c-.3,c+.3,6.2,6.42,(200,203,204),'metal')
+        for x in(12.4,14.4,16.4,24.6,26.6): bte(x,x+.07,c-.5,c-.43,.2,1.1,ROU,'metal'); bte(x,x+.07,c+.43,c+.5,.2,1.1,ROU,'metal')
         lot(s0,k0)
     ISL=[-7.4,-3.1,.3,4.3,8.7,13.,17.4,21.8]
     for i,c in enumerate(ISL): ilot(23966.,c,g,1,cab=i in(3,4,6,7),larg=1.2 if i else .8)

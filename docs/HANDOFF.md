@@ -1266,3 +1266,7 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - Pièges corrigés : profil en long faux sous le pont bleu (bosse de 3,8 m : le relevé suivait le tablier, `tables_bosse.npz`), trous du relevé sous les deux bretelles en pont de l'A42 (`sols._ouvrage`), sortie bloquée quand la précédente longe encore (`mainMax`).
 - Estimé : gares de péage redessinées d'après photos (cabines simplifiées), panneaux de 22596, 23560 et 23620, équipements du tunnel, vitesse limite 30/50 au péage.
 
+
+## v80 — Lyon : péage refait d'après photos
+- `js/lyon-nord.js` : `picto` (« t » orange du télépéage, carte bancaire blanche, pièces), `COULOIRS` (moyens de paiement par couloir), `caisson` (caisson lumineux sous la ferme), `bandeau` (panneau blanc entre îlots), `annonce`. `imm_nord.py` : musoirs à bandes, automates à façades rondes, charpente bleu pétrole ; `retouche_rt.py` : passage vert et blanc.
+- Trafic : couloir 3 réservé au télépéage (aucun arrêt), couloirs 6 et 7 carte (arrêt systématique).

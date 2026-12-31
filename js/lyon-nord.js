@@ -73,14 +73,30 @@ export function lampesNord(w, ctx, pts) {
     for (let k = 0; k < 6; k++) { const a = k * PI / 3, q = w.rangee(s + Math.sin(a) * 1.3); w.barre(B.metal, P(r, l, y + H), P(q, l + Math.cos(a) * 1.3, y + H), .06, c); boxAt(B.metal, w.rangee(s + Math.sin(a) * 1.6), l + Math.cos(a) * 1.6, y + H - .28, .5, .32, .5, rgb(0x6f7476)); } for (const e of [-3, 3]) pts.push(...P(r, l + e, y + H - .4)); }
 }
 
-// voyant de couloir : flèche verte ou croix rouge, et moyens de paiement
-const cacheV = new Map();
-function voyant(T, k) {
-  if (cacheV.has(k)) return cacheV.get(k); const [ok, t1] = k.split('|'), c = document.createElement('canvas'); c.width = 320; c.height = 144; const g = c.getContext('2d'); g.fillStyle = '#0a0c0e'; g.fillRect(0, 0, 320, 144); g.strokeStyle = '#30363a'; g.lineWidth = 6; g.strokeRect(3, 3, 314, 138); g.lineCap = 'round'; g.lineWidth = 15; g.strokeStyle = ok === '1' ? '#27f07a' : '#ff3328'; g.beginPath();
-  if (ok === '1') { g.moveTo(66, 26); g.lineTo(66, 112); g.moveTo(32, 80); g.lineTo(66, 116); g.lineTo(100, 80); } else { g.moveTo(34, 38); g.lineTo(100, 108); g.moveTo(100, 38); g.lineTo(34, 108); } g.stroke();
-  g.fillStyle = ok === '1' ? '#1d5aa8' : '#15181b'; g.fillRect(136, 22, 164, 100); g.fillStyle = ok === '1' ? '#fff' : '#3a4046'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 40px Arial, Helvetica, sans-serif'; t1.split('/').forEach((t, i, a) => g.fillText(t, 218, 72 + (i - (a.length - 1) / 2) * 42, 150));
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.led = true; const o = { tex: t, w: 2.5, h: 1.125 }; cacheV.set(k, o); return o;
+// pictogrammes de péage : « t » orange du télépéage, carte bancaire blanche, pièces
+const ORA = '#ff8a12';
+function picto(g, k, x, y, c, led) {   // x, y : centre ; c : côté
+  g.save(); g.translate(x, y); g.scale(c / 100, c / 100); g.lineJoin = 'round'; g.lineCap = 'round';
+  const cadre = (col, e = 6) => { g.strokeStyle = col; g.lineWidth = e; g.beginPath(); g.roundRect(-46, -46, 92, 92, 9); g.stroke(); };
+  if (k === 't') { g.fillStyle = '#0b0c0e'; g.beginPath(); g.roundRect(-49, -49, 98, 98, 11); g.fill(); cadre(ORA); g.fillStyle = ORA; g.beginPath(); g.moveTo(-9, -36); g.lineTo(15, -36); g.lineTo(9, -14); g.lineTo(27, -14); g.lineTo(22, 3); g.lineTo(4, 3); g.lineTo(0, 17); g.quadraticCurveTo(-1, 24, 7, 23); g.lineTo(17, 21); g.lineTo(13, 36); g.quadraticCurveTo(-3, 41, -14, 37); g.quadraticCurveTo(-27, 32, -23, 16); g.lineTo(-19, 3); g.lineTo(-31, 3); g.lineTo(-26, -14); g.lineTo(-15, -14); g.closePath(); g.fill(); }
+  if (k === 'cb') { g.fillStyle = led ? '#0b0c0e' : '#1657a8'; g.beginPath(); g.roundRect(-49, -49, 98, 98, 11); g.fill(); cadre('#ffffff'); g.rotate(-.12); g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(-36, -24, 72, 48, 7); g.fill(); g.fillStyle = led ? '#0b0c0e' : '#1657a8'; g.fillRect(-36, -14, 72, 11); g.fillRect(-28, 5, 14, 10); for (let i = 0; i < 3; i++) g.fillRect(-6 + i * 13, 11, 9, 4); }
+  if (k === 'pi') { g.fillStyle = led ? '#0b0c0e' : '#1657a8'; g.beginPath(); g.roundRect(-49, -49, 98, 98, 11); g.fill(); cadre('#ffffff'); g.strokeStyle = '#fff'; g.lineWidth = 7; for (const [a, b, r] of [[-14, -12, 17], [14, 12, 20]]) { g.fillStyle = led ? '#0b0c0e' : '#1657a8'; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill(); g.stroke(); } }
+  g.restore();
 }
+const cacheV = new Map();
+function toile(T, k, w, h, px, f, led) { if (cacheV.has(k)) return cacheV.get(k); const c = document.createElement('canvas'); c.width = Math.round(w * px); c.height = Math.round(h * px); const g = c.getContext('2d'); f(g, c.width, c.height); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; if (led) t.led = true; const o = { tex: t, w, h }; cacheV.set(k, o); return o; }
+// caisson lumineux noir au-dessus du couloir : les moyens de paiement acceptés
+const COULOIRS = [['t'], ['t'], ['t', 'cb'], ['t'], ['t', 'cb'], ['t', 'cb'], ['cb'], ['cb', 'pi']];
+const caisson = (T, L) => toile(T, 'c' + L.join(), 2.7, 1.3, 128, (g, W, H) => { g.fillStyle = '#08090a'; g.fillRect(0, 0, W, H); g.strokeStyle = '#2b3135'; g.lineWidth = 7; g.strokeRect(3, 3, W - 6, H - 6); const c = H * .82; L.forEach((k, i) => picto(g, k, W / 2 + (i - (L.length - 1) / 2) * c * 1.16, H / 2, c, true)); }, true);
+// panneau blanc à bandeau rouge, sur portique entre deux îlots
+const bandeau = (T, L, res) => toile(T, 'b' + L.join() + res, 2.7, 1.95, 150, (g, W, H) => {
+  g.fillStyle = '#f1f1ed'; g.fillRect(0, 0, W, H); g.fillStyle = '#c32a28'; g.fillRect(0, H * .86, W, H * .14); g.strokeStyle = '#9aa0a3'; g.lineWidth = 4; g.strokeRect(2, 2, W - 4, H - 4); const c = H * .36;
+  if (res) { picto(g, L[0], c * .62, H * .24, c, false); if (L[1]) picto(g, L[1], W - c * .62, H * .24, c, false); g.fillStyle = '#16181a'; g.textAlign = L[1] ? 'center' : 'left'; g.textBaseline = 'middle'; g.font = '700 ' + H * .165 + 'px Arial, Helvetica, sans-serif'; g.fillText('RÉSERVÉ', L[1] ? W / 2 : c * 1.35, H * .25); } else L.forEach((k, i) => picto(g, k, W / 2 + (i - (L.length - 1) / 2) * c * 1.35, H * .24, c, false));
+  const D = res ? ['30', '2m', 'pl'] : ['30'], r = H * .165; D.forEach((t, i) => { const x = W / 2 + (i - (D.length - 1) / 2) * W * .31, y = H * .645; g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = r * .24; g.strokeStyle = '#d0201f'; g.beginPath(); g.arc(x, y, r * .87, 0, 7); g.stroke(); g.fillStyle = '#111';
+    if (t === 'pl') { g.fillRect(x - r * .52, y - r * .32, r * .66, r * .5); g.fillRect(x + r * .19, y - r * .14, r * .32, r * .32); for (const e of [-.3, .32]) { g.beginPath(); g.arc(x + r * e, y + r * .25, r * .13, 0, 7); g.fill(); } } else { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + r * (t === '30' ? .98 : .72) + 'px Arial, Helvetica, sans-serif'; g.fillText(t, x, y + r * .05); } }); });
+// annonce avant la gare : à quel couloir s'adresser
+const annonce = (T) => toile(T, 'ann', 3.8, 2.9, 120, (g, W, H) => { g.fillStyle = '#1657a8'; g.fillRect(0, 0, W, H); g.strokeStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.roundRect(10, 10, W - 20, H - 20, 18); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 58px Arial, Helvetica, sans-serif'; g.fillText('PÉAGE', W / 2, H * .17); const c = H * .36; picto(g, 't', W * .27, H * .5, c); picto(g, 'cb', W * .73, H * .5, c); g.strokeStyle = '#fff'; g.lineWidth = 13; g.lineCap = 'round'; for (const [x, e] of [[W * .27, -1], [W * .73, 1]]) { g.beginPath(); g.moveTo(x - e * 22, H * .93 - 6); g.lineTo(x + e * 18, H * .76); g.moveTo(x + e * 18 - e * 26, H * .76); g.lineTo(x + e * 18, H * .76); g.lineTo(x + e * 18, H * .76 + 26); g.stroke(); } });
+function voyant(T, v) { return toile(T, 'v' + v, 1.9, .85, 150, (g, W, H) => { g.fillStyle = '#0a0c0e'; g.fillRect(0, 0, W, H); g.lineCap = 'round'; g.lineWidth = 13; g.strokeStyle = '#27f07a'; g.beginPath(); g.moveTo(66, 24); g.lineTo(66, 102); g.moveTo(34, 72); g.lineTo(66, 104); g.lineTo(98, 72); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(205, H / 2, 52, 0, 7); g.fill(); g.lineWidth = 12; g.strokeStyle = '#ff2b20'; g.beginPath(); g.arc(205, H / 2, 46, 0, 7); g.stroke(); g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 46px Arial, Helvetica, sans-serif'; g.fillText(v, 205, H / 2 + 3); }, true); }
 
 // ---------- portiques et panneaux ----------
 export function portiquesNord(w, ctx) {
@@ -110,11 +126,15 @@ export function portiquesNord(w, ctx) {
   const D = (v, k = 1.15) => ({ ...disque(T, v), k }), men = (t, x = 1.1) => mention(T, t, x, .3), ced = { ...disque(T, 'cedez'), k: 1.1 }, tri = { ...triangleVirage(T), k: .85 };
   pot(21020, 16.6, [D('70')]); pot(21160, 13.2, [D('70')]); pot(21860, 17.7, [D('70')], 2.2); pot(22356, 18.8, [D('50'), tri], 2); pot(22395, 16.6, [D('50')], 2); pot(23172, 19.6, [D('50', 1.35)], 2.2); pot(23340, 11.6, [D('70')], 2);
   pot(23437, 10.7, [men('500 m'), D('50', 1.35)], 2); pot(23690, 11.4, [men('300 m'), D('50', 1.35)], 2); pot(23828, 9.8, [D('50', 1.35)], 2); pot(23893, 13.6, [D('30', 1.35)], 2); pot(24128, 13.2, [D('70')], 2); pot(24485, 14.4, [D('70', 1.3)], 2.2);
-  if (inn(23560)) { const r = w.rangee(23560), l = 11.9; for (const e of [-1.2, 1.2]) boxAt(B.metal, r, l + e, r.h - .5, .14, 3, .14, GALV); pose(23559.8, l, r.h + 2.4, [pl(T, { w: 3.6, h: 1.5, fond: 'bleu', t: [['PÉAGE', 1.8, .5, .42, 'c'], ['450 m', 1.8, 1.08, .28, 'c', 1]] })]); }
-  // barrière de péage : un voyant par couloir, sur la rive du auvent
-  if (inn(PEAGE.s0)) { const r = w.rangee(23980.2), M = ['CB', 'CB', 'CB', 'TÉLÉ/PÉAGE', 'CB/TÉLÉ', 'CB', 'CB/PIÈCES', 'CB']; PEAGE.voies.forEach((l, i) => { const ok = PEAGE.ouvertes.includes(i), t = voyant(T, (ok ? '1|' : '0|') + M[i]); w.plaque(ctx, w.rangee(23980.5 - (l + 37) * .0223), l, r.h + 9.6, t.tex, t.w, t.h, false, .16); const d = disque(T, '30'); if (ok) w.plaque(ctx, w.rangee(23980.4 - (l + 37) * .0223), l, r.h + 8.35, d.tex, d.w * .8, d.h * .8, false, 0); }); }
+  if (inn(23560)) { const r = w.rangee(23560), l = 11.9; for (const e of [-1.2, 1.2]) boxAt(B.metal, r, l + e, r.h - .5, .14, 3, .14, GALV); const A = annonce(T); pose(23559.8, l, r.h + 2.3, [A]); }
+  // barrière de péage : caisson lumineux par couloir sous la ferme, panneaux entre îlots
+  if (inn(PEAGE.s0)) PEAGE.voies.forEach((l, i) => {
+    const y = w.rangee(23980).h, biais = (l + 37) * .0223, C = caisson(T, COULOIRS[i]), q = w.rangee(23981.1 - biais); w.plaque(ctx, q, l, y + 8.75, C.tex, C.w, C.h, false, .22); boxAt(B.metal, w.rangee(23981.25 - biais), l, y + 7.45, .9, .62, .3, rgb(0xa9afb2));
+    const N = bandeau(T, COULOIRS[i], i < 2), g0 = PEAGE.ilots[i - 1] ?? -11.2, g1 = PEAGE.ilots[i], r = w.rangee(23978.4), yb = 3.75; for (const e of [g0, g1]) if (e > -11) boxAt(B.metal, r, e, y + .2, .13, yb + 1.55, .13, rgb(0xa3a9ac)); boxAt(B.metal, r, (g0 + g1) / 2, y + yb + 1.66, g1 - g0, .12, .12, rgb(0xa3a9ac)); w.plaque(ctx, w.rangee(23978.25), l, y + yb + .82, N.tex, N.w * .92, N.h * .92, false, .06);
+  });
+  if (inn(24338)) for (const [l, L] of [[16.9, ['t']], [20.9, ['t', 'cb']], [25.2, ['cb']]]) { const y = w.rangee(24338).h, C = caisson(T, L); w.plaque(ctx, w.rangee(24338.1), l, y + 8.55, C.tex, C.w, C.h, false, .22); }
   // entrée du tunnel
-  if (inn(24505)) { const r = w.rangee(24514.9); for (const l of [3.1, 6.4, 9.8]) { const t = voyant(T, '1|70'); w.plaque(ctx, r, l, r.h + 6.5, t.tex, 1.9, .85, false, .14); } const n = pl(T, { w: 5.2, h: .8, t: [['TUNNEL DE CALUIRE', 2.6, .42, .32, 'c']] }); w.plaque(ctx, r, 6.4, r.h + 7.7, n.tex, n.w, n.h, false, .06); }
+  if (inn(24505)) { const r = w.rangee(24514.9); for (const l of [3.1, 6.4, 9.8]) { const t = voyant(T, '70'); w.plaque(ctx, r, l, r.h + 6.5, t.tex, 1.9, .85, false, .14); } const n = pl(T, { w: 5.2, h: .8, t: [['TUNNEL DE CALUIRE', 2.6, .42, .32, 'c']] }); w.plaque(ctx, r, 6.4, r.h + 7.7, n.tex, n.w, n.h, false, .06); }
   // bretelle de Saint-Clair et sens opposé, vus de dos
   const dos = (s, a, b, L) => { if (inn(s)) w.portique(ctx, s, a, b, { tube: true, h: 6.3, c: GR, dos: L }); };
   dos(21285, -15.2, -.9, [[-5, 5, 2.8, 5.8]]); dos(21655, -14.6, -.9, [[-9, 5, 2.8, 5.8], [-3.6, 4, 2.6, 5.8]]); dos(22153, -16.2, -.9, [[-10, 5, 2.8, 5.8], [-4, 4.4, 2.8, 5.8]]); dos(23853, -27.6, -4.6, [[-20, 6, 2.6, 5.8], [-11, 6, 2.6, 5.8]]);

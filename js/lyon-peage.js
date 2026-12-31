@@ -15,10 +15,11 @@ const FACE = [[23989.2, -13.8], [23989.2, -17.6], [23989.2, -21.7], [23989.2, -2
 export class Peage {
   constructor(T, scene, track, traffic, quai) {
     this.T = T; this.track = track; this.traffic = traffic; this.quai = quai; this.n = 0;
-    const c = document.createElement('canvas'); c.width = 256; c.height = 16; const g = c.getContext('2d'); g.fillStyle = '#f2f2ee'; g.fillRect(0, 0, 256, 16); g.fillStyle = '#c81e1e'; for (let i = 0; i < 6; i++) g.fillRect(i * 46, 0, 23, 16);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 16; const g = c.getContext('2d'); g.fillStyle = '#c4211f'; g.fillRect(0, 0, 256, 16); g.fillStyle = '#f2f2ee'; for (const x of [58, 78, 98, 158, 178, 198]) g.fillRect(x, 0, 11, 16);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; this.mat = new T.MeshLambertMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .12 }); this.geo = new T.BoxGeometry(LONG, .1, .045).translate(LONG / 2, 0, 0);
     const p = {}, bras = (s, l, lg, face) => { track.pointAt(s, p); const x0 = l - (lg / 2 - .12), y = (l < -11 ? lyTab('hN', s) : p.y) + 1.02, G = new T.Group(), m = new T.Mesh(this.geo, this.mat); m.castShadow = true; G.add(m); G.position.set(p.x + p.rx * x0, y, p.z + p.rz * x0); G.rotation.y = Math.atan2(-p.rz, p.rx); G.visible = false; scene.add(G); return { s, l, G, m, a: 0, ouvre: false, tenu: 0, x: p.x + p.rx * l, z: p.z + p.rz * l, face }; };
     this.voies = V.map((l) => bras(SB, l, 3.05, 0)); this.deco = [...FACE, ...CLAIR].map(([s, l]) => bras(s, l, 3.05, 1)); this.vol = null;
+    const L = new T.CircleGeometry(.105, 12), MR = new T.MeshBasicMaterial({ color: 0xff2a1c }), MV = new T.MeshBasicMaterial({ color: 0x25f07c }); for (const b of this.voies) { const s = SB + .28, l0 = (PEAGE.ilots[this.voies.indexOf(b) - 1] ?? -11.0); track.pointAt(s, p); for (const [k, m, y] of [['rouge', MR, 2.52], ['vert', MV, 2.2]]) { const f = new T.Mesh(L, m); f.position.set(p.x + p.rx * l0 - p.tx * .05, p.y + y - .2, p.z + p.rz * l0 - p.tz * .05); f.rotation.y = Math.atan2(-p.tx, -p.tz); scene.add(f); b[k] = f; } }
     traffic.peage = this;
     // les voitures d'en face passent la barrière au pas
     const au = this.deco.concat(this.voies[0]); for (const v of quai.voies) if (/^F[01]/.test(v.k)) { const o = {}; for (let i = 0; i < v.V.length; i++) { quai.en(v, Math.min(v.L, i * 6), o); if (this.deco.some((b) => Math.hypot(b.x - o.x, b.z - o.z) < 14)) v.V[i] = Math.min(v.V[i], 5); } for (let i = v.V.length - 2; i >= 0; i--) v.V[i] = Math.min(v.V[i], Math.sqrt(v.V[i + 1] ** 2 + 2 * 1.4 * 6)); } void au;
@@ -30,7 +31,7 @@ export class Peage {
   // distance libre devant une voiture du trafic : elle attend que son bras soit levé pour elle
   gap(n, dt) {
     if (n.s > SB + 12) { if (n.pg) n.pg = null; return null; } const av = SB - .9 - n.s - n.len / 2; if (av > 75 || n.s > SB || n.pg?.passe) return null;
-    if (n.mode === 'branche') return null; const k = this.voie(n.lat), b = this.voies[k]; n.pg ||= { t: 0, tele: Math.random() < .6, att: 1.4 + Math.random() * 1.9 };
+    if (n.mode === 'branche') return null; const k = this.voie(n.lat), b = this.voies[k]; n.pg ||= { t: 0, tele: k === 3 || k < 6 && Math.random() < .55, att: 1.4 + Math.random() * 1.9 };
     if (n.pg.ok) { if (b.a > .8) { n.pg.passe = true; return null; } return Math.max(.3, av); }
     const devant = this.traffic.npcs.some((o) => o !== n && o.pg && o.pg.ok && Math.abs(o.lat - n.lat) < 1.6 && o.s - o.len / 2 < SB + .8 && o.s > n.s) || Math.abs(this.js_lat - n.lat) < 1.6 && this.js_s > n.s && this.js_s - 2.5 < SB + .8;
     if (!devant && (n.mode !== 'lane' && n.mode !== 'interfile' || n.pg.tele && av < 16 && n.v < MS(34))) n.pg.ok = true;
@@ -58,7 +59,7 @@ export class Peage {
     // en face et bretelle de Saint-Clair
     if ((this.n++ & 3) === 0) { const L = []; for (const v of this.quai.voies) if (v.k[0] === 'F') for (const c of v.cars) L.push(c.b.group.position); for (const n of NP) if (n.X) L.push(n.X); for (const b of this.deco) b.ouvre = L.some((q) => Math.hypot(q.x - b.x, q.z - b.z) < 9); }
     for (const b of this.deco) b.a = clamp(b.a + (b.ouvre ? dt : -dt) / DUREE, 0, 1);
-    for (const b of [...this.voies, ...this.deco]) { const e = b.a * b.a * (3 - 2 * b.a); b.G.rotation.z = e * 1.48; }
+    for (const b of [...this.voies, ...this.deco]) { const e = b.a * b.a * (3 - 2 * b.a); b.G.rotation.z = e * 1.48; if (b.rouge) { b.rouge.visible = b.a < .8; b.vert.visible = b.a >= .8; } }
     return perdu;
   }
   arrache(b, p, game) {
