@@ -1279,3 +1279,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - L'eau du Rhône est masquée de 24700 à 30300 (la route passe sous son niveau). Matériau `paroi` : même image que `sol`, normales redressées, sinon les murs à l'ombre sont noirs.
 - Sorties 3 (index 20) et 2 (index 21), entrée E18, sens d'en face F4 à F7 (bouts cachés dans les tubes).
 - Estimé : contenu de certains panneaux, espacement des issues de secours, profil en long au fond des tunnels (pas de LiDAR), couleurs de la passerelle.
+
+## v82 — Tunnel de la Duchère → porte du Valvert → M6 → tunnel de Fourvière (s 31000 → 34600)
+
+- `LY_FIN` 34600, `LY_LONG` 34460 (fondu vers Perrache dans le tunnel de Fourvière ; la vraie boucle fermera à 35793, v83). Scripts `tools/lyon/fourviere` (fichiers différents de nord et caluire seulement), données `/home/claude/lyon9`. Ordre : `axe`, `axe9` (tracé), `tab9` (profils, bords), `voies9` (lignes), `ponts9` (deux ponts courbes), `route9` (chaussée), `terre9` (relief unique sans raccord, `s311` à `s332`), `passe1`, `nettoie`, `passe2`, `loin9 paa…pbd` (un par un), `arbres9`, `chaines` (routes BD TOPO bout à bout), `export9`, `paquet`, puis `audit/geo.py 309 334`, `export9.py cale`.
+- `js/lyon-valvert.js` : tranchée, ponts courbes (`LV_PONTS`, piles `LV_PILES` posées hors des chaussées), viaducs de la M6, grillage, tranchée à poutres, tête de Fourvière et ses deux tours, tube de Fourvière (`tubeF`). `js/lyon-valvert-data.js` est généré.
+- **Bifurcations fixes** (`GLISSES[].fixe`) : l'axe ne bouge pas, seule la numérotation des files change ; `ligne()` saute net au même endroit (31140, 31210, 31770). Boucle : une seule file de 31326 à 31770. Partir à gauche à 31212 = partie perdue (Tassin). Sortie 1 (index 22) = Paris.
+- Boucle : les tronçons depuis 310 restent chargés jusqu'à 32010 (on repasse au-dessus). Terrain : `altitude()` garde le sol plat jusque derrière les murs construits.
+- Estimé : hauteur et rythme des poutres, piles du viaduc de l'échangeur, intérieur du tunnel de Fourvière (pente, équipements), textes secondaires.

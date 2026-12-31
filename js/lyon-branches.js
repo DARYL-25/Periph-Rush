@@ -31,7 +31,7 @@ class Branche {
 export class Branches {
   constructor(track) {
     this.track = track; this.list = LY_BRANCHES.map((d) => new Branche(d)); this._p = {}; this._o = {}; this.t = {}; this.vues = new Set();
-    this.fork = new Map([[7215, this.nom('A7')], [9830, this.nom('LC')]]); this.sortie = this.list.filter((b) => b.k === 'part' && b.x >= 0); this.arr = this.list.filter((b) => b.k === 'arr');
+    this.fork = new Map([[7215, this.nom('A7')], [9830, this.nom('LC')], [31210, this.nom('TA')]]); this.sortie = this.list.filter((b) => b.k === 'part' && b.x >= 0); this.arr = this.list.filter((b) => b.k === 'arr');
   }
   nom(n) { return this.list.find((b) => b.nom === n); }
   versBranche(n, b, voie) {

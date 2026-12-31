@@ -1,0 +1,1 @@
+cd /home/claude/lyfour; python3 -W ignore terre9.py | tail -1; export E=1; python3 -W ignore tache.py 317 31715,-4.6,2.4,3.4,-9 31704,-1.4,3,1.1,10 >/dev/null; python3 -W ignore restes.py>/dev/null; python3 -W ignore restes.py>/dev/null; python3 paquet.py | tail -1

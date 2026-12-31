@@ -12,11 +12,11 @@ import { LY_SORTIES } from './lyon-quai-data.js';
 import { clamp, lerp } from './utils.js';
 
 export const CAL0 = 24900;
-const TUBES = [[24515, 28221], [28421, 29567], [30000, LY_FIN]], BET = rgb(0xb7b2a8), GALV = rgb(0xc3c8ca), PI = Math.PI;
+const TUBES = [[24515, 28221], [28421, 29567], [30000, 31121], [33238, LY_FIN]], BET = rgb(0xb7b2a8), GALV = rgb(0xc3c8ca), PI = Math.PI;
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, BR = (s) => lyTab('BR', s), NO = (s) => lyTab('NO', s), NI = (s) => lyTab('NI', s);
 const crete = (k, s) => { const f = clamp((s - 28200) / 5, 0, LK_CRETE[k].length - 1.01), i = Math.floor(f); return lerp(LK_CRETE[k][i], LK_CRETE[k][i + 1], f - i); };
 // part d'éclairage artificiel sur la chaussée : 0 à l'air libre, 1 dans un tunnel ; teinte orangée, plus blanche à la Duchère
-export function eclairage(s) { let e = 0; for (const [a, b] of TUBES) e = Math.max(e, s <= a || s >= b ? 0 : Math.min(ss(a, a + 14, s), 1 - ss(b - 10, b, s))); const d = s > 30000, k = lerp(1, d ? .86 : .8, e); return [k, k * lerp(1, d ? .82 : .60, e), k * lerp(1, d ? .56 : .24, e)]; }
+export function eclairage(s) { let e = 0; for (const [a, b] of TUBES) e = Math.max(e, s <= a || s >= b ? 0 : Math.min(ss(a, a + 14, s), 1 - ss(b - 10, b, s))); if (s > 33000) { const k = lerp(1, .8, e); return [k, k * lerp(1, .93, e), k * lerp(1, .74, e)]; } const d = s > 30000, k = lerp(1, d ? .86 : .8, e); return [k, k * lerp(1, d ? .82 : .60, e), k * lerp(1, d ? .56 : .24, e)]; }
 
 // ---------- tunnels ----------
 // gabarit : rectangulaire près des têtes, foré (voûte ronde) dans la partie profonde
@@ -29,7 +29,7 @@ function gabarit(s, it) {   // bords des piédroits, et latéral de la paroi à 
   const off = (h) => k * Math.max(-.12, W / 2 - Math.sqrt(Math.max(.01, R * R - (h - c) ** 2)));
   return { a, b, m, W, k, R, c, sg, g: (h) => a + sg * off(h), d: (h) => b - sg * off(h), top: lerp(H + .12, c + R, k), ep: (f) => [m + (f < 0 ? -sg : sg) * lerp(W / 2 - .5, R * .5, k), lerp(H, c + R * .866, k)] };
 }
-function tube(w, ctx, A, B0, it) {
+export function tube(w, ctx, A, B0, it) {
   const V = ctx.B.lumi, s0 = Math.max(ctx.s0, A), s1 = Math.min(ctx.s1, B0); if (s1 - s0 < .5) return; const duch = A >= 30000, OR = duch ? [1.0, .86, .60] : SODIUM, n = Math.ceil((s1 - s0) / 2.5), y0 = (r) => (it ? r.hN : r.h);
   const cb = duch ? [.36, .44, .40, .17, .13] : [.32, .46, .44, .15, .055];   // plinthe, bas, haut du piédroit, retombée, voûte
   let av = null;
@@ -66,7 +66,7 @@ function tete(w, ctx, s, { l0, l1, top, bandes, c = [.36, .325, .275], rail = 1 
   boxAt(B, r, (l0 + l1) / 2, top, l1 - l0, .28, 1.0, shade(c, 1.15)); if (!rail) return;
   { const n = Math.round((l1 - l0) / 2); for (let i = 0; i <= n; i++) boxAt(ctx.B.metal, r, lerp(l0, l1, i / n), top + .28, .06, 1.05, .06, GALV); for (const y of [.55, 1.0]) boxAt(ctx.B.metal, r, (l0 + l1) / 2, top + .28 + y, l1 - l0, .06, .06, GALV); }
 }
-const glis = (w, ctx, on, x, y, sg, c = GALV) => {   // glissière métallique, profil en W, poteaux tous les 2 m
+export const glis = (w, ctx, on, x, y, sg, c = GALV) => {   // glissière métallique, profil en W, poteaux tous les 2 m
   const M = ctx.B.metal, { rows } = ctx, z = [[0, .44], [.05, .52], [0, .60], [.05, .68], [0, .76]];
   for (let i = 0; i < 4; i++) band(M, rows, (r) => (on(r.s) ? [x(r) - sg * z[i][0], y(r) + z[i][1]] : null), (r) => (on(r.s) ? [x(r) - sg * z[i + 1][0], y(r) + z[i + 1][1]] : null), shade(c, i % 2 ? .8 : 1.05), 4, 1);
   for (let s = ctx.s0; s < ctx.s1; s += 2) if (on(s)) { const r = w.rangee(s); boxAt(M, r, x(r) + sg * .1, y(r) - .1, .1, .84, .06, shade(c, .7)); }
@@ -75,7 +75,6 @@ const glis = (w, ctx, on, x, y, sg, c = GALV) => {   // glissière métallique, 
 export function bordsCal(w, ctx) {
   const { rows, B, s0, s1 } = ctx, hh = (r) => r.h, hN = (r) => r.hN, sur = (a, b) => (s) => s >= a && s <= b, M = B.metal, C = B.concrete;
   for (const [a, b] of TUBES) if (s1 > a && s0 < b) { const A = Math.max(a, CAL0); tube(w, ctx, A, Math.min(b, LY_FIN - 1), 0); for (const [x0, x1] of [[a, a + 70], [b - 71, b]]) if (x0 > 28000 && x1 < 30200 && s1 > x0 && s0 < x1) { tube(w, ctx, x0, x1, 1); const f = x0 === a ? x1 - .2 : x0 + .2; if (f >= s0 && f < s1) { const r = w.rangee(f), G = gabarit(f, 1); boxAt(B.lumi, r, G.m, r.hN, G.W, 8, .1, [.012, .008, .004]); } } }
-  if (s1 >= LY_FIN) { const r = w.rangee(LY_FIN - 1.2); boxAt(B.lumi, r, 6, r.h, 16, 8, .1, [.02, .014, .007]); }
   if (s1 <= 28200 || s0 >= 30000) { if (s0 === 30000) { tete(w, ctx, 30000.3, { l0: -11, l1: 17.5, top: w.rangee(30000).h + H + 1.75, c: [.27, .235, .19] });
     // la bretelle d'entrée descend à droite, séparée par un voile jusqu'à 30 015 puis des balises
     for (let s = 30000.5; s < 30015; s += .5) { const r = w.rangee(s); const d = lerp(1.14, .03, clamp((s - 30000) / 13, 0, 1)); boxAt(B.lumi, r, 9.25, r.h, .3, d + .95, 0.52, [.075, .065, .045]); boxAt(B.lumi, r, 9.25, r.h + d + 1.15, .12, .12, .52, [.32, .31, .27]); if (s % 2 === 0) boxAt(B.lumi, r, 9.25, r.h + d + .9, .1, .3, .1, [.2, .19, .16]); boxAt(B.lumi, r, 12.1, r.h - .2, 5.6, d + .2, .52, [.035, .032, .026]); }

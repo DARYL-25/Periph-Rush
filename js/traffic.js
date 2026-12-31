@@ -474,14 +474,14 @@ export class Traffic {
       if (g && !n.gl && n.glV !== g) {
         n.glV = g; if (n.mode !== 'lane' && n.mode !== 'interfile' || n.s > g.s0 + 40) continue;
         if (n.mode === 'interfile') {
-          if (g.n < 0) { n.gapFrom = n.gapTo = Math.min(2, n.gapTo - g.n); n.gapT = 1; } else if (n.gapTo < 2) { B.versBranche(n, B.fork.get(g.s0), n.gapTo ? 1.9 : 0); continue; } else { n.gapFrom = n.gapTo = 0; n.gapT = 1; }
+          if (g.n < 0) { n.gapFrom = n.gapTo = Math.min(2, n.gapTo - g.n); n.gapT = 1; } else if (g.fixe) { if (g.n > 0 && n.lat < 1) { B.versBranche(n, B.fork.get(g.s0), 1.75); continue; } n.gapFrom = n.gapTo = Math.max(0, n.gapTo - g.n); n.gapT = 1; } else if (n.gapTo < 2) { B.versBranche(n, B.fork.get(g.s0), n.gapTo ? 1.9 : 0); continue; } else { n.gapFrom = n.gapTo = 0; n.gapT = 1; }
           n.gl = g; continue;
         }
-        const but = track.fileDe(n.s, n.lat);   // la file où il se trouve vraiment
+        const but = track.fileDe(g.fixe ? g.s0 - .5 : n.s, n.lat);   // la file où il se trouve vraiment
         if (g.n > 0) {
           let v = but - g.n; const b = B.fork.get(g.s0), bord = v === -1 || v === 0;
           // le distrait : il s'aperçoit au dernier moment qu'il n'est pas dans la bonne file (rare, et seulement si la place est libre)
-          if (bord && !n.heavy && n.v > MS(25) && this.rand() < 0.13) { const w = v < 0 ? 1 : -1, lx = n.lat + 3.5 * w; if (!this.npcs.some((o) => o !== n && Math.abs(o.s - n.s) < (o.len + n.len) / 2 + 9 && Math.abs(o.lat - lx) < 2.4) && !(Math.abs(this._ps - n.s) < 22 && Math.abs(this._pl - lx) < 2.6)) { n.tard = true; n.blinker = w; if (w < 0) v = -1; else { v = 0; n.laneFrom = -1; n.lane = n.laneTo = 0; n.laneT = 0; n.signalT = 0.2; n.laneDur = 2.3; n.forced = true; } } }
+          if (bord && !g.fixe && !n.heavy && n.v > MS(25) && this.rand() < 0.13) { const w = v < 0 ? 1 : -1, lx = n.lat + 3.5 * w; if (!this.npcs.some((o) => o !== n && Math.abs(o.s - n.s) < (o.len + n.len) / 2 + 9 && Math.abs(o.lat - lx) < 2.4) && !(Math.abs(this._ps - n.s) < 22 && Math.abs(this._pl - lx) < 2.6)) { n.tard = true; n.blinker = w; if (w < 0) v = -1; else { v = 0; n.laneFrom = -1; n.lane = n.laneTo = 0; n.laneT = 0; n.signalT = 0.2; n.laneDur = 2.3; n.forced = true; } } }
           if (v < 0) { B.versBranche(n, b, v >= -1 ? 1.75 : -1.75); continue; }
           if (!(n.tard && n.laneT < 1)) { n.lane = n.laneFrom = n.laneTo = v; n.laneT = 1; }
           n.tard = false; n.exitPlan = null;
@@ -499,11 +499,11 @@ export class Traffic {
 
   // Lyon : bien avant une bifurcation, chacun choisit sa direction et se range calmement
   sePlacer(n, playerObs, dt) {
-    const track = this.track; let g = null; for (const q of track.glisses) if (q.n > 0 && q.s0 > n.s && q.s0 - n.s < 520) g = q;
+    const track = this.track; let g = null; for (const q of track.glisses) if (q.n > 0 && q.s0 > n.s && q.s0 - n.s < (q.vue || 520)) g = q;
     if (!g) { n.dirV = null; return false; }
-    const d = g.s0 - n.s; if (n.dirV !== g) { n.dirV = g; n.dir2 = n.heavy ? n.lane >= 2 : this.rand() < 0.8 ? n.lane >= 2 : n.lane < 2; }
+    const d = g.s0 - n.s; if (n.dirV !== g) { n.dirV = g; n.dir2 = g.fixe ? n.lane >= g.n || this.rand() < 0.4 : n.heavy ? n.lane >= 2 : this.rand() < 0.8 ? n.lane >= 2 : n.lane < 2; }
     if (n.laneT < 1) return true;
-    if (n.lane >= 2 !== n.dir2 && d > 70 && n.v > 3) { const t = n.lane + (n.dir2 ? 1 : -1); if (d < 330) n.blinker = n.dir2 ? 1 : -1; if (this.rand() < dt * 0.9 && this.gapOK(n, t, playerObs, 0.9 * n.persona.accept)) this.startLaneChange(n, t); }
+    if (n.lane >= g.n !== n.dir2 && d > 70 && n.v > 3) { const t = n.lane + (n.dir2 ? 1 : -1); if (d < 330) n.blinker = n.dir2 ? 1 : -1; if (this.rand() < dt * 0.9 && this.gapOK(n, t, playerObs, 0.9 * n.persona.accept)) this.startLaneChange(n, t); }
     else if (d < 70) n.blinker = 0;
     return d < 260;
   }
@@ -513,10 +513,10 @@ export class Traffic {
     const ky = 1 - (this.track.serre?.(n.s) || 0);
     if (n.mode === 'interfile') {
       const base = n.gapT >= 1 ? this.ic(n.gapTo, n.s) : lerp(this.ic(n.gapFrom, n.s), this.ic(n.gapTo, n.s), smoothstep(0, 1, n.gapT));
-      return base + n.yieldOff * ky + (n.gl ? this.track.decale(n.gl, n.s) : 0);
+      return base + n.yieldOff * ky + (n.gl && !n.gl.fixe ? this.track.decale(n.gl, n.s) : 0);
     }
     if (n.mode === 'emerg') return this.ic(0, n.s);
-    let laneLat = lerp(this.lc(n.laneFrom, n.s), this.lc(n.laneTo, n.s), n.laneT) + (n.yieldOff + (n.laneOff || 0)) * ky + (n.gl ? this.track.decale(n.gl, n.s) : 0);
+    let laneLat = lerp(this.lc(n.laneFrom, n.s), this.lc(n.laneTo, n.s), n.laneT) + (n.yieldOff + (n.laneOff || 0)) * ky + (n.gl && !n.gl.fixe ? this.track.decale(n.gl, n.s) : 0);
     if (!n.laneOff && !n.crsCol && !n.convoy2) laneLat += (n.laneTo === 0 ? -Math.abs(n.bias) : n.laneTo === 1 ? Math.abs(n.bias) : n.bias) * (this.track.lyon ? 0.5 : 1) + 0.07 * Math.sin(this.time * 0.31 + n.phPh * 3) * Math.min(1, n.v / 6);
     // v23 : conducteur au téléphone — dérive lente dans sa voie, puis se recale d'un coup de volant
     if (n.phone && n.mode === 'lane') {
