@@ -198,10 +198,12 @@ export class Game {
     if (this.state === 'running') {
       this.player.update(dt);
       if (this.player.leftPeriph) { this.exitPeriph(); return; }
+      if (this.peage?.update(dt, this)) this.crash(clamp(this.player.v / 40, .36, .8), 'peage', null); else if (this.peage?.ilot(this.player)) this.crash(clamp(this.player.v / 30, .3, .95), 'front', null);
       if (this.rules.update(dt, this.player, this.traffic) === 'permis') { this.endRun('PERMIS INVALIDÉ', 'Plus aucun point sur votre permis : retrait immédiat, la voiture reste au bord de la route.'); return; }
       this.score.update(dt, this.player);
       if (this.player.input.brake > 0.6 && this.player.v > MS(40)) this.score.dirty();
     }
+    this.peage?.vole(this.state === 'crashing' ? rawDt * .7 : dt);
     this.traffic.update(dt, this.player, this.events);
     this.events.hour = this.ambience.hour;
     this.traffic.hour = this.ambience.hour;
@@ -765,7 +767,7 @@ export class Game {
     const result = this.withFines(this.score.finalize(this.player));
     const extras = this.ui.prog.applyRun(result);
     const damage = this.damageText(this.crashSeverity, this.crashKind) + this.finesText();
-    this.ui.showGameOver(result, this.crashSeverity, damage, extras);
+    const f = this.fin; this.fin = null; this.ui.showGameOver(result, this.crashSeverity, f ? f[1] + this.finesText() : damage, extras, f ? f[0] : undefined);
     this.result = result;
   }
 

@@ -1258,3 +1258,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `route_tex.sous_ponts` : sous un pont, la chaussée est reprise plus loin (période 13 m). `tunnel()` pour la tranchée couverte.
 - Sorties 9, 8, 6 (index 14 à 16), entrées E13, E14. Audit trafic refait aux quatre niveaux.
 - Estimé : dessins des graffitis, rythme et arrière des façades, dalle du pôle Bonnevay, panneau caché par un camion à 18445, appuis du viaduc.
+
+## v79 — Lyon : Croix-Luizet → A42 → La Doua → viaduc du Rhône → péage nord → tunnel de Caluire
+- `LY_FIN` 24900, `LY_LONG` 24760. Tronçons 210 à 248, fonds lointains `x*` (liste « nord »). Scripts `tools/lyon/nord`, données `/home/claude/lyon7`. Ordre : `est_data`, `quai_mesh`, `sols`, `passe2`, `elague`, `loin p1`, `loin p2 <nom>` (un par un ; `xm00a…d` : lot coupé en quatre, sinon la mémoire manque), `elague_loin`, `coupe_sud`, `passe_flotte`, `export`, `imm_nord`, `retouche_rt`, `paquet`, puis `audit/geo.py 208 249`, `lignes_nord`, `branches_nord`, `audit/ring.py`.
+- `js/lyon-nord.js` : murets, garde-corps du viaduc, mâts, portiques, auvent, tunnel (lot `lumi`, matériau non éclairé ; chaussée teintée par sommet, éclairée la nuit).
+- `js/lyon-peage.js` : huit couloirs (axes et îlots dans `PEAGE`), barrière à s 23989,8. Joueur : sous 33 km/h à moins de 34 m, le bras se lève en 0,75 s ; bras fermé au passage du nez = `BARRIÈRE ARRACHÉE`, partie perdue. Îlot pris de face = accident. Trafic : `Traffic.peage.gap(n)` (obstacle fictif), 60 % de télépéage, les autres s'arrêtent 1,4 à 3,3 s ; quatre files utilisées (2 → 4 → 2), `track.serre` / `track.couloir` : pas d'écart latéral ni de changement de file entre les îlots.
+- Pièges corrigés : profil en long faux sous le pont bleu (bosse de 3,8 m : le relevé suivait le tablier, `tables_bosse.npz`), trous du relevé sous les deux bretelles en pont de l'A42 (`sols._ouvrage`), sortie bloquée quand la précédente longe encore (`mainMax`).
+- Estimé : gares de péage redessinées d'après photos (cabines simplifiées), panneaux de 22596, 23560 et 23620, équipements du tunnel, vitesse limite 30/50 au péage.
+

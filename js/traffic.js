@@ -510,12 +510,13 @@ export class Traffic {
 
   // position latérale (repère de la chaussée principale)
   computeLat(n) {
+    const ky = 1 - (this.track.serre?.(n.s) || 0);
     if (n.mode === 'interfile') {
       const base = n.gapT >= 1 ? this.ic(n.gapTo, n.s) : lerp(this.ic(n.gapFrom, n.s), this.ic(n.gapTo, n.s), smoothstep(0, 1, n.gapT));
-      return base + n.yieldOff + (n.gl ? this.track.decale(n.gl, n.s) : 0);
+      return base + n.yieldOff * ky + (n.gl ? this.track.decale(n.gl, n.s) : 0);
     }
     if (n.mode === 'emerg') return this.ic(0, n.s);
-    let laneLat = lerp(this.lc(n.laneFrom, n.s), this.lc(n.laneTo, n.s), n.laneT) + n.yieldOff + (n.laneOff || 0) + (n.gl ? this.track.decale(n.gl, n.s) : 0);
+    let laneLat = lerp(this.lc(n.laneFrom, n.s), this.lc(n.laneTo, n.s), n.laneT) + (n.yieldOff + (n.laneOff || 0)) * ky + (n.gl ? this.track.decale(n.gl, n.s) : 0);
     if (!n.laneOff && !n.crsCol && !n.convoy2) laneLat += (n.laneTo === 0 ? -Math.abs(n.bias) : n.laneTo === 1 ? Math.abs(n.bias) : n.bias) * (this.track.lyon ? 0.5 : 1) + 0.07 * Math.sin(this.time * 0.31 + n.phPh * 3) * Math.min(1, n.v / 6);
     // v23 : conducteur au téléphone — dérive lente dans sa voie, puis se recale d'un coup de volant
     if (n.phone && n.mode === 'lane') {
@@ -730,6 +731,9 @@ export class Traffic {
         }
       }
 
+      // péage : on attend que la barrière se lève
+      if (this.peage && n.s > 23850 && n.s < 24010) { const g2 = this.peage.gap(n, dt); if (g2 != null && g2 < gap) { gap = g2; leader = { v: 0, s: n.s + g2, len: 0, wid: 0 }; } }
+
       // v23 : feu de régulation d'accès au rouge sur la bretelle : arrêt à la ligne
       if (n.mode === 'enter' && n.ramp && this.rampLife) {
         const st = this.rampLife.stopGap(n);
@@ -743,7 +747,7 @@ export class Traffic {
       const inPlatoon = n.mode !== 'lane' || (leader && gap < 45);
       const lim = Math.min(this.localLimit(n.s, laneForLim), n.mode === 'emerg' || !inPlatoon ? Infinity : this.baseLimit(n.s, n.mode === 'interfile' ? n.gapTo : n.laneTo));
       let v0 = Math.min(n.v0 * (1 - 0.12 * wet) * (1 - 0.45 * (this.snow || 0)), lim);   // v24 : neige : on roule au pas
-      if (n.mode === 'interfile') v0 = Math.min(n.v0, Math.max(lim + MS(this.level === 2 ? 22 : 18), MS(this.level === 2 ? 28 : 25)));
+      if (n.mode === 'interfile') v0 = Math.min(n.v0, Math.max(lim + MS(this.level === 2 ? 22 : 18), MS(this.level === 2 ? 28 : 25))); if (this.peage && n.s > 23870 && n.s < 24020) v0 = Math.min(v0, MS(28));
       if (n.mode === 'emerg') v0 = n.v0;
       if (n.mode === 'exit' || n.mode === 'enter') v0 = Math.min(v0, this.rampSpeed(n));
       if (n.mode === 'lane') v0 *= 1 + 0.045 * Math.sin(this.time * 0.09 + n.phPh * 5);   // v57 : personne ne tient une vitesse au km/h près
@@ -987,10 +991,17 @@ export class Traffic {
         this.considerLaneChange(n, leader, gap, playerObs);
       }
     }
+    // approche du péage : chacun vise un couloir, les quatre se remplissent
+    if (this.peage && n.s > 23890 && n.s < 23938 && n.laneT >= 1) {
+      if (n.pgL == null) { n.pgL = n.lane === 0 ? (this.rand() < .5 ? 0 : 1) : n.lane === 1 ? (this.rand() < .15 ? 1 : this.rand() < .5 ? 2 : 3) : n.lane; }
+      if (n.lane !== n.pgL) { const t = n.lane + Math.sign(n.pgL - n.lane); if (t < this.track.lanesAt(n.s + 6) && this.gapOK(n, t, playerObs, .45)) { this.startLaneChange(n, t); n.laneDur = Math.min(n.laneDur, 1.9); } }
+      n.mergeReq = null; return;
+    }
+    if (n.pgL != null && n.s > 24010) n.pgL = null;
     // fermeture de voie devant → rabattement obligatoire, en fermeture éclair si ça bouchonne
     n.mergeReq = null;
     // file affectée à une sortie : ceux qui sortent y restent
-    const aff = this.track.affectee?.(n.s), sort = aff && n.lane === 3 && n.exitPlan?.j === aff;
+    const aff = this.track.affectee?.(n.s), fs = aff?.file ?? 3, sort = aff && n.lane >= fs && n.exitPlan?.j === aff;
     if (!sort && this.laneClosedAt(n.s, n.laneTo, 170) && n.laneT >= 1) {
       const dir = n.laneTo >= 3 ? -1 : (n.laneTo <= 0 ? 1 : (this.laneClosedAt(n.s, n.laneTo - 1, 170) ? 1 : -1));
       const target = clamp(n.laneTo + dir, 0, CFG.LANES - 1);
@@ -1007,7 +1018,7 @@ export class Traffic {
     if (nx.exit && nx.exit !== n.decided && nx.dist < 480 && nx.dist > 200) {
       n.decided = nx.exit;
       const r = this.rampOf(nx.exit, 'X');
-      const pE = aff === nx.exit && aff && n.lane === 3 ? 0.72 : (aff === nx.exit && aff ? 0.1 : 0) + this.LV.pExit + (n.lane >= right - 1 ? 0.12 : 0) + (n.heavy ? 0.05 : 0);
+      const pE = aff === nx.exit && aff && n.lane >= fs ? 0.72 : (aff === nx.exit && aff ? 0.1 : 0) + this.LV.pExit + (n.lane >= right - 1 ? 0.12 : 0) + (n.heavy ? 0.05 : 0);
       if (r && this.rand() < pE) n.exitPlan = { j: nx.exit, r, busy: this.isBusyExit(nx.exit) };
     }
     if (n.exitPlan) {
@@ -1322,6 +1333,7 @@ export class Traffic {
   }
 
   gapOK(n, lane, playerObs, accept = 1, fromRamp = false) {
+    if (this.track.couloir?.(n.s)) return false;
     const lat = this.lc(lane, n.s);
     const check = (o, oLat) => {
       const d = loopDelta(o.s, n.s, this.track.length);

@@ -16,6 +16,7 @@ import { VehicleFactory, CATALOG, PARC, PLAYER_IDS, teinte, tirageParc } from '.
 import { World } from './world.js';
 import { LyonTrack } from './lyon-track.js';
 import { LyonWorld } from './lyon-world.js';
+import { Peage } from './lyon-peage.js';
 import { outilsLyon, texLyon, boucleLyon } from './lyon-boot.js';
 import { Quai } from './lyon-quai.js';
 import { loadSignFont } from './signs.js';
@@ -232,7 +233,7 @@ async function boot() {
     world.prebuild(s0);
     traffic.reset(s0);
   }
-  if (LYON) { await step(84, 'Façades de Lyon…'); await Promise.race([world.attendre(track.startFor(prog.data.settings.startPorte)), new Promise((ok) => setTimeout(ok, 25000))]); boucleLyon(world, track, player, traffic, (t) => game.ui.popup(t, '')); }
+  if (LYON) { await step(84, 'Façades de Lyon…'); await Promise.race([world.attendre(track.startFor(prog.data.settings.startPorte)), new Promise((ok) => setTimeout(ok, 25000))]); boucleLyon(world, track, player, traffic, (t) => game.ui.popup(t, '')); game.peage = new Peage(THREE, scene, track, traffic, quai); }
   ambience.startDay(game.startHour(prog.data.settings), prog.data.settings.weather || 'auto');
   ambience.update(0.016, player.bundle.group.position, false);
 

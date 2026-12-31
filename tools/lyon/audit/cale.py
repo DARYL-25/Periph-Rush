@@ -1,6 +1,6 @@
 from monde import *
 import scipy.ndimage as nd
-q=np.load('/tmp/sn.npz'); x,z,y=q['x'],q['z'],q['y']; M=charge(178,210,loin=False); tx=np.gradient(x);tz=np.gradient(z);h=np.hypot(tx,tz);tx/=h;tz/=h
+q=np.load('/tmp/sn.npz'); x,z,y=q['x'],q['z'],q['y']; M=charge(208,249,loin=False); tx=np.gradient(x);tz=np.gradient(z);h=np.hypot(tx,tz);tx/=h;tz/=h
 o=np.full(len(x),np.nan)
 for i in range(len(x)):
     v=[]
