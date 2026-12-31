@@ -21,6 +21,7 @@ import { LY_HAIES, LY_LAMPES, LY_SORTIES } from './lyon-quai-data.js';
 import { LS_HAIES, LS_EAU } from './lyon-sud-data.js';
 import { LE_HAIES } from './lyon-est-data.js';
 import { LP_HAIES } from './lyon-par-data.js';
+import { percer } from './lyon-trouees.js';
 import { tabliers } from './lyon-tabliers.js';
 import { LB_HAIES } from './lyon-bron-data.js';
 import { NORD0, bordsNord, portiquesNord, lampesNord } from './lyon-nord.js';
@@ -193,7 +194,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     this.bords(ctx); this.candelabres(ctx); this.ponts(ctx); this.portiques(ctx); this.treillis(ctx); this.vegetation(ctx);
     for (const n in B) { const geo = B[n].build(T); if (!geo) continue; c.geoms.push(geo); const m = new T.Mesh(geo, this.mats[n]); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); }
     const L = this.o.liste, pose = (m) => { if (!m) return; if (c.mort) { m.userData.t.dispose(); m.geometry.dispose(); return; } g.add(m); };
-    c.pret = Promise.all([this.essai(() => this.chaussee(ctx)).then(pose), L.s.includes(k) && this.essai(() => this.tuile('s' + k, k >= 282 ? this.mats.paroi : this.mats.sol)).then(pose), k === 0 && L.s.includes(NC) && this.essai(() => this.tuile('s' + NC, this.mats.paroi)).then(pose), L.q?.includes(k) && this.essai(() => this.quai(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.geoms.push(m.geometry); g.add(m); }), L.i?.includes(k) && this.essai(() => this.immeubles(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.imm = m; c.geoms.push(m.geometry); g.add(m); }), L.b.includes(k) && this.essai(() => this.tuile('b' + k, this.mats.photo)).then((m) => { if (m) c.bat = m; pose(m); })]);
+    c.pret = Promise.all([this.essai(() => this.chaussee(ctx)).then(pose), L.s.includes(k) && this.essai(() => this.tuile('s' + k, k >= 282 ? this.mats.paroi : this.mats.sol)).then(pose), k === 0 && L.s.includes(NC) && this.essai(() => this.tuile('s' + NC, this.mats.paroi)).then(pose), L.q?.includes(k) && this.essai(() => this.quai(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.geoms.push(m.geometry); g.add(m); }), L.i?.includes(k) && this.essai(() => this.immeubles(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.imm = m; c.geoms.push(m.geometry); g.add(m); }), L.b.includes(k) && this.essai(() => this.tuile('b' + k, this.mats.photo)).then((m) => { if (m) c.bat = m; pose(m); })]).then(() => { if (!c.mort) this.essai(async () => percer(T, g, rows[0].x, rows[0].z, new Set([this.mats.sol, this.mats.paroi, this.mats.photo]))); });
     return c;
   }
   // chaussée : bande texturée par l'image réelle redressée le long de l'axe
@@ -211,7 +212,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     // chaussée du milieu, à une autre hauteur que ses voisines (échangeur de Parilly → Bron)
     if (est) { let b0 = -1; for (const r of rows) { const M = milieu(r.s); if (!M) { b0 = -1; continue; } const b = p.length / 3; for (let i = 0; i <= 4; i++) { const l = lerp(M.l0 + .1, M.l1 - .1, i / 4), q = P(r, l, M.y); p.push(q[0], q[1], q[2]); u.push((r.s - s0) / 100, (l - a) / H); n.push(0, 1, 0); } if (b0 >= 0) for (let i = 0; i < 4; i++) ix.push(b0 + i, b0 + i + 1, b + i + 1, b0 + i, b + i + 1, b + i); b0 = b; } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setIndex(ix); g.computeBoundingSphere();
-    const mt = this.avec(this.mats.road, t); mt.side = T.DoubleSide; if (s0 >= 24500) { const c = []; for (const r of rows) { const e = eclairage(r.s); for (let i = 0; i < m; i++) c.push(...e); } while (c.length < p.length) c.push(1, 1, 1); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); mt.vertexColors = true; mt.emissive.setRGB(1, 1, 1); mt.emissiveIntensity = 0; mt.tun = true; }   /* éclairage orangé du tunnel */ const M = new T.Mesh(g, mt); M.receiveShadow = true; M.userData.t = t; ctx.c.route = mt; return M;
+    const mt = this.avec(this.mats.road, t); mt.side = T.DoubleSide; if (s0 >= 24500) { const c = []; for (const r of rows) { const e = eclairage(r.s); for (let i = 0; i < m; i++) c.push(...e); } while (c.length < p.length) c.push(1, 1, 1); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); mt.vertexColors = true; mt.emissive.setRGB(1, 1, 1); mt.emissiveIntensity = 0; mt.tun = true; }   /* éclairage orangé du tunnel */ const M = new T.Mesh(g, mt); M.userData.route = true; M.receiveShadow = true; M.userData.t = t; ctx.c.route = mt; return M;
   }
 
   // muret béton (profil DBA) : x0 = pied côté route, sg = +1 si la route est à gauche du muret

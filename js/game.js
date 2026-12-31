@@ -115,7 +115,7 @@ export class Game {
     this.audio.setVehicle?.(moteurDe(this.player.carId, ps));
     this.hitCooldown = 0;
     this.radioT = 20;
-    this.player.v = MS(LV.startV);
+    this.player.v = MS(LV.startV * (this.track.lyon ? 1.35 : 1));
     this.player.bundle.group.visible = true;
     this.player.autoThrottle = this.ui.prog.data.settings.autoThrottle;
     this.player.sens = this.ui.prog.data.settings.sensitivity ?? 1;
@@ -788,7 +788,7 @@ export class Game {
     this.world.trafficLevel = level;
     const s = this.track.startFor(startName);
     this.player.s = s;
-    this.player.v = MS(TRAFFIC_LEVELS[level].startV);
+    this.player.v = MS(TRAFFIC_LEVELS[level].startV * (this.track.lyon ? 1.35 : 1));
     this.player.place();
     this.world.prebuild(s);
     this.traffic.reset(s);

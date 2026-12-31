@@ -185,7 +185,7 @@ export class Player {
     const ds = v * dt;
     this.lat += this.vl * dt;
     const sAv = this.s; this.s = (this.s + ds) % track.length;
-    this.glY = 0; if (track.glissement) { const g = track.glissement(sAv, this.s); if (g) { this.lat -= g; prevLat -= g; this.glY = Math.atan2(g, ds); } }
+    this.glY = 0; if (track.glissement) { const g = track.glissement(sAv, this.s); this.lat -= g; prevLat -= g; if (this._camLat != null) this._camLat -= g; this.glY = Math.atan(track.pente(this.s)); }
     this.distance += ds;
     const ayRaw = latAccNow * 0.5 + v * this.r;
     this.ay = (this.ay || 0) + (ayRaw - (this.ay || 0)) * Math.min(1, dt * 8);
@@ -364,7 +364,7 @@ export class Player {
     const y = this.groundY(p);
     this.y = y;
     g.position.set(p.x + p.rx * this.lat, y, p.z + p.rz * this.lat);
-    g.rotation.set(0, Math.atan2(p.tx, p.tz) + this.yaw + (this.glA = (this.glA || 0) + ((this.glY || 0) - (this.glA || 0)) * .12), 0);
+    g.rotation.set(0, Math.atan2(p.tx, p.tz) + this.yaw + (this.glA = (this.glA || 0) + ((this.glY || 0) - (this.glA || 0)) * (this.track.pente ? .5 : .12)), 0);
     g.rotateX(this.pitch);
     g.rotateZ(this.roll);
     if (this.bundle.wheels) {
@@ -423,14 +423,16 @@ export class Player {
     const camLat = this._camLat;
     const targetY = (this.y ?? p.y) + 2.35 + this.v * 0.008;
     this._camY = this._camY == null ? targetY : damp(this._camY, targetY, 6, dt);
-    camera.position.set(p.x + p.rx * camLat, this._camY, p.z + p.rz * camLat);
+    // Lyon : la caméra suit la même ligne lissée que la voiture
+    const gl = this.track.glissement ? (s) => (s >= this.s ? -this.track.glissement(this.s, Math.min(s, this.s + 20)) - (s > this.s + 20 ? this.track.glissement(this.s + 20, Math.min(s, this.s + 40)) : 0) : this.track.glissement(s, this.s)) : () => 0, lb = camLat + gl(camS);
+    camera.position.set(p.x + p.rx * lb, this._camY, p.z + p.rz * lb);
     if (this.camShake > 0.001) {
       camera.position.x += (Math.random() - 0.5) * this.camShake;
       camera.position.y += (Math.random() - 0.5) * this.camShake * 0.6;
       this.camShake *= Math.exp(-dt * 5);
     }
     this.track.pointAt(this.s + 14 + this.v * 0.25, lookP);
-    const lookLat = camLat;
+    const lookLat = camLat + gl(this.s + 14 + this.v * 0.25);
     camera.lookAt(lookP.x + lookP.rx * lookLat, (this.y ?? lookP.y) + (lookP.y - p.y) * 0.3 + 1.15, lookP.z + lookP.rz * lookLat);
     const fovT = CFG.FOV_BASE + CFG.FOV_SPEED_GAIN * clamp((this.v - MS(45)) / MS(100), 0, 1);
     camera.fov = damp(camera.fov, fovT, 4, dt);

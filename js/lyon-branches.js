@@ -73,7 +73,7 @@ export class Branches {
       if (b.k === 'part' && n.u < PRES && Math.abs(player.lat - n.lat) < 1.9) { const g = player.s - n.s - (player.len + n.len) / 2; if (g > -1 && g < gap) { gap = g; vl = player.v; } }
       const des = 2 + n.v * 1.1 + n.v * (n.v - vl) / 5.5; let a = 1.7 * (1 - (n.v / Math.max(v0, .5)) ** 4) - (gap < 120 ? 1.7 * (Math.max(des, 2) / Math.max(gap, .4)) ** 2 : 0); a = clamp(a, -6, 1.7); n.acc = lerp(n.acc, a, Math.min(1, dt * 5)); n.v = Math.max(0, n.v + a * dt); const ds = n.v * dt; n.u += ds;
       let e = n.boT - n.bo; if (Math.abs(e) > .25) for (const q of L) if (q !== n && q.br === b && Math.abs(q.u - n.u) < (q.len + n.len) / 2 + 1.5 && (q.bo - n.bo) * e > 0 && Math.abs(q.bo - n.bo) < (q.wid + n.wid) / 2 + .5) { e = 0; break; }   // pas la place à côté : il attend
-      const vb = clamp(e * .9, -1.5, 1.5) * clamp(n.v / 6, 0, 1); n.bo += vb * dt; n.hB = lerp(n.hB || 0, Math.atan2(vb, Math.max(n.v, 3)), Math.min(1, dt * 5)); if (Math.abs(e) < .3 && n.tard) { n.tard = false; n.blinker = 0; }
+      const vm = clamp(n.v * .17, 1.5, 3), vb = clamp(e * 1.1, -vm, vm) * clamp(n.v / 6, 0, 1); n.bo += vb * dt; n.hB = lerp(n.hB || 0, Math.atan2(vb, Math.max(n.v, 3)), Math.min(1, dt * 5)); if (Math.abs(e) < .3 && n.tard) { n.tard = false; n.blinker = 0; }
       b.a(Math.min(n.u, b.L), o); n.dY = (n.dY || 0) * Math.exp(-ds / 22); const y = o.y + n.dY;
       n.X = { x: o.x + o.rx * n.bo, y, z: o.z + o.rz * n.bo, a: Math.atan2(o.tx, o.tz), p: -Math.atan(o.pente) }; n.roll *= .95; n.pitch *= .95; n.steer = clamp(vb * .05, -.2, .2); n.brk = n.acc < -.9; n.hornCd = 5;
       if (b.k === 'arr' && n.u >= b.L - 1.5) { this.insere(T, n); continue; }

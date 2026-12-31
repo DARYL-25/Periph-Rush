@@ -1296,3 +1296,10 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - L'eau est une nappe percée autour de la trémie (la route descend sous la cote du fleuve).
 - Sorties 23 (quai), 24 (Lyon-Centre), 25 (trémie de droite). Sens d'en face : G0, G1, F0 (baie de gauche), F13 (bretelle) ; rues voisines K1 à K7.
 - Estimé : piles du pont, plafond et teinte de la traversée de Perrache, panneau de droite du portique 35458, contenu des bus et gaines.
+
+## v84 — marquages sous les ponts, conduite, trafic aux vraies vitesses
+- **Marquages** : `tools/lyon/v84/marques.py` cherche les lignes absentes sur tout le tour, `repeint.py` refait enrobé + lignes là où un ouvrage ou son ombre cachait la chaussée (phase des tirets calée sur les voisins). 27 tuiles `r*.ktx2` refaites (zones listées en tête de `repeint.py`).
+- **Conduite** : `LyonTrack._lisser()` calcule une ligne lissée (noyau 2G-G*G, σ 12 m) ; `glissement/pente/ecart/vCourbe` servent au joueur, à la caméra et aux PNJ. L'axe lui-même est corrigé à 24 880 (marche de 15 cm : la voiture calait en file de droite) et sur la ligne de départ (`axe.py`).
+- **Trafic (Lyon seulement)** : `n.kL` = allure / `track.limite(s)` ; ~14 % en excès, ~2 % en gros excès, zigzagueurs ; `presser()` = colle + appels de phares + réaction de celui de devant ; `vCourbe` ralentit dans les virages ; ondes de `baseLimit` propres à Lyon. Paris inchangé.
+- **Sorties** : déport sur la longueur disponible avant le nez (`rampL`, `vSortie`), abandon si trop tard. Péage : plus de changement de file après 23 924.
+- **Obstacles sur les trajectoires** : `tools/lyon/audit/corr.py` + `corr_ecrit.py` décalent les chemins au plus juste ; `js/lyon-trouees.js` dégage les restes de murets/bourrelets ; `arbres.py` retire les troncs sur la chaussée. Contrôle : `poses.py`, `juge.py`, `touche.py`.

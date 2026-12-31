@@ -245,7 +245,7 @@ export class Cockpit {
     camera.position.set(p.x + p.rx * lat, y, p.z + p.rz * lat);
     const q = this._q;
     this.track.pointAt(pl.s + 30, q);
-    const yaw = Math.atan2(p.tx, p.tz) + pl.yaw * 0.8;
+    const yaw = Math.atan2(p.tx, p.tz) + pl.yaw * 0.8 + (this.track.pente ? pl.glA || 0 : 0);
     const look = { x: camera.position.x + Math.sin(yaw) * 30, z: camera.position.z + Math.cos(yaw) * 30 };
     camera.lookAt(look.x, (q.y - p.y) + y - 0.35, look.z);
     camera.rotateZ(-pl.roll * 0.6);

@@ -55,7 +55,7 @@ export function buisson(T) {
 // Chaque voie est une vraie trajectoire (x, y, z) posée sur la route construite. Une voiture n'entre qu'au loin ou derrière le joueur,
 // et ne quitte sa voie qu'au loin : jamais d'apparition sous les yeux.
 const LOIN = 640, LOIN0 = 430, DOS = -150, V0 = 12.5, G2 = 2.4;
-const FLUX = [{ v: 24, e: 150 }, { v: 19, e: 105 }, { v: 7.5, e: 62 }, { v: 12, e: 78 }];   // chaussée d'en face, par niveau de trafic
+const FLUX = [{ v: 21, e: 135 }, { v: 19.5, e: 100 }, { v: 9, e: 62 }, { v: 16, e: 80 }];   // chaussée d'en face, par niveau de trafic
 export class Quai {
   constructor(track, fleet, traffic, niveau = 1) {
     this.track = track; this.fleet = fleet; this.traffic = traffic; this.p = {}; this.r = rng(9173); this.gares = new Map(); void niveau;
@@ -79,7 +79,7 @@ export class Quai {
   }
   cache(v, d, p) { const o = this._t; this.en(v, d, o); const x = o.x - p.x, z = o.z - p.z; return Math.hypot(x, z) > LOIN0 || x * p.tx + z * p.tz < -60; }
   regle(v) { const f = FLUX[this.traffic.level] || FLUX[1]; v.e = v.flux ? f.e / Math.max(.6, this.traffic.quality || 1) : 58; v.v = v.flux ? f.v : V0; }
-  ajoute(v, d) { const i = this.id(false), b = this.traffic.acquire(i), w = v.v * (.88 + this.r() * .24); b.decor = true; v.cars.push({ d, v: Math.min(w, v.V[Math.min(v.V.length - 1, d / 6 | 0)]), v0: w, L: b.ud.L, b, cap: null }); v.cars.sort((a, c) => a.d - c.d); v.g = .55 + this.r() * .95; }
+  ajoute(v, d) { const i = this.id(false), b = this.traffic.acquire(i), t = this.r(), w = v.v * (v.flux ? (t < .025 ? 1.5 + this.r() * .3 : t < .16 ? 1.14 + this.r() * .2 : .9 + this.r() * .18) : .88 + this.r() * .24); b.decor = true; v.cars.push({ d, v: Math.min(w, v.V[Math.min(v.V.length - 1, d / 6 | 0)]), v0: w, L: b.ud.L, b, cap: null }); v.cars.sort((a, c) => a.d - c.d); v.g = .55 + this.r() * .95; }
   ote(v, k) { this.traffic.release(v.cars[k].b); v.cars.splice(k, 1); }
   vide() { for (const v of this.voies) { while (v.cars.length) this.ote(v, 0); v.I = []; } for (const b of this.gares.values()) this.traffic.release(b); this.gares.clear(); this.dernier = null; }
   update(dt, s) {

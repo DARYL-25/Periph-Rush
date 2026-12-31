@@ -50,7 +50,7 @@ export class LyonTrack extends Track {
     this.portes = [{ name: 'Perrache', s: 430, exitS: 60, flags: '' }, { name: 'Confluence', s: 1180, exitS: 1000, flags: '' }, { name: 'Musée des Confluences', s: 1900, exitS: 1700, flags: '' }, { name: 'La Mulatière', s: 2420, exitS: 2395, flags: '' }, { name: 'Oullins', s: 3700, exitS: 4180, flags: '' }, { name: 'Pierre-Bénite', s: 5100, exitS: 5270, flags: '' }, { name: 'Pont du Rhône', s: 6860, exitS: 6800, flags: '' }, { name: 'Saint-Fons', s: 7900, exitS: 7620, flags: '' }, { name: 'Vallée de la Chimie', s: 9100, exitS: 8486, flags: '' }, { name: 'Gerland', s: 9780, exitS: 9468, flags: '' }, { name: 'Moulin à Vent', s: 10900, exitS: 10720, flags: '' }, { name: 'États-Unis', s: 12100, exitS: 11892, flags: '' }, { name: 'Parilly', s: 13250, exitS: 13030, flags: '' }, { name: 'Porte des Essarts', s: 14360, exitS: 14133, flags: '' }, { name: 'Bron', s: 15430, exitS: 15318, flags: '' }, { name: 'Porte du Vinatier', s: 15720, exitS: 15619, flags: '' }, { name: 'Porte de Montchat', s: 16850, exitS: 16590, flags: '' }, { name: 'Porte de la Soie', s: 18260, exitS: 18100, flags: '' }, { name: 'Porte de Cusset', s: 18860, exitS: 18700, flags: '' }, { name: 'Croix-Luizet', s: 20770, exitS: 20640, flags: '' }, { name: 'Porte de La Doua', s: 22420, exitS: 22324, flags: '' }, { name: 'Viaduc du Rhône', s: 22900, exitS: 22640, flags: '' }, { name: 'Porte de la Pape', s: 23340, exitS: 23172, flags: '' }, { name: 'Péage nord', s: 24010, exitS: 23890, flags: '' }, { name: 'Tunnel de Caluire', s: 24520, exitS: 24440, flags: '' }, { name: 'Porte de Rochecardon', s: 28400, exitS: 28286, flags: '' }, { name: 'Porte de Vaise', s: 29790, exitS: 29602, flags: '' }, { name: 'Tunnel de la Duchère', s: 30010, exitS: 29960, flags: '' }, { name: 'Porte du Valvert', s: 31160, exitS: 31120, flags: '' }, { name: 'M6 Tassin', s: 31800, exitS: 31760, flags: '' }, { name: 'Tunnel de Fourvière', s: 33240, exitS: 33200, flags: '' }, { name: 'Pont sur la Saône', s: 35200, exitS: 35080, flags: '' }, { name: 'Échangeur de Perrache', s: 35540, exitS: 35331, flags: '' }];
     this.glisses = GLISSES; this.branches = new Branches(this); this.lents = [{ s0: 35440, s1: 35540, v: MS(64) }, { s0: 7262, s1: 7300, v: MS(56) }, { s0: 7300, s1: 7480, v: MS(45) }, { s0: 7480, s1: 7700, v: MS(56) }, { s0: 9960, s1: 10090, v: MS(66) }, { s0: 23720, s1: 23880, v: MS(52) }, { s0: 23880, s1: 24030, v: MS(30) }, { s0: 24030, s1: 24110, v: MS(52) }, { s0: 31190, s1: 31330, v: MS(54) }, { s0: 31330, s1: 31690, v: MS(42) }, { s0: 31690, s1: 31770, v: MS(60) }];
     this.exits = LY_SORTIES.map((q) => ({ s: q.b, kind: 'X', dests: [[q.nom]], lyon: q.nom, route: q.route })); this.exits[17].file = this.exits[20].file = this.exits[21].file = 2; this.exits[22].file = 1; this.exits[23].file = 1; this.exits[24].file = this.exits[25].file = 2; this.junctions = this.exits;
-    this.startS = LY_DEBUT; this.prOrigin = 0;
+    this.startS = LY_DEBUT; this.prOrigin = 0; this._lisser();
     this.laneRuns = VOIES.map(([s0, lanes], i) => ({ s0, s1: (VOIES[i + 1] || [LY_LONG])[0], lanes }));
     this.laneDrops = this.laneRuns.filter((r) => r.lanes < CFG.LANES).map((r) => ({ s0: r.s0, s1: r.s1, lanes: Array.from({ length: CFG.LANES - r.lanes }, (_, k) => r.lanes + k), permanent: true, glisse: GLISSES.some((g) => g.s0 === r.s0) }));
   }
@@ -71,14 +71,31 @@ export class LyonTrack extends Track {
   glisseA(s) { s = this._c(s); return GLISSES.find((g) => s >= g.s0 && s < g.s1) || null; }
   decale(g, s) { if (g.fixe) return -lig(g.D, Math.min(s, g.s1)); return 3.5 * g.n - lig(g.D, Math.min(s, g.s1)); }
   // glissement de l'axe entre deux abscisses : le joueur aussi garde sa file réelle sans braquer
-  glissement(a, b) { if (b <= a || b - a > 20) return 0; for (const g of GLISSES) if (b > g.s0 && a < g.s1) return lig(g.D, Math.min(b, g.s1)) - lig(g.D, Math.max(a, g.s0)); return 0; }
+  // v84 : la voiture suit une ligne lissée sur ± 30 m, pas les petits défauts du relevé de l'axe (surtout sous les ponts, où rien n'était visible du ciel)
+  glissement(a, b) { return b <= a || b - a > 20 ? 0 : this._pas(this._G, b) - this._pas(this._G, a); }
+  pente(s) { return (this._pas(this._G, s + 2) - this._pas(this._G, s - 2)) / 4; }   // cap de cette ligne par rapport à l'axe (+ à gauche)
+  ecart(s) { return this._pas(this._E, this._c(s)); }                                 // écart ligne lissée / axe, pour les autres voitures
+  vCourbe(s) { return this._pas(this._V, this._c(s)); }                               // allure tenable, virage anticipé
+  // vitesse limite affichée
+  limite(s) { s = this._c(s); return s > 1760 && s < 2650 || s > 7296 && s < 7850 || s > 22360 && s < 23340 || s > 23690 && s < 23885 || s > 24010 && s < 24120 || s > 35300 || s < 60 ? 50 : s >= 23885 && s <= 24010 ? 30 : 70; }
+  _pas(T, s) { const f = clamp(s / 2, 0, T.length - 1.001), i = f | 0; return lerp(T[i], T[i + 1], f - i); }
+  _lisser() {
+    const H = 24, N = Math.ceil(LY_FIN / 2) + 1, M = N + 2 * H, X = new Float64Array(M), Z = new Float64Array(M), RX = new Float64Array(M), RZ = new Float64Array(M), C = new Float64Array(M), p = {};
+    const cumul = (s) => { let c = 0; for (const g of GLISSES) c += lig(g.D, clamp(s, g.s0, g.s1)); return c; }, tot = cumul(LY_FIN);
+    for (let i = 0; i < M; i++) { const s = 2 * (i - H); this.pointAt(s, p); X[i] = p.x; Z[i] = p.z; RX[i] = p.rx; RZ[i] = p.rz; C[i] = s < 0 ? cumul(s + LY_FIN) - tot : s > LY_FIN ? cumul(s - LY_FIN) + tot : cumul(s); }
+    // noyau 2G - G*G (σ 12 m) : il efface les défauts courts sans raboter les vrais virages ; K2 : courbure
+    const g = (x, t) => Math.exp(-x * x / (2 * t * t)) / t, K = [], K2 = []; let sk = 0, s2 = 0; for (let j = -H; j <= H; j++) { const x = 2 * j, k = 2 * g(x, 12) - g(x, 12 * Math.SQRT2), q = (x * x / 81 - 1) * g(x, 9); K.push(k); K2.push(q); sk += k; } for (let j = -H; j <= H; j++) { K[j + H] /= sk; } const mo = K2.reduce((a, b) => a + b, 0) / K2.length; K2.forEach((q, j) => { K2[j] = q - mo; s2 += K2[j] * (2 * (j - H)) ** 2 / 2; });
+    const G = this._G = new Float32Array(N), E = this._E = new Float32Array(N), V = this._V = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const c = i + H; let r = 0, k = 0; for (let j = -H; j <= H; j++) { const m = c + j, d = C[c] - C[m], l = (X[m] + RX[m] * d - X[c]) * RX[c] + (Z[m] + RZ[m] * d - Z[c]) * RZ[c]; r += K[j + H] * l; k += K2[j + H] * l; } E[i] = .4 * Math.tanh(r / .4); G[i] = C[c] - E[i]; V[i] = Math.min(45, Math.sqrt(3.5 / Math.max(1e-4, Math.abs(k / s2)))); }
+    for (let i = N - 2; i >= 0; i--) V[i] = Math.min(V[i], Math.sqrt(V[i + 1] ** 2 + 2 * 1.4 * 2));
+  }
   // lignes réellement peintes : centre de la file k, ligne entre les files k et k + 1, file où l'on se trouve
   ligne(s, k) { const L = LY_LIGNES[clamp(k, 0, 4)], f = clamp((this._c(s) - LY_LIGNES0) / 10, 0, L.length - 1.001), i = Math.floor(f); if (s > 31130 && s < 31780) for (const e of [31140, 31210, 31770]) if (Math.abs(this._c(s) - e) <= 5.01) return L[Math.floor((e - LY_LIGNES0) / 10) + (this._c(s) < e ? 0 : 1)] / 100 + (k < 0 ? k * 3.4 : 0); return lerp(L[i], L[i + 1], f - i) / 100 + (k < 0 ? k * 3.4 : 0); }
   centre(s, k) { return k < 0 ? this.ligne(s, 0) + (k + .5) * 3.4 : (this.ligne(s, k) + this.ligne(s, k + 1)) / 2; }
   centreInter(s, g) { if (s > 31300 && s < 31770) { const d = .8 * clamp((s - 31300) / 26, 0, 1); return this.ligne(s, 1) - d; } const k = s > 23860 && s < 24060 ? Math.min(clamp((s - 23860) / 75, 0, 1), clamp((24060 - s) / 50, 0, 1)) : 0; return k ? lerp(this.ligne(s, g + 1), this.centre(s, g + 1), k * k * (3 - 2 * k)) : this.ligne(s, g + 1); }
   serre(s) { return s > 23860 && s < 24060 ? Math.min(clamp((s - 23860) / 70, 0, 1), clamp((24060 - s) / 50, 0, 1)) : 0; }
   // entre les îlots du péage, personne ne change de couloir
-  couloir(s) { return s > 23950 && s < 24005; }
+  couloir(s) { return s > 23924 && s < 24005; }
   fileDe(s, l) { let b = 0, m = 1e9; for (let k = 0; k < 4; k++) { const e = Math.abs(this.centre(s, k) - l); if (e < m) { m = e; b = k; } } return b; }
   bordGauche(s) { return tab(LY_TAB.BL, this._c(s)); }
   // rester à gauche aux deux bifurcations : on quitte le parcours

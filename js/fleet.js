@@ -345,6 +345,7 @@ export class Fleet {
         if (h.blink === 1 || h.blink === 2) for (const q of b.blinkR) this.pushLocal(this.L.blink, base, q); }
       }
       if (h.flash) for (const q of b.headF) this.pushLocal(this.L.flashF, base, q);
+      if (h.flash === 2) for (const q of b.streakF || []) this.pushLocal(this.L.streakF, base, q);   // le faisceau éclaire la chaussée devant
       if (b.taxi) this.pushLocal(h.taxiFree ? this.L.taxiG : this.L.taxiR, base, b.taxi);
       if (h.beacon && b.beacon.length) {
         if (b.m.emergency) { if (h.sirenOn !== false) this.pushLocal(this.L.blue, base, b.beacon[flash]); }
