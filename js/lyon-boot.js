@@ -1,6 +1,5 @@
 // Lyon : outils chargés seulement quand cette ville est choisie (textures KTX2, maillages compressés), bouclage du tronçon
 import { CFG } from './config.js';
-import { LY_LONG, LY_DEBUT } from './lyon-track.js';
 // textures compressées : la conversion se fait dans deux travailleurs ; ETC2 (iPhone, Android), ASTC, ou S3TC (ordinateur)
 class Ktx {
   constructor(T, renderer) {
@@ -25,16 +24,13 @@ export async function texLyon(T) {
   const tex = (im, srgb, rep) => { const t = new T.Texture(im); if (srgb) t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; };
   return { st: { err: '', light: false }, ensure: async () => true, verify: async () => true, leaves: tex(leaves, true), noise: tex(noise, false, true), road: tex(road, true, true), roadN: tex(roadN, false, true) };
 }
-// fin du tronçon : fondu, puis retour à la sortie de Perrache en gardant vitesse et voie
+// la boucle se referme d'elle-même : rappels avant les bifurcations, zones de vitesse
 export function boucleLyon(world, track, player, traffic, quai, dire) {
   CFG.SPEED_LIMIT_KMH = 70; const li = document.querySelector('#hud-limit span'); if (li) li.textContent = '70';
-  const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4'; document.body.appendChild(v); let op = 0;
   // deux bifurcations à ne pas manquer : rappel à l'écran avant les panneaux
   const RAPPEL = [[6620, '↘ PÉRIPHÉRIQUE : FILES DE DROITE'], [7040, '↘ PÉRIPHÉRIQUE : SERREZ À DROITE'], [9560, '↘ PÉRIPHÉRIQUE : FILES DE DROITE'], [9745, '↘ PÉRIPHÉRIQUE : SERREZ À DROITE']]; let av = 0;
   let lim = 70; world.fin = (s) => {
     if (s > av && s - av < 40) for (const [q, t] of RAPPEL) if (av < q && s >= q && player.lat < 8) dire?.(t); av = s;
-    const l = s > 1760 && s < 2650 || s > 7296 && s < 7850 || s > 22360 && s < 23340 || s > 23690 && s < 23885 || s > 24010 && s < 24120 ? 50 : s >= 23885 && s <= 24010 ? 30 : 70; if (l !== lim) { lim = CFG.SPEED_LIMIT_KMH = l; if (li) li.textContent = l; }   // zones à 50 : du musée au tunnel, boucle de l'échangeur
-    if (s > LY_LONG - 14 || s < 60) { player.s = LY_DEBUT; traffic.reset?.(LY_DEBUT); world.prebuild(LY_DEBUT); op = 1; }
-    const k = s > LY_LONG - 90 ? Math.min(1, (s - LY_LONG + 90) / 60) : 0; op = Math.max(k, op - .025); const o = op.toFixed(2); if (v.style.opacity !== o) v.style.opacity = o;
+    const l = s > 1760 && s < 2650 || s > 7296 && s < 7850 || s > 22360 && s < 23340 || s > 23690 && s < 23885 || s > 24010 && s < 24120 || s > 35300 || s < 60 ? 50 : s >= 23885 && s <= 24010 ? 30 : 70; if (l !== lim) { lim = CFG.SPEED_LIMIT_KMH = l; if (li) li.textContent = l; }   // zones à 50 : du musée au tunnel, boucle de l'échangeur
   };
 }

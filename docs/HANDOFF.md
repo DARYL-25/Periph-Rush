@@ -1287,3 +1287,12 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **Bifurcations fixes** (`GLISSES[].fixe`) : l'axe ne bouge pas, seule la numérotation des files change ; `ligne()` saute net au même endroit (31140, 31210, 31770). Boucle : une seule file de 31326 à 31770. Partir à gauche à 31212 = partie perdue (Tassin). Sortie 1 (index 22) = Paris.
 - Boucle : les tronçons depuis 310 restent chargés jusqu'à 32010 (on repasse au-dessus). Terrain : `altitude()` garde le sol plat jusque derrière les murs construits.
 - Estimé : hauteur et rythme des poutres, piles du viaduc de l'échangeur, intérieur du tunnel de Fourvière (pente, équipements), textes secondaires.
+
+## v83 — Sortie de Fourvière → pont sur la Saône → Perrache, boucle fermée (s 35000 → 35793 ≡ 0)
+
+- **Vraie boucle** : `LY_FIN` = `LY_LONG` = 35793 ; `track._c()` replie l'abscisse, l'axe est prolongé de 60 m par les points du départ, tables et lignes finissent sur les valeurs du départ. `LyonWorld.update/prebuild` raisonnent en écart de tronçon modulo `NC` (358). Plus de fondu ni de saut dans `lyon-boot.js`.
+- Scripts `tools/lyon/saone` (fichiers différents de fourviere), données `/home/claude/lyon10`. Ordre : `telech`, `ptsfin`, `ptsdeb` (points LiDAR en repère s,l), `tab10`, `voies10`, `route10`, `r0` (départ), `terre10 999` puis `tabliers10` (tabliers voisins lus dans le LiDAR, bords → parapets) puis `terre10` (`s350` à `s358` ; `s358` = départ, chargé avec le tronçon 0), `ote0` (ancien sol du départ), `passe1`, `nettoie`, `passe2`, `loin10 pca…pcd`, `oteloin` (ancien volume de Perrache dans le fond « loin »), `arbres10`, `export10`, `paquet`, `audit/geo.py 350 358`, `export10 cale`. `s0`, `b0` se compressent à part (`pack.mjs`).
+- `js/lyon-saone.js` : tête du tunnel, parapets et balustrades, tablier, piles, façades de Perrache (cotes LiDAR), traversée couverte, tranchée du départ. `lyon-saone-data.js` est généré (rives et sous-faces).
+- L'eau est une nappe percée autour de la trémie (la route descend sous la cote du fleuve).
+- Sorties 23 (quai), 24 (Lyon-Centre), 25 (trémie de droite). Sens d'en face : G0, G1, F0 (baie de gauche), F13 (bretelle) ; rues voisines K1 à K7.
+- Estimé : piles du pont, plafond et teinte de la traversée de Perrache, panneau de droite du portique 35458, contenu des bus et gaines.

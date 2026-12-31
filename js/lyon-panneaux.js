@@ -70,6 +70,7 @@ export function plaque71(T, o) {
   for (const [x, y, c, a] of o.fl || []) drawArrow(g, x * K, y * K, c * K, a, fg);
   for (const [k, x, y, c] of o.pic || []) picto(g, k, x * K, y * K, c * K);
   if (o.num) ovale(g, o.num[1] * K, o.num[2] * K, o.num[3] * K, o.num[0]);
+  if (o.cart) { const [t, x, y] = o.cart, l = .78 * K, h = .5 * K; g.fillStyle = '#c4161c'; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.roundRect(x * K - l / 2, y * K - h / 2, l, h, 5); g.fill(); g.stroke(); drawSignText(g, t, x * K, y * K, .27 * K, '#fff', 'center', L2); }
   const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(255,255,255,.05)'); v.addColorStop(1, 'rgba(40,34,26,.12)'); g.fillStyle = v; g.fillRect(0, 0, W, H); return fini(T, cv, key);
 }
 // pictogrammes réglementaires : autoroute, voie express, anneau du périphérique

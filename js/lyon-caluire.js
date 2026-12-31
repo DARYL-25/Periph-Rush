@@ -12,7 +12,7 @@ import { LY_SORTIES } from './lyon-quai-data.js';
 import { clamp, lerp } from './utils.js';
 
 export const CAL0 = 24900;
-const TUBES = [[24515, 28221], [28421, 29567], [30000, 31121], [33238, LY_FIN]], BET = rgb(0xb7b2a8), GALV = rgb(0xc3c8ca), PI = Math.PI;
+const TUBES = [[24515, 28221], [28421, 29567], [30000, 31121], [33238, 35062], [35540, 35784]], BET = rgb(0xb7b2a8), GALV = rgb(0xc3c8ca), PI = Math.PI;
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, BR = (s) => lyTab('BR', s), NO = (s) => lyTab('NO', s), NI = (s) => lyTab('NI', s);
 const crete = (k, s) => { const f = clamp((s - 28200) / 5, 0, LK_CRETE[k].length - 1.01), i = Math.floor(f); return lerp(LK_CRETE[k][i], LK_CRETE[k][i + 1], f - i); };
 // part d'éclairage artificiel sur la chaussée : 0 à l'air libre, 1 dans un tunnel ; teinte orangée, plus blanche à la Duchère

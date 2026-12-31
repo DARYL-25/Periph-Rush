@@ -3,7 +3,7 @@
 //  s 31000 → 34600. D'après photos de rue (Panoramax, Licence Ouverte), LiDAR et orthophoto 5 cm de la Métropole de Lyon, tracé BD TOPO (IGN).
 // ============================================================
 import { rgb, shade, P, band, boxAt } from './geo.js';
-import { lyTab, LY_FIN } from './lyon-track.js';
+import { lyTab } from './lyon-track.js';
 import { LV_PONTS, LV_PILES } from './lyon-valvert-data.js';
 import { disque, plaque71 as pl, carre, chevronBleu, mention } from './lyon-panneaux.js';
 import { musoir } from './lyon-est.js';
@@ -11,13 +11,13 @@ import { voyant } from './lyon-nord.js';
 import { tube, glis } from './lyon-caluire.js';
 import { clamp, lerp } from './utils.js';
 
-export const VAL0 = 31000, FOUR0 = 33238;
+export const VAL0 = 31000, FOUR0 = 33238, FOUR1 = 35062.6;
 const PI = Math.PI, BET = rgb(0xb3ada1), GRIS = rgb(0xa9adad), TURQ = rgb(0x3f9f95), RO = rgb(0x6b4a3a), GALV = rgb(0xb4b9ba), PIEUX = [.36, .30, .235], PIERRE = rgb(0x8d8677);
 const BR = (s) => lyTab('BR', s), BL = (s) => lyTab('BL', s), NO = (s) => lyTab('NO', s), NI = (s) => lyTab('NI', s), HS = (s) => lyTab('hS', s), HN = (s) => lyTab('hN', s);
-const sur = (a, b) => (s) => s >= a && s <= b, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const itp = (L, s) => { if (s < L[0][0] || s > L[L.length - 1][0]) return null; let i = 0; while (i < L.length - 2 && L[i + 1][0] < s) i++; const a = L[i], b = L[i + 1]; return lerp(a[1], b[1], (s - a[0]) / (b[0] - a[0] || 1)); };
-const rg = (w, ctx, a, b, p = 2.5) => { const A = Math.max(a, ctx.s0), Z = Math.min(b, ctx.s1), o = []; if (Z - A < .2) return o; const n = Math.max(1, Math.ceil((Z - A) / p)); for (let i = 0; i <= n; i++) o.push(w.rangee(lerp(A, Z, i / n))); return o; };
-const pas = (ctx, a, b, p, f) => { for (let s = Math.ceil((Math.max(a, ctx.s0) - a) / p) * p + a; s < Math.min(b, ctx.s1); s += p) f(s); };
+export const sur = (a, b) => (s) => s >= a && s <= b; export const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export const itp = (L, s) => { if (s < L[0][0] || s > L[L.length - 1][0]) return null; let i = 0; while (i < L.length - 2 && L[i + 1][0] < s) i++; const a = L[i], b = L[i + 1]; return lerp(a[1], b[1], (s - a[0]) / (b[0] - a[0] || 1)); };
+export const rg = (w, ctx, a, b, p = 2.5) => { const A = Math.max(a, ctx.s0), Z = Math.min(b, ctx.s1), o = []; if (Z - A < .2) return o; const n = Math.max(1, Math.ceil((Z - A) / p)); for (let i = 0; i <= n; i++) o.push(w.rangee(lerp(A, Z, i / n))); return o; };
+export const pas = (ctx, a, b, p, f) => { for (let s = Math.ceil((Math.max(a, ctx.s0) - a) / p) * p + a; s < Math.min(b, ctx.s1); s += p) f(s); };
 
 // ---------- éléments relevés sur place ----------
 // tube turquoise sur poteaux courbes, posé sur un muret de béton
@@ -57,7 +57,7 @@ function pontCourbe(w, ctx, n, S, { g, d, ep, trot, rail, fil }) {
 const PIB = LV_PILES.B;
 
 // mur droit : face, couronnement ; h : cote du sommet
-const murDroit = (w, ctx, a, b, x, h, { sg = 1, c = PIERRE, B = 'mur', su = 5, sv = 3, p = 2.5, bas = -.3 } = {}) => { const L = rg(w, ctx, a, b, p); if (L.length < 2) return; band(ctx.B[B], L, (r) => [x(r), r.h + bas], (r) => [x(r) + sg * .12, h(r)], c, su, sv); band(ctx.B.concrete, L, (r) => [x(r) - sg * .06, h(r)], (r) => [x(r) + sg * .5, h(r)], shade(BET, 1.0), 3, 1); band(ctx.B.concrete, L, (r) => [x(r) - sg * .06, h(r) - .22], (r) => [x(r) - sg * .06, h(r)], shade(BET, .85), 3, 1); };
+export const murDroit = (w, ctx, a, b, x, h, { sg = 1, c = PIERRE, B = 'mur', su = 5, sv = 3, p = 2.5, bas = -.3 } = {}) => { const L = rg(w, ctx, a, b, p); if (L.length < 2) return; band(ctx.B[B], L, (r) => [x(r), r.h + bas], (r) => [x(r) + sg * .12, h(r)], c, su, sv); band(ctx.B.concrete, L, (r) => [x(r) - sg * .06, h(r)], (r) => [x(r) + sg * .5, h(r)], shade(BET, 1.0), 3, 1); band(ctx.B.concrete, L, (r) => [x(r) - sg * .06, h(r) - .22], (r) => [x(r) - sg * .06, h(r)], shade(BET, .85), 3, 1); };
 
 const MURD = [[31122, 11.35], [31138, 11.2], [31148, 10.7], [31160, 10.15], [31172, 10.05], [31184, 9.75], [31226, 9.65]], MURDH = [[31122, 28.0], [31148, 27.7], [31160, 27.45], [31172, 27.3], [31196, 27.0], [31208, 26.75], [31220, 26.4], [31226, 26.2]];
 const MURG = [[31529, -5.6], [31540, -4.3], [31560, -2.3], [31580, -1.55], [31600, -1.35], [31613, -1.25]], MURGH = [[31529, 2.0], [31540, 2.9], [31560, 3.5], [31580, 2.5], [31600, 1.7], [31613, 1.0]];
@@ -129,7 +129,7 @@ function grillage(w, ctx, L, h) {
 }
 
 // ---------- tunnel de Fourvière ----------
-const dec = (r, d) => ({ ...r, x: r.x + r.tx * d, z: r.z + r.tz * d });
+export const dec = (r, d) => ({ ...r, x: r.x + r.tx * d, z: r.z + r.tz * d });
 function fourviere(w, ctx) {
   const { B, s0, s1 } = ctx, C = B.concrete, M = B.metal, inn = (s) => s >= s0 && s < s1, bt = shade(BET, 1.35);
   if (inn(33238)) {
@@ -159,13 +159,12 @@ function fourviere(w, ctx) {
     { const l0 = -5.4, l1 = 4.2, n = 13, ve = [.62, .74, .75]; bx(l0, l1, y + 9, 83, 26, 34, shade(ve, .8), M); for (let i = 0; i < n; i++) { const l = lerp(l0, l1, (i + .5) / n); bx(l - .09, l + .09, y + 9, 83.2, 8.85, .4, [.95, .97, .95], M); for (let k = 0; k < 12; k++) { const h = Math.abs(Math.sin(i * 91.7 + k * 37.3)); bx(l + .1, l + .62, y + 10 + k * 2.2, y + 10 + k * 2.2 + .8 + h * 1.2, 8.98, .1, h > .62 ? [.50, .34, .24] : shade(ve, .75 + h * .8), M); } } }
   }
   w.dba(ctx, ctx.rows, (r) => (r.s >= 33205 && r.s <= 33240 ? BR(r.s) + .02 : null), (r) => r.h, 1, .84); w.dba(ctx, ctx.rows, (r) => (r.s >= 33205 && r.s <= 33240 ? .42 : null), (r) => r.h, -1, .84); w.dba(ctx, ctx.rows, (r) => (r.s >= 33205 && r.s <= 33240 ? r.NI + .45 : null), (r) => r.hN, 1, .84);
-  if (s1 > FOUR0) { tubeF(w, ctx, FOUR0, LY_FIN - 1); tube(w, ctx, 33236, 33300, 1); if (inn(33299)) boxAt(B.lumi, w.rangee(33299), -6, w.rangee(33299).hN, 14, 8, .1, [.012, .009, .005]); }
-  if (s1 >= LY_FIN) { const r = w.rangee(LY_FIN - 1.2); boxAt(B.lumi, r, 5, r.h, 16, 8, .1, [.02, .016, .01]); }
+  if (s1 > FOUR0) { tubeF(w, ctx, FOUR0, FOUR1); tube(w, ctx, 33236, 33300, 1); if (inn(33299)) boxAt(B.lumi, w.rangee(33299), -6, w.rangee(33299).hN, 14, 8, .1, [.012, .009, .005]); }
 }
 // deux files, piédroits cintrés carrelés crème, voûte sombre, rampe de tubes à gauche et lampes à la clé
 const lumF = (s) => { const d = Math.abs(((s % 14) + 14) % 14 - 7) / 7; return .74 + .26 * (1 - d) ** 1.3; };
-function tubeF(w, ctx, A, Z) {
-  const V = ctx.B.lumi, s0 = Math.max(ctx.s0, A), s1 = Math.min(ctx.s1, Z); if (s1 - s0 < .5) return; const n = Math.ceil((s1 - s0) / 2.5), CR = [.74, .66, .46], a = .3, nuit = (s) => lerp(1.25, 1, ss(A, A + 60, s));
+export function tubeF(w, ctx, A, Z) {
+  const V = ctx.B.lumi, s0 = Math.max(ctx.s0, A), s1 = Math.min(ctx.s1, Z); if (s1 - s0 < .5) return; const n = Math.ceil((s1 - s0) / 2.5), CR = [.74, .66, .46], a = .3, nuit = (s) => Math.max(lerp(1.25, 1, ss(A, A + 60, s)), lerp(1, 1.25, ss(Z - 45, Z, s)));
   const G = [[0, .02, 0], [0, .4, 0], [-.3, .42, 1], [-.36, 1.2, 1], [-.34, 2.1, 1], [-.12, 3.0, 1], [.32, 3.8, 1], [.62, 4.2, 1], [.66, 4.22, 2], [1.35, 4.8, 2], [2.5, 5.3, 2]], pr = (s) => { const b = BR(s) + .02, m = (a + b) / 2; return [...G.map(([l, h, k]) => [a + l, h, k]), [m, 5.62, 2], ...G.slice().reverse().map(([l, h, k]) => [b - l + (h > .41 && h < 4.21 ? .32 : h > 4.21 && h < 5 ? .25 : 0), h, k])]; };
   const KO = (k, h, e) => (k === 1 ? CR.map((c) => c * e * (h < .5 ? .5 : h < 1.3 ? .82 : h < 3.5 ? 1 : .86)) : k === 2 ? [.05 * e, .044 * e, .034 * e] : [.17 * e, .15 * e, .11 * e]);
   let av = null; for (let i = 0; i <= n; i++) { const s = Math.min(s1, s0 + i * 2.5), r = w.rangee(s), e = lumF(s) * nuit(s) * .8, row = pr(s).map(([l, h, k]) => V.v(...P(r, l, r.h + h), 0, 0, KO(k, h, e))); if (av) for (let j = 0; j < row.length - 1; j++) V.quad(av[j], row[j], row[j + 1], av[j + 1]); av = row; }
@@ -218,5 +217,5 @@ export function portiquesVal(w, ctx) {
   if (on(33120)) { const r = w.rangee(33120); for (const l of [12.2, 14.4]) boxAt(M, r, l, r.h - 1.2, .1, 5.2, .1, GALV); const t = pl(T, { w: 3.0, h: 2.5, t: [['TUNNEL DE', 1.5, .42, .27, 'c'], ['FOURVIÈRE', 1.5, .88, .27, 'c'], ['1 835 m', 1.5, 1.5, .25, 'c', 1], ['allumez vos feux', 1.5, 2.05, .2, 'c', 1]] }); w.plaque(ctx, r, 13.3, r.h + 2.6, t.tex, t.w, t.h, false, .06); }
   if (on(33205)) { const r = w.rangee(33205); boxAt(M, r, 11.3, r.h - .2, .14, 5.6, .14, GALV); boxAt(M, r, 13.7, r.h - .2, .14, 5.6, .14, GALV); const t = pl(T, { w: 2.9, h: 2.7, t: [['tunnel de Fourvière', 1.45, .34, .165, 'c', 1], ['LYON-CENTRE', 1.45, .85, .23, 'c'], ['PERRACHE', 1.45, 1.35, .23, 'c'], ['MARSEILLE', 1.45, 1.85, .23, 'c'], ['PART-DIEU', 1.45, 2.35, .23, 'c']] }); w.plaque(ctx, r, 12.5, r.h + 2.8, t.tex, t.w, t.h, false, .06); }
   if (on(33230)) { const r = w.rangee(33230), t = voyant(T, '70'); for (const l of [3.0, 6.7]) w.plaque(ctx, w.rangee(33235.6), l, r.h + 6.35, t.tex, 1.7, .76, false, .14); boxAt(M, w.rangee(33229.2), 10.4, r.h + 7.7, 4.0, 1.7, .4, [.03, .03, .033]); }
-  for (let s = 33450; s < LY_FIN; s += 300) if (on(s)) { const r = w.rangee(s), t = voyant(T, '70'); for (const l of [3.1, 6.6]) w.plaque(ctx, r, l, r.h + 4.72, t.tex, 1.5, .67, false, .12); }
+  for (let s = 33450; s < 35000; s += 300) if (on(s)) { const r = w.rangee(s), t = voyant(T, '70'); for (const l of [3.1, 6.6]) w.plaque(ctx, r, l, r.h + 4.72, t.tex, 1.5, .67, false, .12); }
 }

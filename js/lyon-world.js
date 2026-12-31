@@ -26,6 +26,7 @@ import { LB_HAIES } from './lyon-bron-data.js';
 import { NORD0, bordsNord, portiquesNord, lampesNord } from './lyon-nord.js';
 import { CAL0, eclairage, bordsCal, portiquesCal, lampesCal } from './lyon-caluire.js';
 import { LK_RT, LK_HAIES } from './lyon-caluire-data.js';
+import { SAO0, bordsSao, portiquesSao, lampesSao, tranchee } from './lyon-saone.js';
 import { VAL0, bordsVal, portiquesVal, lampesVal } from './lyon-valvert.js';
 import { LV_RT } from './lyon-valvert-data.js';
 import { LN_HAIES } from './lyon-nord-data.js';
@@ -36,7 +37,7 @@ import { PAR0, bordsPar, portiquesPar, lampesPar } from './lyon-par.js';
 import { EST0, bordsEst, portiquesEst, lampesEst } from './lyon-est.js';
 import { SUD0, tpGli, bordsSud, pontsSud, portiquesSud, LAMPES_SUD } from './lyon-sud.js';
 
-const DIR = 'assets/lyon/', W1 = [1, 1, 1], EAU = -2.65, NC = LY_FIN / 100;
+const DIR = 'assets/lyon/', W1 = [1, 1, 1], EAU = -2.65, NC = Math.ceil(LY_FIN / 100), ecart = (k, c) => { const d = k - c; return d > NC / 2 ? d - NC : d < -NC / 2 ? d + NC : d; };
 // béton des murets lyonnais : gris-brun, tête plus claire
 const BET = [.92, .86, .78], BET2 = [1.12, 1.07, 1.0], ACIER = rgb(0x8e9496), GRIS = rgb(0xb9bfc2), TREIL = [.80, .81, .79], ROUILLE = rgb(0x7a4a35);
 
@@ -135,7 +136,10 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
   // ---------- décor permanent : fleuve, quartiers à plus de 130 m, collines, horizon ----------
   fixe() {
     const T = this.T, G = this.loin = new T.Group(); this.scene.add(G);
-    const e = new T.Mesh(new T.PlaneGeometry(5200, 5900, 1, 1).rotateX(-Math.PI / 2), this.mats.eau); e.position.set(600, EAU, -850); e.receiveShadow = false; G.add(e); this.eaux = [e];
+    // nappe percée au-dessus de la trémie de Perrache, qui passe sous la cote du fleuve
+    const pl = new T.Shape([[-2000, -2100], [3200, -2100], [3200, 3800], [-2000, 3800]].map(([x, z]) => new T.Vector2(x, z))), tr = new T.Path(), bord = (q, l) => { const r = this.rangee(q < 0 ? q + LY_FIN : q); return new T.Vector2(r.x + r.rx * l, r.z + r.rz * l); }, B1 = [-330, -290, -250, -200, -150, -100, -50, 0, 30, 60, 90]; tr.setFromPoints([...B1.map((q) => bord(q, q < -250 ? 30 : q < 0 ? 42 : 17)), ...[...B1].reverse().map((q) => bord(q, q > 60 ? -24 : q < -20 ? -62 : -45))]); pl.holes.push(tr);
+    const eg = new T.ShapeGeometry(pl); { const a = eg.getAttribute('position'), n = eg.getAttribute('normal'); for (let i = 0; i < a.count; i++) { a.setXYZ(i, a.getX(i), 0, a.getY(i)); n.setXYZ(i, 0, 1, 0); } const ix = eg.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } }
+    const e = new T.Mesh(eg, this.mats.eau); e.position.set(0, EAU, 0); e.receiveShadow = false; G.add(e); this.eaux = [e];
     // au sud de l'Yzeron, le sol passe sous la cote du fleuve : l'eau suit les vraies rives
     { const g = new T.BufferGeometry(), p = []; for (let i = 0; i < LS_EAU[0].length; i += 2) p.push(LS_EAU[0][i], EAU, LS_EAU[0][i + 1]); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(p.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); g.setIndex(LS_EAU[1]); const m = new T.Mesh(g, this.mats.eau); G.add(m); this.eaux.push(m); }
     this.pretLoin = Promise.all([this.essai(async () => { const m = await this.immeubles('musee', this.mats.mus); m.receiveShadow = false; G.add(m); return m; }), this.fond('loin')]);
@@ -148,27 +152,25 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
   }
   fondsMaj(s) {
     // [nom, affiché de, à, chargé de, à] ; « loin » sert aussi à préparer le retour au départ
-    const Z = [['loin', -1e9, 3090, -1e9, 3400], ['sud', 3090, 6990, 2300, 7300], ['est', 6990, 10900, 6150, 11200], ['par', 10900, 14250, 10050, 14600], ['bron', 14250, 18060, 13350, 18400], ['soie', 18060, 21150, 17150, 21350], ['nord', 21150, 26000, 20350, 26200], ['caluire', 26000, 30900, 27000, 30600], ['valvert', 30900, 32195, 29700, 32300], ['viaduc', 32195, 1e9, 31500, 33400]];
-    for (const e of this.eaux) e.visible = s < 24700 || s > 33900;   /* le Rhône passe au-dessus du tunnel de Caluire */
-    for (const [n, a, b, c, d] of Z) { if (s > a && s <= b) this.fondVu = n; if (s > c && s < d || n === 'loin' && s > LY_LONG - 500) this.fond(n); }
-    for (const [n, , , c, d] of Z) { const F = this.fonds[n]; if (!F) continue; F.g.visible = n === this.fondVu; if (n !== this.fondVu && (s < c - 250 && s > 60 || s > d + 150) && !(n === 'loin' && s > LY_LONG - 700)) { F.mort = true; this.loin.remove(F.g); F.g.traverse((o) => { if (o.userData.t) { o.userData.t.dispose(); o.geometry.dispose(); o.material.dispose(); } }); delete this.fonds[n]; } }
+    const Z = [['loin', -1e9, 3090, -1e9, 3400], ['sud', 3090, 6990, 2300, 7300], ['est', 6990, 10900, 6150, 11200], ['par', 10900, 14250, 10050, 14600], ['bron', 14250, 18060, 13350, 18400], ['soie', 18060, 21150, 17150, 21350], ['nord', 21150, 26000, 20350, 26200], ['caluire', 26000, 30900, 27000, 30600], ['valvert', 30900, 32195, 29700, 32300], ['viaduc', 32195, 34300, 31500, 33400], ['saone', 34300, 35645, 33500, 35700], ['loin', 35645, 1e9, 34900, 1e9]];
+    for (const e of this.eaux) e.visible = s < 24700 || s > 34300;   /* le Rhône passe au-dessus du tunnel de Caluire */
+    for (const [n, a, b, c, d] of Z) { if (s > a && s <= b) this.fondVu = n; if (s > c && s < d ) this.fond(n); }
+    for (const [n, , , c, d] of Z) { const F = this.fonds[n]; if (!F) continue; F.g.visible = n === this.fondVu; if (n !== this.fondVu && Z.every(([m, , , c, d]) => m !== n || (s < c - 250 && s > 60 || s > d + 150))) { F.mort = true; this.loin.remove(F.g); F.g.traverse((o) => { if (o.userData.t) { o.userData.t.dispose(); o.geometry.dispose(); o.material.dispose(); } }); delete this.fonds[n]; } }
   }
 
-  chunkIndex(s) { return Math.floor(clamp(s, 0, LY_FIN - 1) / 100); }
+  chunkIndex(s) { return Math.floor(this.track._c(s) / 100); }
   chunkCount() { return NC; }
   update(s) {
     this.tick(); this.mouille(); if (this.fin) this.fin(s); this.fondsMaj(s);
-    const cur = this.chunkIndex(s), a = Math.max(0, cur - 1), b = Math.min(NC - 1, cur + 11);
-    for (const [k, c] of this.chunks) if ((k < (s > 7255 && s < 7740 ? 70 : s > 31240 && s < 31930 ? 310 : a - 1) || k > b || s > 31775 && s < 31930 && k < cur - 2 && (k < 312 || k > 313)) && !(s > LY_LONG - 480 && k < 7)) { this.oter(c); this.chunks.delete(k); }
-    for (let k = Math.max(a, cur); k <= b; k++) if (!this.chunks.has(k)) { this.construire(k); break; }
-    if (!this.chunks.has(a)) this.construire(a);
+    const cur = this.chunkIndex(s), tour = (k) => (k + NC) % NC, dos = s > 7255 && s < 7740 ? 70 - cur : s > 31240 && s < 31930 ? 310 - cur : -2;   // tronçons gardés derrière soi ; le tour est une vraie boucle
+    for (const [k, c] of this.chunks) { const d = ecart(k, cur); if (d < dos || d > 11 || s > 31775 && s < 31930 && d < -2 && (k < 312 || k > 313)) { this.oter(c); this.chunks.delete(k); } }
+    for (let d = 0; d <= 11; d++) if (!this.chunks.has(tour(cur + d))) { this.construire(tour(cur + d)); break; }
+    if (!this.chunks.has(tour(cur - 1))) this.construire(tour(cur - 1));
     if (s > 7255 && s < 7720) for (let k = 71; k < cur; k++) if (!this.chunks.has(k)) { this.construire(k); break; }   // boucle de l'échangeur : le pont reste au-dessus de nous
-    // avant le fondu de fin : le début du parcours est préparé d'avance
-    if (s > LY_LONG - 460) for (let k = 2; k < 7; k++) if (!this.chunks.has(k)) { this.construire(k); break; }
-    for (const [k, c] of this.chunks) { const d = k - cur; if (c.bat) c.bat.castShadow = d <= 1; if (c.imm) c.imm.castShadow = d <= 1; for (const q of c.lod) { const near = d === 0 || d === 1, mid = d <= 2; q[0].visible = near; q[1].visible = !near && mid; q[2].visible = !mid; } }
+    for (const [k, c] of this.chunks) { const d = ecart(k, cur); if (c.bat) c.bat.castShadow = d <= 1; if (c.imm) c.imm.castShadow = d <= 1; for (const q of c.lod) { const near = d === 0 || d === 1, mid = d <= 2; q[0].visible = near; q[1].visible = !near && mid; q[2].visible = !mid; } }
   }
-  prebuild(s) { const cur = this.chunkIndex(s); for (let k = Math.max(0, cur - 1); k <= Math.min(NC - 1, cur + 11); k++) if (!this.chunks.has(k)) this.construire(k); this.update(s); }
-  async attendre(s, n = 5) { const cur = this.chunkIndex(s); await Promise.all([this.pretLoin, ...Object.values(this.fonds).map((F) => F.pret), ...[...this.chunks].filter(([k]) => k >= cur - 1 && k <= cur + n).map(([, c]) => c.pret)]); }
+  prebuild(s) { const cur = this.chunkIndex(s); for (let d = -1; d <= 11; d++) { const k = (cur + d + NC) % NC; if (!this.chunks.has(k)) this.construire(k); } this.update(s); }
+  async attendre(s, n = 5) { const cur = this.chunkIndex(s); await Promise.all([this.pretLoin, ...Object.values(this.fonds).map((F) => F.pret), ...[...this.chunks].filter(([k]) => { const d = ecart(k, cur); return d >= -1 && d <= n; }).map(([, c]) => c.pret)]); }
   oter(c) { c.mort = true; this.scene.remove(c.group); c.group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.userData.t) { o.userData.t.dispose(); o.material.dispose(); o.geometry.dispose(); } }); for (const g of c.geoms) g.dispose(); }
   tick() { const t = this.eauU; t.value += 1 / 60; this.lampU.value = Math.min(1, this.mats.bld.emissiveIntensity); this.real.winT.value += 1 / 60; const A = this.amb; if (A) { const e = A.elevation ?? 1, g = Math.min(1, Math.max(A.cur?.rain || 0, A.fogAmt || 0)); this.sunU.value = clamp((e + .02) / .38, 0, 1) * (1 - g * .45); } }
   // pluie : l'ambiance règle le matériau modèle, chaque tronçon a sa copie
@@ -185,13 +187,13 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
   // ---------- un tronçon de 100 m ----------
   construire(k) {
     const T = this.T, g = new T.Group(), c = { group: g, geoms: [], lod: [], pret: null }; this.chunks.set(k, c); this.scene.add(g);
-    const s0 = k * 100, rows = []; for (let i = 0; i <= 20; i++) rows.push(this.rangee(Math.min(LY_FIN - .5, s0 + i * 5)));
+    const s0 = k * 100, rows = []; for (let i = 0; i <= 20; i++) { const q = Math.min(LY_FIN, s0 + i * 5); if (!i || q > rows[rows.length - 1].s) rows.push(this.rangee(q)); }
     const B = {}; for (const n of ['muret', 'mur', 'tag', 'mural', 'metal', 'concrete', 'lumi']) B[n] = new Batch();
-    const ctx = { c, B, rows, s0, s1: s0 + 100, k, rd: rng(7700 + k), g };
+    const ctx = { c, B, rows, s0, s1: Math.min(LY_FIN, s0 + 100), k, rd: rng(7700 + k), g };
     this.bords(ctx); this.candelabres(ctx); this.ponts(ctx); this.portiques(ctx); this.treillis(ctx); this.vegetation(ctx);
     for (const n in B) { const geo = B[n].build(T); if (!geo) continue; c.geoms.push(geo); const m = new T.Mesh(geo, this.mats[n]); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); }
     const L = this.o.liste, pose = (m) => { if (!m) return; if (c.mort) { m.userData.t.dispose(); m.geometry.dispose(); return; } g.add(m); };
-    c.pret = Promise.all([this.essai(() => this.chaussee(ctx)).then(pose), L.s.includes(k) && this.essai(() => this.tuile('s' + k, k >= 282 ? this.mats.paroi : this.mats.sol)).then(pose), L.q?.includes(k) && this.essai(() => this.quai(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.geoms.push(m.geometry); g.add(m); }), L.i?.includes(k) && this.essai(() => this.immeubles(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.imm = m; c.geoms.push(m.geometry); g.add(m); }), L.b.includes(k) && this.essai(() => this.tuile('b' + k, this.mats.photo)).then((m) => { if (m) c.bat = m; pose(m); })]);
+    c.pret = Promise.all([this.essai(() => this.chaussee(ctx)).then(pose), L.s.includes(k) && this.essai(() => this.tuile('s' + k, k >= 282 ? this.mats.paroi : this.mats.sol)).then(pose), k === 0 && L.s.includes(NC) && this.essai(() => this.tuile('s' + NC, this.mats.paroi)).then(pose), L.q?.includes(k) && this.essai(() => this.quai(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.geoms.push(m.geometry); g.add(m); }), L.i?.includes(k) && this.essai(() => this.immeubles(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.imm = m; c.geoms.push(m.geometry); g.add(m); }), L.b.includes(k) && this.essai(() => this.tuile('b' + k, this.mats.photo)).then((m) => { if (m) c.bat = m; pose(m); })]);
     return c;
   }
   // chaussée : bande texturée par l'image réelle redressée le long de l'axe
@@ -232,17 +234,17 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
 
   // ---------- rives : murets, murs de soutènement, garde-corps ----------
   bords(ctx) {
-    if (ctx.s0 >= VAL0) { bordsVal(this, ctx); return; } if (ctx.s0 >= CAL0) { bordsCal(this, ctx); return; } if (ctx.s0 >= NORD0) { bordsNord(this, ctx); return; } if (ctx.s0 >= SOIE0) { bordsSoie(this, ctx); return; } if (ctx.s0 >= BRON0) { bordsBron(this, ctx); return; }
+    if (ctx.s0 >= SAO0) { bordsSao(this, ctx); if (ctx.s1 >= LY_FIN) tranchee(this, ctx, false); return; } if (ctx.s0 === 0) tranchee(this, ctx, true); if (ctx.s0 >= VAL0) { bordsVal(this, ctx); return; } if (ctx.s0 >= CAL0) { bordsCal(this, ctx); return; } if (ctx.s0 >= NORD0) { bordsNord(this, ctx); return; } if (ctx.s0 >= SOIE0) { bordsSoie(this, ctx); return; } if (ctx.s0 >= BRON0) { bordsBron(this, ctx); return; }
     if (ctx.s0 >= PAR0) { bordsPar(this, ctx); return; }
     if (ctx.s0 >= EST0) { bordsEst(this, ctx); return; }
     const inS = (q) => q >= ctx.s0 && q < ctx.s1; const { rows, B } = ctx, dans = (s, ...L) => L.some(([a, b]) => s >= a && s <= b), hh = (r) => r.h, hN = (r) => r.hN;
     // terre-plein : deux murets ; accolés quand les chaussées se touchent
-    this.dba(ctx, rows, (r) => (tpGli(r.s) ? null : .62), hh, -1, .84); this.dba(ctx, rows, (r) => (tpGli(r.s) ? null : r.NI < -.62 ? r.NI + .62 : -.62), hN, 1, .84);
-    band(B.muret, rows, (r) => [r.NI < -2.2 ? null : 0, 0][0] === null ? null : [Math.min(-.1, r.NI + 1.0), r.hN + .8], (r) => (r.NI < -2.2 ? null : [.2, r.h + .8]), shade(BET, .8), 5, 1.7);
+    this.dba(ctx, rows, (r) => (tpGli(r.s) || r.s < 35 ? null : .62), hh, -1, .84); this.dba(ctx, rows, (r) => (tpGli(r.s) || r.s < 35 ? null : r.NI < -.62 ? r.NI + .62 : -.62), hN, 1, .84);
+    band(B.muret, rows, (r) => [r.NI < -2.2 || r.s < 35 ? null : 0, 0][0] === null ? null : [Math.min(-.1, r.NI + 1.0), r.hN + .8], (r) => (r.NI < -2.2 ? null : [.2, r.h + .8]), shade(BET, .8), 5, 1.7);
     this.ouies(ctx, (r) => (tpGli(r.s) ? null : .62), hh, -1);
     if (ctx.s0 >= SUD0) bordsSud(this, ctx);
     // rive droite
-    const xR = (r) => r.SR + .98, mur = (r) => dans(r.s, [0, 172], [332, 521], [566, 1601], [1766, 2161], [2430, 3299]);
+    const xR = (r) => r.SR + .98, mur = (r) => dans(r.s, [35, 172], [332, 521], [566, 1601], [1766, 2161], [2430, 3299]);
     const X = (r) => (mur(r) ? (dans(r.s, [2822, 2884]) ? r.SR + 3.1 : xR(r)) : null); this.dba(ctx, rows, X, hh, 1); this.ouies(ctx, X, hh, 1);
     // bretelle d'entrée de Perrache et contre-allée
     this.dba(ctx, rows, (r) => (dans(r.s, [430, 566]) ? lerp(r.s < 505 ? 18.4 : 16.4, r.SR + 1.2, clamp((r.s - (r.s < 505 ? 430 : 505)) / (r.s < 505 ? 75 : 60), 0, 1) * (r.s < 505 ? .28 : 1)) : null), hh, 1);
@@ -297,7 +299,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     // quai : mâts fins à double crosse, un feu sur la rue, un feu plus bas sur le trottoir
     for (const [s, l, y] of LY_LAMPES) { if (s < ctx.s0 || s >= ctx.s1) continue; const r = this.rangee(s), c = rgb(0x4c5254), e = s > 2500 ? 7.5 : 8.6; boxAt(B.metal, r, l, y, .24, .9, .24, c); boxAt(B.metal, r, l, y + .9, .13, e - .9, .13, c);
       this.barre(B.metal, P(r, l, y + e - .1), P(r, l - 1.7, y + e + .22), .07, c); boxAt(B.metal, r, l - 1.95, y + e + .16, .72, .09, .26, c); pts.push(...P(r, l - 1.95, y + e + .1)); if (s < 2500) { this.barre(B.metal, P(r, l, y + 5.2), P(r, l + .9, y + 5.35), .06, c); boxAt(B.metal, r, l + 1.1, y + 5.3, .5, .08, .22, c); pts.push(...P(r, l + 1.1, y + 5.24)); } }
-    if (ctx.s0 >= VAL0) lampesVal(this, ctx, pts); else if (ctx.s0 >= CAL0) lampesCal(this, ctx, pts); else if (ctx.s0 >= NORD0) lampesNord(this, ctx, pts); else if (ctx.s0 >= SOIE0) lampesSoie(this, ctx, pts); else if (ctx.s0 >= BRON0) lampesBron(this, ctx, pts); else if (ctx.s0 >= PAR0) lampesPar(this, ctx, pts); else if (ctx.s0 >= EST0) lampesEst(this, ctx, pts);
+    if (ctx.s0 >= SAO0) lampesSao(this, ctx, pts); else if (ctx.s0 >= VAL0) lampesVal(this, ctx, pts); else if (ctx.s0 >= CAL0) lampesCal(this, ctx, pts); else if (ctx.s0 >= NORD0) lampesNord(this, ctx, pts); else if (ctx.s0 >= SOIE0) lampesSoie(this, ctx, pts); else if (ctx.s0 >= BRON0) lampesBron(this, ctx, pts); else if (ctx.s0 >= PAR0) lampesPar(this, ctx, pts); else if (ctx.s0 >= EST0) lampesEst(this, ctx, pts);
     if (pts.length) { const T = this.T, g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); ctx.c.geoms.push(g); ctx.g.add(new T.Points(g, this.mats.lampGlow)); }
   }
 
@@ -330,7 +332,6 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
       const m = this.rangee(2546.5); for (const [l, w] of [[0, .7], [a.SR + 1.9, .5], [a.NO - 1.9, .5]]) boxAt(B.mur, m, l, m.h - .2, w, y0 - m.h + .4, 45, [.5, .48, .46], 6);
       const g = { ...ctx }; for (const [r, e] of [[a, -.2], [b, .2]]) { const n = Math.round((l1 - l0) / .17), c = rgb(0x8c8f8e); for (let i = 0; i <= n; i++) boxAt(B.metal, this.rangee(r.s + e), lerp(l0, l1, i / n), y1, .03, i % 12 ? 1.0 : 1.1, .05, c); boxAt(B.metal, this.rangee(r.s + e), (l0 + l1) / 2, y1 + 1.0, l1 - l0, .08, .1, c); } void g;
     }
-    if (inn(20)) { const a = this.rangee(6), b = this.rangee(40), y0 = Math.max(a.h, b.h) + 5.0; this.dalle(B.mur, a, b, -9.5, 24, y0, y0 + 1.3, [.7, .68, .64], [.14, .14, .14]); boxAt(B.muret, b, 7, y0 + 1.3, 33, .85, .3, BET, 5); }
     if (inn(2901)) { // passerelle piétonne rouge-brun
       const c = [.24, .085, .06], r = this.rangee(2901), y = r.h + 5.15; boxAt(B.metal, r, 4, y, 42, .75, 2.9, c); for (const e of [-1.45, 1.45]) { const q = this.rangee(2901 + e); boxAt(B.metal, q, 4, y + 1.85, 42, .09, .09, shade(c, 1.2)); for (let l = -17; l <= 25; l += .5) boxAt(B.metal, q, l, y + .7, .035, 1.2, .035, shade(c, 1.1)); } for (const l of [-16, 0, 15.2]) boxAt(B.mur, r, l, r.h - 1, .8, 6.3, .8, [.7, .68, .64], 6); }
   }
@@ -368,7 +369,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     if (o.ech) for (const e of [-.3, .3]) { const q = this.rangee(s + e); boxAt(B.metal, q, o.ech, y + 2, .04, h, .04, c); }
   }
   portiques(ctx) {
-    const { B } = ctx, T = this.T, inn = (s) => s >= ctx.s0 && s < ctx.s1, SR = (s) => lyTab('SR', s) + 1.75, G = (s) => -.05; if (ctx.s0 >= VAL0) { portiquesVal(this, ctx); return; } if (ctx.s0 >= CAL0) { portiquesCal(this, ctx); return; } if (ctx.s0 >= NORD0) { portiquesNord(this, ctx); return; } if (ctx.s0 >= SOIE0) { portiquesSoie(this, ctx); return; } if (ctx.s0 >= BRON0) { portiquesBron(this, ctx); return; } if (ctx.s0 >= PAR0) { portiquesPar(this, ctx); return; } if (ctx.s0 >= EST0) { portiquesEst(this, ctx); return; } if (ctx.s0 >= SUD0) { portiquesSud(this, ctx); return; }
+    const { B } = ctx, T = this.T, inn = (s) => s >= ctx.s0 && s < ctx.s1, SR = (s) => lyTab('SR', s) + 1.75, G = (s) => -.05; if (ctx.s0 >= SAO0) { portiquesSao(this, ctx); return; } if (ctx.s0 >= VAL0) { portiquesVal(this, ctx); return; } if (ctx.s0 >= CAL0) { portiquesCal(this, ctx); return; } if (ctx.s0 >= NORD0) { portiquesNord(this, ctx); return; } if (ctx.s0 >= SOIE0) { portiquesSoie(this, ctx); return; } if (ctx.s0 >= BRON0) { portiquesBron(this, ctx); return; } if (ctx.s0 >= PAR0) { portiquesPar(this, ctx); return; } if (ctx.s0 >= EST0) { portiquesEst(this, ctx); return; } if (ctx.s0 >= SUD0) { portiquesSud(this, ctx); return; }
 // v68 : relevé 2026 (Street View, mai et juin). pile() empile des plaques séparées, de bas en haut
     const pile = (q, x, y, L, w) => { for (const o of L) { const t = ligneLyon(T, { w, ...o }); this.plaque(ctx, this.rangee(q), x, y + t.h / 2, t.tex, t.w, t.h, false, .05); y += t.h + .05; } return y; };
     const CONF = (tete) => [{ musee: ['musée des', 'confluences'], h: .8 }, { t: ['LA CONFLUENCE'], g: 1, h: .52 }, { t: ['GERLAND'], g: 1, h: .52 }, { num: '1.3', h: .78, ...tete }], OUL = (d) => [{ t: ['OULLINS-CENTRE', 'LA MULATIÈRE'], g: 1, h: .84 }, { num: '2', dist: d, h: .74 }];
