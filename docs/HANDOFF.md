@@ -1270,3 +1270,12 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 ## v80 — Lyon : péage refait d'après photos
 - `js/lyon-nord.js` : `picto` (« t » orange du télépéage, carte bancaire blanche, pièces), `COULOIRS` (moyens de paiement par couloir), `caisson` (caisson lumineux sous la ferme), `bandeau` (panneau blanc entre îlots), `annonce`. `imm_nord.py` : musoirs à bandes, automates à façades rondes, charpente bleu pétrole ; `retouche_rt.py` : passage vert et blanc.
 - Trafic : couloir 3 réservé au télépéage (aucun arrêt), couloirs 6 et 7 carte (arrêt systématique).
+
+## v81 — Tunnel de Caluire → tranchée de Rochecardon → tunnel de Rochecardon → porte de Vaise → tunnel de la Duchère (s 24900 → 31100)
+
+- `LY_FIN` 31100, `LY_LONG` 30960 (bouclage en fondu dans le tunnel de la Duchère). Tubes : 24515–28221, 28421–29567, 30000–fin. Scripts `tools/lyon/caluire` (seuls les fichiers différents de `tools/lyon/nord` y sont ; prendre les autres là-bas), données `/home/claude/lyon8`. Ordre : `axe`, `axe2`, `tab8`, `rocher`, `rocher2`, `fosse` (sol, parois, chaussée des tranchées), `route8` (chaussée des tunnels, lignes de `voies8`), `passe1`, `nettoie`, `passe2`, `elague8`, `loin8 oaa|oab|oba|obb` (un par un), `arbres8`, `export8`, `paquet`, puis `audit/geo.py 281 302` et `export8.py cale` (cale les bretelles sur la géométrie du jeu). Relancer `route8` après chaque `fosse`.
+- `js/lyon-caluire.js` : tubes (gabarit rectangulaire près des têtes, rond en profondeur), têtes, issues de secours, encorbellement, anneau et gare de péage de Vaise, panneaux. `eclairage(s)` donne la teinte de la chaussée. Tronçons de tunnel courants : une image commune (`LK_RT`), pas de sol ni de photomaillage.
+- `mainEdgeAt` et `barrier` suivent `SR`/`BR` après 24880 : tubes à deux files plus étroits qu'ailleurs.
+- L'eau du Rhône est masquée de 24700 à 30300 (la route passe sous son niveau). Matériau `paroi` : même image que `sol`, normales redressées, sinon les murs à l'ombre sont noirs.
+- Sorties 3 (index 20) et 2 (index 21), entrée E18, sens d'en face F4 à F7 (bouts cachés dans les tubes).
+- Estimé : contenu de certains panneaux, espacement des issues de secours, profil en long au fond des tunnels (pas de LiDAR), couleurs de la passerelle.

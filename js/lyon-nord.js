@@ -3,7 +3,7 @@
 //  d'après photos de rue (Panoramax, Licence Ouverte, 2020 et avril 2026), LiDAR et orthophoto 5 cm de la Métropole de Lyon
 // ============================================================
 import { rgb, shade, P, band, boxAt } from './geo.js';
-import { lyTab, faceA, LY_FIN } from './lyon-track.js';
+import { lyTab, faceA } from './lyon-track.js';
 import { LN_MURS } from './lyon-nord-data.js';
 import { disque, cartouche, carre, mention, triangleVirage, plaque71 as pl } from './lyon-panneaux.js';
 import { segments } from './lyon-sud.js';
@@ -37,14 +37,14 @@ export function bordsNord(w, ctx) {
 // ---------- tunnel de Caluire : piédroits clairs, voûte sombre, deux rangées de luminaires orangés ----------
 const lum = (s) => { const d = Math.abs(((s % 10) + 10) % 10 - 5) / 5; return .62 + .38 * (1 - d) ** 1.4; };   // 1 sous le luminaire
 function tunnel(w, ctx) {
-  const V = ctx.B.lumi, s0 = Math.max(ctx.s0, TUN0), s1 = Math.min(ctx.s1, LY_FIN - 1), OR = [1.0, .66, .30], n = Math.ceil((s1 - s0) / 2.5);
+  const V = ctx.B.lumi, s0 = Math.max(ctx.s0, TUN0), s1 = Math.min(ctx.s1, 24900), OR = [1.0, .66, .19], n = Math.ceil((s1 - s0) / 2.5);
   const tubes = [{ y: (r) => r.h, a: .28, b: 13.55, t: [.52, 12.55] }, { y: (r) => r.hN, a: -.12, b: -8.75, t: [-.36, -8.0] }];
   for (const [it, T] of tubes.entries()) {
     const sg = Math.sign(T.b - T.a), H = 5.7, m = (T.a + T.b) / 2, W = Math.abs(T.b - T.a);
     // profil : trottoir, plinthe, piédroit en trois bandes, gousset, plafond
     const pr = [[T.t[0], .02, .05], [T.t[0], .22, .30], [T.a, .24, .16], [T.a, .9, .20], [T.a, 1.0, .30], [T.a, 3.3, .42], [T.a, 3.4, .20], [T.a, H - .6, .15], [T.a + sg * .5, H, .07], [m, H + .12, .06], [T.b - sg * .5, H, .07], [T.b, H - .6, .15], [T.b, 3.4, .20], [T.b, 3.3, .42], [T.b, 1.0, .30], [T.b, .9, .20], [T.b, .24, .16], [T.t[1], .22, .30], [T.t[1], .02, .05]];
     let av = null; for (let i = 0; i <= n; i++) {
-      const s = Math.min(s1, s0 + i * 2.5), r = w.rangee(s), k = lum(s), row = pr.map(([l, y, c], j) => { const q = P(r, l, T.y(r) + y), e = c * k * (it ? .8 : 1) * 1.25, jt = 1; return V.v(...q, 0, 0, OR.map((o) => o * e * jt)); });
+      const s = Math.min(s1, s0 + i * 2.5), r = w.rangee(s), k = lum(s), row = pr.map(([l, y, c], j) => { const q = P(r, l, T.y(r) + y), e = c * k * (it ? .8 : 1) * 1.05, jt = 1; return V.v(...q, 0, 0, OR.map((o) => o * e * jt)); });
       if (av) for (let j = 0; j < row.length - 1; j++) V.quad(av[j], row[j], row[j + 1], av[j + 1]); av = row;
     }
     // luminaires, chemins de câbles
@@ -55,8 +55,6 @@ function tunnel(w, ctx) {
     // accélérateurs, niches de sécurité, sorties de secours
     for (let s = Math.ceil(s0 / 120) * 120 + 40; s < s1; s += 120) { const r = w.rangee(s); for (const f of [.42, .58]) { const l = lerp(T.a, T.b, f); boxAt(V, r, l, T.y(r) + H - 1.05, .95, .95, 3.6, [.16, .11, .06]); boxAt(V, r, l, T.y(r) + H - .98, .8, .8, 3.7, [.02, .015, .01]); } }
     if (!it) for (let s = Math.ceil(s0 / 100) * 100 - 25; s < s1; s += 100) if (s > s0 + 2) { const r = w.rangee(s), l = T.b - .05; boxAt(V, r, l, T.y(r) + .24, .08, 2.5, 2.2, [.02, .30, .11]); boxAt(V, r, l - .05, T.y(r) + .3, .05, 2.2, 1.1, [.45, .42, .34]); boxAt(V, r, l - .3, T.y(r) + 2.95, .6, .42, .1, [.06, 1.1, .42]); boxAt(V, w.rangee(s + 6), l, T.y(r) + .5, .1, 1.7, .9, [.95, .36, .08]); }
-    // fond du tube : on ne voit pas au travers
-    if (ctx.s1 >= LY_FIN) { const r = w.rangee(LY_FIN - 1), y = T.y(r), c = [.02, .013, .006], q = [[T.a, 0], [T.b, 0], [T.b, H + .2], [T.a, H + .2]].map(([l, h]) => V.v(...P(r, l, y + h), 0, 0, c)); V.quad(...q); }
   }
 }
 
@@ -96,7 +94,7 @@ const bandeau = (T, L, res) => toile(T, 'b' + L.join() + res, 2.7, 1.95, 150, (g
     if (t === 'pl') { g.fillRect(x - r * .52, y - r * .32, r * .66, r * .5); g.fillRect(x + r * .19, y - r * .14, r * .32, r * .32); for (const e of [-.3, .32]) { g.beginPath(); g.arc(x + r * e, y + r * .25, r * .13, 0, 7); g.fill(); } } else { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + r * (t === '30' ? .98 : .72) + 'px Arial, Helvetica, sans-serif'; g.fillText(t, x, y + r * .05); } }); });
 // annonce avant la gare : à quel couloir s'adresser
 const annonce = (T) => toile(T, 'ann', 3.8, 2.9, 120, (g, W, H) => { g.fillStyle = '#1657a8'; g.fillRect(0, 0, W, H); g.strokeStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.roundRect(10, 10, W - 20, H - 20, 18); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 58px Arial, Helvetica, sans-serif'; g.fillText('PÉAGE', W / 2, H * .17); const c = H * .36; picto(g, 't', W * .27, H * .5, c); picto(g, 'cb', W * .73, H * .5, c); g.strokeStyle = '#fff'; g.lineWidth = 13; g.lineCap = 'round'; for (const [x, e] of [[W * .27, -1], [W * .73, 1]]) { g.beginPath(); g.moveTo(x - e * 22, H * .93 - 6); g.lineTo(x + e * 18, H * .76); g.moveTo(x + e * 18 - e * 26, H * .76); g.lineTo(x + e * 18, H * .76); g.lineTo(x + e * 18, H * .76 + 26); g.stroke(); } });
-function voyant(T, v) { return toile(T, 'v' + v, 1.9, .85, 150, (g, W, H) => { g.fillStyle = '#0a0c0e'; g.fillRect(0, 0, W, H); g.lineCap = 'round'; g.lineWidth = 13; g.strokeStyle = '#27f07a'; g.beginPath(); g.moveTo(66, 24); g.lineTo(66, 102); g.moveTo(34, 72); g.lineTo(66, 104); g.lineTo(98, 72); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(205, H / 2, 52, 0, 7); g.fill(); g.lineWidth = 12; g.strokeStyle = '#ff2b20'; g.beginPath(); g.arc(205, H / 2, 46, 0, 7); g.stroke(); g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 46px Arial, Helvetica, sans-serif'; g.fillText(v, 205, H / 2 + 3); }, true); }
+export function voyant(T, v) { return toile(T, 'v' + v, 1.9, .85, 150, (g, W, H) => { g.fillStyle = '#0a0c0e'; g.fillRect(0, 0, W, H); g.lineCap = 'round'; g.lineWidth = 13; g.strokeStyle = '#27f07a'; g.beginPath(); g.moveTo(66, 24); g.lineTo(66, 102); g.moveTo(34, 72); g.lineTo(66, 104); g.lineTo(98, 72); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(205, H / 2, 52, 0, 7); g.fill(); g.lineWidth = 12; g.strokeStyle = '#ff2b20'; g.beginPath(); g.arc(205, H / 2, 46, 0, 7); g.stroke(); g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 46px Arial, Helvetica, sans-serif'; g.fillText(v, 205, H / 2 + 3); }, true); }
 
 // ---------- portiques et panneaux ----------
 export function portiquesNord(w, ctx) {

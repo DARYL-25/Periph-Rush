@@ -23,7 +23,9 @@ import { LE_HAIES } from './lyon-est-data.js';
 import { LP_HAIES } from './lyon-par-data.js';
 import { tabliers } from './lyon-tabliers.js';
 import { LB_HAIES } from './lyon-bron-data.js';
-import { NORD0, TUN0, bordsNord, portiquesNord, lampesNord } from './lyon-nord.js';
+import { NORD0, bordsNord, portiquesNord, lampesNord } from './lyon-nord.js';
+import { CAL0, eclairage, bordsCal, portiquesCal, lampesCal } from './lyon-caluire.js';
+import { LK_RT, LK_HAIES } from './lyon-caluire-data.js';
 import { LN_HAIES } from './lyon-nord-data.js';
 import { SOIE0, bordsSoie, portiquesSoie, lampesSoie } from './lyon-soie.js';
 import { LC_HAIES } from './lyon-soie-data.js';
@@ -48,7 +50,7 @@ export class LyonWorld {
     this.real = { mat: this.mats.photo, leafMat: this.leafMat, lamps: this.lampU, winT: { value: 0 }, update() {} };
     this.arb = [0, 1].map((v) => [0, 1, 2, 3, 4, 5].map((k) => ({ near: treeGeo51(THREE, k, 0, v), mid: treeGeo51(THREE, k, 1, v), far: treeGeo51(THREE, k, 2, v) }))); this.herbe = tuftGeo(THREE); this.buis = buisson(THREE);
     this.arbres = new Map(); for (let i = 0; i < LY_ARBRES.length; i += 7) { const c = Math.floor(LY_ARBRES[i] / 100); if (!this.arbres.has(c)) this.arbres.set(c, []); this.arbres.get(c).push(LY_ARBRES.slice(i, i + 7)); }
-    this.haies = new Map(); for (const HA of [LY_HAIES, LS_HAIES, LE_HAIES, LP_HAIES, LB_HAIES, LC_HAIES, LN_HAIES]) for (let i = 0; i < HA.length; i += 4) { const c = Math.floor(HA[i] / 100); if (!this.haies.has(c)) this.haies.set(c, []); this.haies.get(c).push(HA.slice(i, i + 4)); }
+    this.haies = new Map(); for (const HA of [LY_HAIES, LS_HAIES, LE_HAIES, LP_HAIES, LB_HAIES, LC_HAIES, LN_HAIES, LK_HAIES]) for (let i = 0; i < HA.length; i += 4) { const c = Math.floor(HA[i] / 100); if (!this.haies.has(c)) this.haies.set(c, []); this.haies.get(c).push(HA.slice(i, i + 4)); }
     this.fixe();
   }
 
@@ -61,8 +63,8 @@ export class LyonWorld {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uLamp; uniform float uSunK; uniform sampler2D uNo; uniform sampler2D uAs;')
         .replace('#include <map_fragment>', '#include <map_fragment>\n' + extra)
-        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (key === 'lyphoto' || key === 'lymusee' ? '\n{ vec3 up = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; normal = normalize(mix(dot(vNormal, vNormal) > 1e-6 ? normal : up, up, .85)); }' : ''))
-        .replace('#include <emissivemap_fragment>', key !== 'lyroute' && key !== 'lysol' ? `{ float lu = dot(diffuseColor.rgb, vec3(.3, .59, .11)); float vert = step(abs(normalize(cross(dFdx(vW), dFdy(vW))).y), .5);
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (key === 'lyphoto' || key === 'lymusee' || key === 'lysol2' ? '\n{ vec3 up = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; normal = normalize(mix(dot(vNormal, vNormal) > 1e-6 ? normal : up, up, ' + (key === 'lysol2' ? '.62' : '.85') + ')); }' : ''))
+        .replace('#include <emissivemap_fragment>', key !== 'lyroute' && !key.startsWith('lysol') ? `{ float lu = dot(diffuseColor.rgb, vec3(.3, .59, .11)); float vert = step(abs(normalize(cross(dFdx(vW), dFdy(vW))).y), .5);
 totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, .95, .88) * (1.0 - uLamp) * uSunK * .36;
 totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, .82, .58) * uLamp * .10 * exp(-max(0.0, vW.y - 2.0) * .06);
 if (uLamp > .01 && diffuseColor.g < diffuseColor.r * 1.12 + .004) { vec2 fp = vec2(dot(vW.xz, vec2(.7071)) / 1.9, vW.y / 2.9), fc = floor(fp), ff = abs(fract(fp) - .5); float h = fract(sin(dot(fc, vec2(127.1, 311.7))) * 43758.5453), w = smoothstep(.31, .24, ff.x) * smoothstep(.33, .26, ff.y);
@@ -77,9 +79,10 @@ a = mix(vec3(lu), a, .55); a = pow(max(a, 0.0), vec3(1.12)) * vec3(1.0, .985, .9
 diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9); }`;
     const route = new T.MeshStandardMaterial({ roughness: .93, metalness: 0, envMapIntensity: .9 }); patch(route, ROAD, 'lyroute');
     const sol = new T.MeshStandardMaterial({ roughness: .95, metalness: 0, side: DS }); patch(sol, `{ float d = length(vViewPosition), k = 1.0 - smoothstep(10.0, 45.0, d); float gl = dot(texture2D(uAs, vW.xz * .42).rgb, vec3(.333)); diffuseColor.rgb *= mix(1.0, clamp(gl / .16, .5, 1.6), k * .55) * .36; }`, 'lysol');
+    const paroi = new T.MeshStandardMaterial({ roughness: .95, metalness: 0, side: DS }); patch(paroi, `{ float d = length(vViewPosition), k = 1.0 - smoothstep(10.0, 45.0, d); float gl = dot(texture2D(uAs, vW.xz * .42).rgb, vec3(.333)); diffuseColor.rgb *= mix(1.0, clamp(gl / .16, .5, 1.6), k * .55) * .36; }`, 'lysol2');   // tranchées : grandes parois photographiées, lumière du ciel surtout
     const tx = (n) => { const t = new T.TextureLoader().load(DIR + n); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };
     const m = {
-      photo, road: route, sol, musee: patch(new T.MeshStandardMaterial({ roughness: .42, metalness: .30, side: DS }), 'diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.04)) * vec3(.56, .56, .555);', 'lymusee'),
+      photo, road: route, sol, paroi, musee: patch(new T.MeshStandardMaterial({ roughness: .42, metalness: .30, side: DS }), 'diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.04)) * vec3(.56, .56, .555);', 'lymusee'),
       muret: new T.MeshLambertMaterial({ map: tx('muret.webp'), vertexColors: true, side: DS }), mur: new T.MeshLambertMaterial({ map: tx('mur.webp'), vertexColors: true, side: DS }), tag: new T.MeshLambertMaterial({ map: tx('tag.webp'), vertexColors: true, side: DS }), mural: new T.MeshLambertMaterial({ map: tx('mural.webp'), vertexColors: true, side: DS }),
       struct: null, concrete: new T.MeshLambertMaterial({ vertexColors: true, side: DS }), metal: new T.MeshPhongMaterial({ vertexColors: true, shininess: 40, specular: 0x333333, side: DS }),
       lumi: new T.MeshBasicMaterial({ vertexColors: true, side: DS, fog: false }), lamp: new T.MeshBasicMaterial({ color: 0x3a3f45 }), tunnelLight: new T.MeshBasicMaterial({ color: 0xffdfa0 }),
@@ -130,9 +133,9 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
   // ---------- décor permanent : fleuve, quartiers à plus de 130 m, collines, horizon ----------
   fixe() {
     const T = this.T, G = this.loin = new T.Group(); this.scene.add(G);
-    const e = new T.Mesh(new T.PlaneGeometry(5200, 5900, 1, 1).rotateX(-Math.PI / 2), this.mats.eau); e.position.set(600, EAU, -850); e.receiveShadow = false; G.add(e);
+    const e = new T.Mesh(new T.PlaneGeometry(5200, 5900, 1, 1).rotateX(-Math.PI / 2), this.mats.eau); e.position.set(600, EAU, -850); e.receiveShadow = false; G.add(e); this.eaux = [e];
     // au sud de l'Yzeron, le sol passe sous la cote du fleuve : l'eau suit les vraies rives
-    { const g = new T.BufferGeometry(), p = []; for (let i = 0; i < LS_EAU[0].length; i += 2) p.push(LS_EAU[0][i], EAU, LS_EAU[0][i + 1]); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(p.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); g.setIndex(LS_EAU[1]); const m = new T.Mesh(g, this.mats.eau); G.add(m); }
+    { const g = new T.BufferGeometry(), p = []; for (let i = 0; i < LS_EAU[0].length; i += 2) p.push(LS_EAU[0][i], EAU, LS_EAU[0][i + 1]); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(p.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); g.setIndex(LS_EAU[1]); const m = new T.Mesh(g, this.mats.eau); G.add(m); this.eaux.push(m); }
     this.pretLoin = Promise.all([this.essai(async () => { const m = await this.immeubles('musee', this.mats.mus); m.receiveShadow = false; G.add(m); return m; }), this.fond('loin')]);
   }
 
@@ -143,7 +146,8 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
   }
   fondsMaj(s) {
     // [nom, affiché de, à, chargé de, à] ; « loin » sert aussi à préparer le retour au départ
-    const Z = [['loin', -1e9, 3090, -1e9, 3400], ['sud', 3090, 6990, 2300, 7300], ['est', 6990, 10900, 6150, 11200], ['par', 10900, 14250, 10050, 14600], ['bron', 14250, 18060, 13350, 18400], ['soie', 18060, 21150, 17150, 21350], ['nord', 21150, 1e9, 20350, 1e9]];
+    const Z = [['loin', -1e9, 3090, -1e9, 3400], ['sud', 3090, 6990, 2300, 7300], ['est', 6990, 10900, 6150, 11200], ['par', 10900, 14250, 10050, 14600], ['bron', 14250, 18060, 13350, 18400], ['soie', 18060, 21150, 17150, 21350], ['nord', 21150, 26000, 20350, 26200], ['caluire', 26000, 1e9, 27000, 30900]];
+    for (const e of this.eaux) e.visible = s < 24700 || s > 30300;   /* le Rhône passe au-dessus du tunnel de Caluire */
     for (const [n, a, b, c, d] of Z) { if (s > a && s <= b) this.fondVu = n; if (s > c && s < d || n === 'loin' && s > LY_LONG - 500) this.fond(n); }
     for (const [n, , , c, d] of Z) { const F = this.fonds[n]; if (!F) continue; F.g.visible = n === this.fondVu; if (n !== this.fondVu && (s < c - 250 && s > 60 || s > d + 150) && !(n === 'loin' && s > LY_LONG - 700)) { F.mort = true; this.loin.remove(F.g); F.g.traverse((o) => { if (o.userData.t) { o.userData.t.dispose(); o.geometry.dispose(); o.material.dispose(); } }); delete this.fonds[n]; } }
   }
@@ -185,16 +189,16 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     this.bords(ctx); this.candelabres(ctx); this.ponts(ctx); this.portiques(ctx); this.treillis(ctx); this.vegetation(ctx);
     for (const n in B) { const geo = B[n].build(T); if (!geo) continue; c.geoms.push(geo); const m = new T.Mesh(geo, this.mats[n]); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); }
     const L = this.o.liste, pose = (m) => { if (!m) return; if (c.mort) { m.userData.t.dispose(); m.geometry.dispose(); return; } g.add(m); };
-    c.pret = Promise.all([this.essai(() => this.chaussee(ctx)).then(pose), L.s.includes(k) && this.essai(() => this.tuile('s' + k, this.mats.sol)).then(pose), L.q?.includes(k) && this.essai(() => this.quai(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.geoms.push(m.geometry); g.add(m); }), L.i?.includes(k) && this.essai(() => this.immeubles(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.imm = m; c.geoms.push(m.geometry); g.add(m); }), L.b.includes(k) && this.essai(() => this.tuile('b' + k, this.mats.photo)).then((m) => { if (m) c.bat = m; pose(m); })]);
+    c.pret = Promise.all([this.essai(() => this.chaussee(ctx)).then(pose), L.s.includes(k) && this.essai(() => this.tuile('s' + k, k >= 282 ? this.mats.paroi : this.mats.sol)).then(pose), L.q?.includes(k) && this.essai(() => this.quai(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.geoms.push(m.geometry); g.add(m); }), L.i?.includes(k) && this.essai(() => this.immeubles(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.imm = m; c.geoms.push(m.geometry); g.add(m); }), L.b.includes(k) && this.essai(() => this.tuile('b' + k, this.mats.photo)).then((m) => { if (m) c.bat = m; pose(m); })]);
     return c;
   }
   // chaussée : bande texturée par l'image réelle redressée le long de l'axe
   async chaussee(ctx) {
-    const T = this.T, { k, s0, rows } = ctx, a = LY_RT[0][k], H = LY_RT[1][k] * .06, t = await new Promise((ok, ko) => this.o.ktx.load(DIR + 'r' + k + '.ktx2', ok, undefined, ko)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16;
+    const T = this.T, { k, s0, rows } = ctx, a = LY_RT[0][k], H = LY_RT[1][k] * .06, t = await new Promise((ok, ko) => this.o.ktx.load(DIR + 'r' + (LK_RT[k] || k) + '.ktx2', ok, undefined, ko)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16;
     const p = [], u = [], n = [], ix = [], cols = 12; let v = 0; const large = s0 >= 2100 && s0 < 2500;
     const est = s0 >= EST0, face = rows.map((r) => !est || faceA(r.s) > 0);
     for (const r of rows) {
-      if (est) { const L0 = Math.max(-22, lyTab('BL', r.s) - .55), R1 = r.s >= 7604 && r.s <= 7618 || r.s >= 8430 && r.s <= 8485 || r.s >= 9420 && r.s <= 9467 || r.s >= 10756 && r.s <= 10792 || r.s >= 12080 && r.s <= 12171 || r.s >= 14138 && r.s <= 14172 ? r.SR + .4 : lyTab('BR', r.s) + (r.s > 15400 && r.s < 15434 ? 1.9 : r.s > 15699 && r.s < 15709 ? 1.2 : .45), n0 = Math.min(r.NO - 1.75, L0 - .3), n1 = Math.min(L0 - .05, r.NI + .55); for (let i = 0; i <= cols * 2 + 1; i++) { const N = i <= cols, f = (N ? i : i - cols - 1) / cols, l = N ? lerp(n0, n1, f) : lerp(L0, R1, f), q = P(r, l, N ? r.hN : r.h); p.push(q[0], q[1], q[2]); u.push((r.s - s0) / 100, (l - a) / H); n.push(0, 1, 0); } continue; }
+      if (est) { const L0 = Math.max(-22, lyTab('BL', r.s) - .55), R1 = r.s >= 30014 && r.s <= 30070 ? 14 : r.s >= 7604 && r.s <= 7618 || r.s >= 8430 && r.s <= 8485 || r.s >= 9420 && r.s <= 9467 || r.s >= 10756 && r.s <= 10792 || r.s >= 12080 && r.s <= 12171 || r.s >= 14138 && r.s <= 14172 ? r.SR + .4 : lyTab('BR', r.s) + (r.s > 15400 && r.s < 15434 ? 1.9 : r.s > 15699 && r.s < 15709 ? 1.2 : .45), n0 = Math.min(r.NO - 1.75, L0 - .3), n1 = Math.min(L0 - .05, r.NI + .55); for (let i = 0; i <= cols * 2 + 1; i++) { const N = i <= cols, f = (N ? i : i - cols - 1) / cols, l = N ? lerp(n0, n1, f) : lerp(L0, R1, f), q = P(r, l, N ? r.hN : r.h); p.push(q[0], q[1], q[2]); u.push((r.s - s0) / 100, (l - a) / H); n.push(0, 1, 0); } continue; }
       const nord = [], sud = [], gN = large && r.s > 2230 && r.s < 2432 ? 4.4 : 1.25, gS = large && r.s > 2205 && r.s < 2415 ? 4.6 : (r.s >= 4160 && r.s <= 4212) || (r.s >= 5250 && r.s <= 5287) || (r.s >= 6255 && r.s <= 6348) ? .3 : 1.35 + lyEp(r.s) * .8;
       for (let i = 0; i <= cols; i++) { const f = i / cols; nord.push([lerp(r.NO - gN, r.NI + .55, f), r.hN]); sud.push([lerp(.05, r.SR + gS, f), r.h]); }
       for (const [l, y] of [...nord, ...sud]) { const q = P(r, l, y); p.push(q[0], q[1], q[2]); u.push((r.s - s0) / 100, (l - a) / H); n.push(0, 1, 0); }
@@ -203,7 +207,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     // chaussée du milieu, à une autre hauteur que ses voisines (échangeur de Parilly → Bron)
     if (est) { let b0 = -1; for (const r of rows) { const M = milieu(r.s); if (!M) { b0 = -1; continue; } const b = p.length / 3; for (let i = 0; i <= 4; i++) { const l = lerp(M.l0 + .1, M.l1 - .1, i / 4), q = P(r, l, M.y); p.push(q[0], q[1], q[2]); u.push((r.s - s0) / 100, (l - a) / H); n.push(0, 1, 0); } if (b0 >= 0) for (let i = 0; i < 4; i++) ix.push(b0 + i, b0 + i + 1, b + i + 1, b0 + i, b + i + 1, b + i); b0 = b; } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setIndex(ix); g.computeBoundingSphere();
-    const mt = this.avec(this.mats.road, t); mt.side = T.DoubleSide; if (s0 >= 24500) { const c = []; for (const r of rows) { const e = clamp((r.s - TUN0) / 14, 0, 1), k = lerp(1, .8, e); for (let i = 0; i < m; i++) c.push(k * lerp(1, 1, e), k * lerp(1, .60, e), k * lerp(1, .24, e)); } while (c.length < p.length) c.push(1, 1, 1); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); mt.vertexColors = true; mt.emissive.setRGB(1, 1, 1); mt.emissiveIntensity = 0; mt.tun = true; }   /* éclairage orangé du tunnel */ const M = new T.Mesh(g, mt); M.receiveShadow = true; M.userData.t = t; ctx.c.route = mt; return M;
+    const mt = this.avec(this.mats.road, t); mt.side = T.DoubleSide; if (s0 >= 24500) { const c = []; for (const r of rows) { const e = eclairage(r.s); for (let i = 0; i < m; i++) c.push(...e); } while (c.length < p.length) c.push(1, 1, 1); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); mt.vertexColors = true; mt.emissive.setRGB(1, 1, 1); mt.emissiveIntensity = 0; mt.tun = true; }   /* éclairage orangé du tunnel */ const M = new T.Mesh(g, mt); M.receiveShadow = true; M.userData.t = t; ctx.c.route = mt; return M;
   }
 
   // muret béton (profil DBA) : x0 = pied côté route, sg = +1 si la route est à gauche du muret
@@ -226,7 +230,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
 
   // ---------- rives : murets, murs de soutènement, garde-corps ----------
   bords(ctx) {
-    if (ctx.s0 >= NORD0) { bordsNord(this, ctx); return; } if (ctx.s0 >= SOIE0) { bordsSoie(this, ctx); return; } if (ctx.s0 >= BRON0) { bordsBron(this, ctx); return; }
+    if (ctx.s0 >= CAL0) { bordsCal(this, ctx); return; } if (ctx.s0 >= NORD0) { bordsNord(this, ctx); return; } if (ctx.s0 >= SOIE0) { bordsSoie(this, ctx); return; } if (ctx.s0 >= BRON0) { bordsBron(this, ctx); return; }
     if (ctx.s0 >= PAR0) { bordsPar(this, ctx); return; }
     if (ctx.s0 >= EST0) { bordsEst(this, ctx); return; }
     const inS = (q) => q >= ctx.s0 && q < ctx.s1; const { rows, B } = ctx, dans = (s, ...L) => L.some(([a, b]) => s >= a && s <= b), hh = (r) => r.h, hN = (r) => r.hN;
@@ -291,7 +295,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     // quai : mâts fins à double crosse, un feu sur la rue, un feu plus bas sur le trottoir
     for (const [s, l, y] of LY_LAMPES) { if (s < ctx.s0 || s >= ctx.s1) continue; const r = this.rangee(s), c = rgb(0x4c5254), e = s > 2500 ? 7.5 : 8.6; boxAt(B.metal, r, l, y, .24, .9, .24, c); boxAt(B.metal, r, l, y + .9, .13, e - .9, .13, c);
       this.barre(B.metal, P(r, l, y + e - .1), P(r, l - 1.7, y + e + .22), .07, c); boxAt(B.metal, r, l - 1.95, y + e + .16, .72, .09, .26, c); pts.push(...P(r, l - 1.95, y + e + .1)); if (s < 2500) { this.barre(B.metal, P(r, l, y + 5.2), P(r, l + .9, y + 5.35), .06, c); boxAt(B.metal, r, l + 1.1, y + 5.3, .5, .08, .22, c); pts.push(...P(r, l + 1.1, y + 5.24)); } }
-    if (ctx.s0 >= NORD0) lampesNord(this, ctx, pts); else if (ctx.s0 >= SOIE0) lampesSoie(this, ctx, pts); else if (ctx.s0 >= BRON0) lampesBron(this, ctx, pts); else if (ctx.s0 >= PAR0) lampesPar(this, ctx, pts); else if (ctx.s0 >= EST0) lampesEst(this, ctx, pts);
+    if (ctx.s0 >= CAL0) lampesCal(this, ctx, pts); else if (ctx.s0 >= NORD0) lampesNord(this, ctx, pts); else if (ctx.s0 >= SOIE0) lampesSoie(this, ctx, pts); else if (ctx.s0 >= BRON0) lampesBron(this, ctx, pts); else if (ctx.s0 >= PAR0) lampesPar(this, ctx, pts); else if (ctx.s0 >= EST0) lampesEst(this, ctx, pts);
     if (pts.length) { const T = this.T, g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); ctx.c.geoms.push(g); ctx.g.add(new T.Points(g, this.mats.lampGlow)); }
   }
 
@@ -362,7 +366,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     if (o.ech) for (const e of [-.3, .3]) { const q = this.rangee(s + e); boxAt(B.metal, q, o.ech, y + 2, .04, h, .04, c); }
   }
   portiques(ctx) {
-    const { B } = ctx, T = this.T, inn = (s) => s >= ctx.s0 && s < ctx.s1, SR = (s) => lyTab('SR', s) + 1.75, G = (s) => -.05; if (ctx.s0 >= NORD0) { portiquesNord(this, ctx); return; } if (ctx.s0 >= SOIE0) { portiquesSoie(this, ctx); return; } if (ctx.s0 >= BRON0) { portiquesBron(this, ctx); return; } if (ctx.s0 >= PAR0) { portiquesPar(this, ctx); return; } if (ctx.s0 >= EST0) { portiquesEst(this, ctx); return; } if (ctx.s0 >= SUD0) { portiquesSud(this, ctx); return; }
+    const { B } = ctx, T = this.T, inn = (s) => s >= ctx.s0 && s < ctx.s1, SR = (s) => lyTab('SR', s) + 1.75, G = (s) => -.05; if (ctx.s0 >= CAL0) { portiquesCal(this, ctx); return; } if (ctx.s0 >= NORD0) { portiquesNord(this, ctx); return; } if (ctx.s0 >= SOIE0) { portiquesSoie(this, ctx); return; } if (ctx.s0 >= BRON0) { portiquesBron(this, ctx); return; } if (ctx.s0 >= PAR0) { portiquesPar(this, ctx); return; } if (ctx.s0 >= EST0) { portiquesEst(this, ctx); return; } if (ctx.s0 >= SUD0) { portiquesSud(this, ctx); return; }
 // v68 : relevé 2026 (Street View, mai et juin). pile() empile des plaques séparées, de bas en haut
     const pile = (q, x, y, L, w) => { for (const o of L) { const t = ligneLyon(T, { w, ...o }); this.plaque(ctx, this.rangee(q), x, y + t.h / 2, t.tex, t.w, t.h, false, .05); y += t.h + .05; } return y; };
     const CONF = (tete) => [{ musee: ['musée des', 'confluences'], h: .8 }, { t: ['LA CONFLUENCE'], g: 1, h: .52 }, { t: ['GERLAND'], g: 1, h: .52 }, { num: '1.3', h: .78, ...tete }], OUL = (d) => [{ t: ['OULLINS-CENTRE', 'LA MULATIÈRE'], g: 1, h: .84 }, { num: '2', dist: d, h: .74 }];
