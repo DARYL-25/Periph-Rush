@@ -50,26 +50,28 @@ export class Wildlife {
   }
 
   reset() { this.birds = []; this.items = []; this.nextBirds = 250; }
+  // v88 : à ciel ouvert, sans pont ni tunnel à moins de 45 m
+  dehors(s) { const t = this.track, L = t.length; for (const d of [0, -45, 45, -22, 22]) if (t.coverAt(wrap(s + d, L))) return false; return true; }
 
   // ---------- apparition ----------
   spawnFlock(player, hour) {
     const t = this.track, L = t.length, p = this._p;
     const s0 = wrap(player.s + 180 + this.rand() * 160, L);
-    const cover = !!t.coverAt(s0);
+    if (!this.dehors(s0)) { this.nextBirds = 80; return; }   // ni sous les ponts, ni dans les tunnels
     t.pointAt(s0, p);
     const edge = t.mainEdgeAt(s0);
     const n = 4 + Math.floor(this.rand() * 7);
-    // sous un pont : sur la chaussée de droite ; sinon sur la bande d'arrêt / le pied du mur
+    // sur la bande d'arrêt ou au pied du mur
     for (let i = 0; i < n && this.birds.length < this.N; i++) {
-      const s = wrap(s0 + (this.rand() - 0.5) * 10, L), lat = cover ? edge - 1 - this.rand() * 4 : edge - 0.6 + this.rand() * 1.0;
+      const s = wrap(s0 + (this.rand() - 0.5) * 10, L), lat = edge - 0.6 + this.rand() * 1.0;
       this.birds.push({ s, lat, y: null, vy: 0, vs: 0, vl: 0, fly: false, ph: this.rand() * 6, peck: this.rand() * 3, yaw: this.rand() * 6.28, life: 0 });
     }
     void hour;
   }
   spawnDebris(player, autumn) {
     const t = this.track, L = t.length;
-    const s = wrap(player.s + 40 + this.rand() * 140, L), edge = t.mainEdgeAt(s);
-    const bag = this.rand() < (autumn ? 0.12 : 0.45);
+    const s = wrap(player.s + 60 + this.rand() * 140, L), edge = t.mainEdgeAt(s); if (t.coverAt(s)) return;
+    const bag = this.rand() < (autumn ? 0.12 : this.vent ? 0.5 : 0.35);
     const lat = this.rand() < 0.7 ? edge - this.rand() * 3 : 1 + this.rand() * (edge - 2);
     const it = { s, lat, h: 0.02, vs: 0, vl: 0, vy: 0, spin: 0, rx: this.rand() * 6, ry: this.rand() * 6, bag, size: bag ? 0.45 + this.rand() * 0.25 : 0.12 + this.rand() * 0.08, life: 0, falling: false };
     if (bag) this._c.setHSL(0, 0, 0.88 + this.rand() * 0.1); else this._c.setHSL(0.05 + this.rand() * 0.07, 0.6 + this.rand() * 0.3, 0.32 + this.rand() * 0.2);
@@ -91,12 +93,14 @@ export class Wildlife {
     const hour = ambience?.hour ?? 14, day = hour > 6.5 && hour < 21.5, rain = ambience?.rainAmt || 0;
     const autumn = this.season === 'automne';
     this.windT += dt;
-    const wind = 0.6 + 0.6 * Math.sin(this.windT * 0.13) + 0.4 * Math.sin(this.windT * 0.71);
+    // v88 : papiers et sacs seulement les jours de vent ; par temps calme, un de loin en loin
+    const force = ambience?.vent ?? 0, vent = this.vent = force > .5;
+    const wind = (vent ? .9 + force : .35) * (0.6 + 0.6 * Math.sin(this.windT * 0.13) + 0.4 * Math.sin(this.windT * 0.71));
     // apparitions
     this.nextBirds -= Math.max(player.v, 4) * dt;
     if (day && rain < 0.4 && this.nextBirds <= 0) { this.nextBirds = 600 + this.rand() * 900; this.spawnFlock(player, hour); }
-    if (this.items.length < 26 && this.rand() < dt * (autumn ? 1.8 : 0.5) * (1 + wind)) this.spawnDebris(player, autumn);
-    if (autumn && this.items.length < 70 && this.rand() < dt * 2.2 * (0.6 + wind)) this.spawnFallingLeaf(player);
+    if (this.items.length < (vent ? 16 : 3) && this.rand() < dt * (vent ? (autumn ? 1.4 : .35) : autumn ? .25 : .006)) this.spawnDebris(player, autumn);
+    if (autumn && this.items.length < (vent ? 70 : 34) && this.rand() < dt * (vent ? 2.2 : .8) * (0.6 + Math.max(0, wind))) this.spawnFallingLeaf(player);
 
     // véhicules proches (souffle) : joueur + PNJ à moins de 60 m
     const movers = [{ s: player.s, lat: player.lat, v: player.v, heavy: false }];
@@ -108,7 +112,7 @@ export class Wildlife {
       const b = this.birds[i];
       b.life += dt;
       const d = loopDelta(b.s, player.s, L);
-      if (d < -40 || d > 600 || b.life > 120) { this.birds.splice(i, 1); continue; }
+      if (d < -40 || d > 600 || b.life > 120 || t.coverAt(b.s)) { this.birds.splice(i, 1); continue; }
       if (!b.fly) {
         for (const m of movers) { const dd = loopDelta(b.s, m.s, L); if (dd > -3 && dd < 14 + m.v * 0.9 && Math.abs(m.lat - b.lat) < 6) { b.fly = true; b.vy = 2.5 + this.rand() * 1.5; b.vs = m.v * 0.35 + 2 + this.rand() * 3; b.vl = (b.lat > m.lat ? 1 : -1) * (2 + this.rand() * 3); break; } }
         b.peck += dt;

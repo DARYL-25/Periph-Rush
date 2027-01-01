@@ -73,6 +73,4 @@ export function portiquesPar(w, ctx) {
   const pot = (s, l, L, h = 2.1) => { if (!inn(s)) return; const r = w.rangee(s), y1 = l > BR(s) + .5 ? Math.min(r.h, r.gR) : r.h; let y = y1 + h; for (const t of L) { const k = t.k || 1; w.plaque(ctx, w.rangee(s - .1), l, y + t.h * k / 2, t.tex, t.w * k, t.h * k, false, 0); y += t.h * k + .08; } boxAt(B.metal, r, l, y1 - .3, .09, y - y1 + .3, .09, rgb(0x8f9598)); };
   const D = (v) => ({ ...disque(T, v), k: 1.15 }), dep = D('dep'), d50 = D('50'), d70 = D('70'), ced = { ...disque(T, 'cedez'), k: 1.1 };
   pot(10872, 12.0, [d70, dep]); pot(10872, -.55, [d70], 1.9); pot(11060, 22.6, [d50], 2); pot(11396, 13.1, [ced], 1.9); pot(11560, 18.0, [d70], 1.9); pot(11960, 19.6, [d70], 2); pot(12188, 26.2, [d50], 2); pot(12470, 26.6, [d50], 2); pot(12860, 29.6, [d50], 2); pot(13244, 20.6, [ced], 1.8); pot(13320, 26.4, [d70], 2); pot(13420, 20.8, [d70, dep], 1.9); pot(13560, 18.0, [d70], 2); pot(13740, 22.0, [d70], 2);
-  // radar fixe annoncé puis cabine
-  if (inn(13508)) { const r = w.rangee(13508); boxAt(B.metal, r, 18.4, Math.min(r.h, r.gR) - .1, .75, 1.5, .75, rgb(0xa9adae)); boxAt(B.metal, w.rangee(13507.6), 18.4, Math.min(r.h, r.gR) + .75, .5, .32, .04, rgb(0x16181a)); }
 }

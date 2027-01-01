@@ -16,6 +16,7 @@ import { Cockpit } from './cockpit.js';
 import { Feel } from './feel.js';
 import { RampLife } from './ambient.js';
 import { Wildlife } from './wildlife.js';
+import { Trains } from './lyon-trains.js';
 
 export class Game {
   constructor({ THREE, scene, track, world, traffic, events, player, ambience, score, ui, audio }) {
@@ -32,6 +33,7 @@ export class Game {
     this.feel = new Feel(this);
     this.rampLife = new RampLife(THREE, scene, track);
     this.wildlife = new Wildlife(THREE, scene, track);   // v27 : pigeons, feuilles, sacs plastique
+    this.trains = track.lyon ? new Trains(THREE, scene, track, world) : null;   // v88 : TER et TGV sur les voies proches
     traffic.rampLife = this.rampLife;
     world.eventsRef = events;
     player.onLap = (lap) => this.onLap(lap);
@@ -102,7 +104,7 @@ export class Game {
     this.police.reset();
     this.feel.reset();
     this.rampLife.reset();
-    this.wildlife.reset();
+    this.wildlife.reset(); this.trains?.vider();
     const set = this.ui.prog.data.settings;
     this.traffic.level = set.traffic ?? 1;
     this.world.trafficLevel = this.traffic.level;
@@ -210,7 +212,7 @@ export class Game {
     this.rampLife.hour = this.ambience.hour;
     this.rampLife.update(dt, this.player, this.traffic, this.events);
     this.events.update(dt, this.player, this.traffic);
-    this.wildlife.update(dt, this.player, this.traffic, this.ambience);
+    this.wildlife.update(dt, this.player, this.traffic, this.ambience); this.trains?.update(dt, this.player, this.audio, Math.min(1, this.world.mats?.bld?.emissiveIntensity || 0));
     if (this.state === 'running') {
       const st = this.ui.prog.data.settings;
       this.rules.radarsOn = st.radars !== false;

@@ -217,6 +217,8 @@ export class Ambience {
     // v24 : neige (rare, en hiver — ou forcée dans les réglages) ; grêle par épisodes courts
     const month = new Date().getMonth();
     const winter = month === 11 || month <= 1;
+    // v88 : un jour sur six est venteux (un sur trois sous la pluie) ; sinon, l'air est calme
+    this.vent = Math.random() < (weather === 'pluie' ? .33 : .16) ? .65 + Math.random() * .35 : Math.random() * .25;
     this.snowTarget = weather === 'neige' || (weather === 'auto' && winter && rand() < 0.1) ? 0.6 + rand() * 0.35 : 0;
     this.snowAmt = this.snowTarget;
     this.snowCover = this.snowTarget > 0 ? 0.7 : 0;

@@ -46,6 +46,14 @@ export const DEPTS = Object.keys(REGION_OF).sort();
 export const DEPT_W = DEPTS.map((d) =>
   IDF_W[d] ?? (HOT.includes(d) ? 2.1 : WARM.includes(d) ? 0.75 : d.length === 3 ? 0.07 : 0.3));
 
+// v88 : autour de Lyon, plaques de la région — le Rhône d'abord, puis l'Ain, la Haute-Savoie, l'Isère, la Drôme, la Loire et la Saône-et-Loire
+const LYON_W = { 69: 52, '01': 13, 74: 9, 38: 7.5, 26: 5.5, 42: 5, 71: 4 };
+// tirage du lot partagé, du plus au moins fréquent quelle que soit la taille du lot (x : n'importe où en France)
+const LYON_LOT = '69 01 69 74 69 38 69 01 69 26 42 71 69 x 69 01 69 74 69 69 38 69 01 69 x 69 26 74 69 01 69 42 69 38 69 x 69 01 69 74 69 71 69 01'.split(' ');
+let lyon = false;
+export function plaquesLyon() { lyon = true; DEPTS.forEach((d, i) => { DEPT_W[i] = LYON_W[d] ?? .06; }); [18, 9, 9, 30, 14, 8, 8].forEach((v, i) => { COUNTRY_W[i] = v; }); }   // étrangers : la Suisse d'abord
+
+
 // ---------------------------------------------------------------
 // Pays étrangers et pondération (part totale FOREIGN_RATE)
 // ---------------------------------------------------------------
@@ -667,7 +675,7 @@ export class PlatePool {
       this.by[c] = [];
       const k = Math.max(c === 'F' ? 12 : 1, Math.round(n * Math.min(1, scale)));
       for (let i = 0; i < k; i++) {
-        const { canvas, text } = DRAW[c](rand);
+        const lot = lyon && c === 'F' ? LYON_LOT[i % LYON_LOT.length] : null, { canvas, text } = DRAW[c](rand, lot && lot !== 'x' ? lot : lot ? pick(rand, DEPTS) : undefined);
         const tex = new THREE.CanvasTexture(canvas);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 4;

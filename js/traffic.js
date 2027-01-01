@@ -24,7 +24,7 @@ export function parcEnCirculation(ids) { CAR_IDS.forEach((id, i) => { CAR_W[i] =
 const MOTO_IDS = TRAFFIC_IDS.filter((id) => CATALOG[id].kind === 'moto');
 const MOTO_W = MOTO_IDS.map((id) => CATALOG[id].w);
 const SPORT_IDS = ['furia'];
-const HEAVY = ['bus', 'bus_noct', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'trafic', 'semi', 'semi_pv', 'semi_cit', 'semi_frigo', 'u6', 'u10', 'u14', 'u17', 'patrouilleur', 'dirce', 'autor'];
+const HEAVY = ['bus', 'bus_noct', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'trafic', 'semi', 'semi_pv', 'semi_cit', 'semi_frigo', 'u6', 'u10', 'u14', 'u17', 'patrouilleur', 'dirce', 'autor', 'bus_tcl', 'bus_tcl2'];
 const EMERG_IDS = ['police', 'police', 'police', 'samu', 'smur', 'pompiers'];   // v47 : les CRS ont leur propre rythme (spawnCRS)
 
 // niveaux de trafic : 0 fluide · 1 chargé · 3 dense (accordéon) · 2 heure de pointe (très bouché)
@@ -1416,6 +1416,8 @@ export class Traffic {
 
   startLaneChange(n, target) {
     if (target === n.laneTo) return;
+    // v88 : jamais vers une voie neutralisée, même pour suivre son itinéraire ou viser sa sortie
+    if (this.track.lyon && this.evL?.length && this.laneClosedAt(n.s, target, 90) && !this.laneClosedAt(n.s, n.lane, 90)) return;
     n.laneFrom = n.lane;
     n.laneTo = target;
     n.laneT = 0;

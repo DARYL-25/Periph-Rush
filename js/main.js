@@ -9,7 +9,7 @@ import { cineThree, CineEnv, CinePipeline, CoverMap, CU } from './cine.js';
 import { CFG } from './config.js';
 import { rng } from './utils.js';
 import { Track } from './track.js';
-import { PlatePool } from './plates.js';
+import { PlatePool, plaquesLyon } from './plates.js';
 import { Mirror } from './mirror.js';
 import { Fleet } from './fleet.js';
 import { VehicleFactory, CATALOG, PARC, PLAYER_IDS, teinte, tirageParc, ajouterModeles } from './vehicles.js';
@@ -105,6 +105,7 @@ async function boot() {
   const track = LYON ? new LyonTrack() : new Track();
 
   await step(30, 'Immatriculations préfecture…');
+  if (LYON) plaquesLyon();
   const plates = new PlatePool(THREE, rng(777));
   if (LYON) ajouterModeles(CATALOGUE86);
   const factory = new VehicleFactory(THREE, plates);

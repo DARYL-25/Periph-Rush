@@ -180,6 +180,12 @@ export class GameAudio {
     });
   }
   rain(a) { if (!this.ctx) return; const ck = this.env.cockpit; this.to(this.L.pluie.g.gain, a * (ck ? 0.10 : 0.34), 0.4); this.to(this.L.pluie.f.frequency, ck ? 1500 : 14000, 0.4); this.to(this.L.pluie_toit.g.gain, a * (ck ? 0.42 : 0), 0.4); }
+  // v88 : roulement d'un train proche (grondement, souffle, passage des essieux sur les joints)
+  train(a, pan = 0, v = 20) {
+    if (!this.ctx) return; const ctx = this.ctx; let t = this._tr; if (!t) { if (a < .01) return; const s = ctx.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true; t = this._tr = { g: this._G(), b: this._F('lowpass', 170, .8), h: this._F('bandpass', 950, .6), hg: this._G(.10), p: ctx.createStereoPanner ? ctx.createStereoPanner() : this._G(1), n: 0 }; s.connect(t.b).connect(t.g); s.connect(t.h).connect(t.hg).connect(t.g); t.g.connect(t.p).connect(this.out); s.start(); }
+    this.to(t.g.gain, this.enabled ? a * (this.env.cockpit ? .55 : .95) : 0, .15); this.to(t.h.frequency, 700 + v * 22, .3); if (t.p.pan) this.to(t.p.pan, pan, .15);
+    if (a > .08 && ctx.currentTime > t.n) { t.n = ctx.currentTime + 18.7 / Math.max(8, v) * (t.k = !t.k ? .16 : .84); this.burst({ dur: .07, freq: 150, type: 'lowpass', q: 1.2, gain: a * .5 }); }
+  }
   cityBed(level = 1, hour = 14) { if (!this.ctx) return; this.to(this.L.ville.g.gain, this.enabled ? 0.10 * level * (hour < 6 || hour > 22.5 ? 0.45 : 1) * (this.env.cockpit ? 0.35 : 1) : 0, 1); }
   stopEngine() {
     if (!this.ctx) return; this.playerHorn(false); this.setStation('off');

@@ -24,6 +24,9 @@ export const CATALOGUE86 = {
   ambu: { ...TRAFIC, name: 'Ambulance', cols: [0xf0f1f2] },
   dirce: { ...MASTER, name: 'Patrouilleur DIR Centre-Est', cols: [0xf07a14], beacon: { x: 0.62, y: 2.385, z: 0.30 } },
   autor: { ...MASTER, name: 'Patrouilleur du périphérique nord', cols: [0xf0f1f2], beacon: { x: 0.62, y: 2.385, z: 0.30 } },
+  // v88 : autobus de l'agglomération (tools/cars/bus69.py), 12 m, trois ou deux portes
+  bus_tcl: { name: 'Bus lyonnais', kind: 'bus', dims: [12.0, 2.55, 3.23], wb: 5.9, wr: 0.48, plateR: 0.70, plateF: 0.47, cols: [0xeceeef], w: 0 },
+  bus_tcl2: { name: 'Bus lyonnais', kind: 'bus', dims: [12.0, 2.55, 3.12], wb: 5.9, wr: 0.48, plateR: 0.70, plateF: 0.47, cols: [0xeceeef], w: 0 },
 };
 export const IDS86 = Object.keys(CATALOGUE86);
 export const URGENCES69 = ['vsav69', 'vsav69', 'vsav69', 'crs_auto', 'crs_auto', 'police', 'samu69', 'samu69_j', 'smur_ly', 'crs_blanc', 'pompiers'];
@@ -31,7 +34,7 @@ export const URGENCES69 = ['vsav69', 'vsav69', 'vsav69', 'crs_auto', 'crs_auto',
 export const periphNord = (s) => s > 22360 && s < 31780;
 export const patrouilleur = (s) => (periphNord(s) ? 'autor' : 'dirce');
 // véhicules de service croisés dans le trafic ordinaire, sans urgence
-export function service69(r, s) { return r < .010 ? 'ambu' : r < .019 ? patrouilleur(s) : r < .022 ? 'crs_auto' : r < .0235 ? 'crs_blanc' : null; }
+export function service69(r, s) { return r < .010 ? 'ambu' : r < .019 ? patrouilleur(s) : r < .022 ? 'crs_auto' : r < .0235 ? 'crs_blanc' : r < .036 ? 'bus_tcl' : r < .044 ? 'bus_tcl2' : null; }
 
 // tenues : haut, bas, gilet, bandes du bas, coiffe
 const OUTFITS = {

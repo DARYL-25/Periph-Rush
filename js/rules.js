@@ -9,9 +9,10 @@
 import { CFG, MS, interfileCenter } from './config.js';
 import { wrap, loopDelta } from './utils.js';
 
-// barème : excès retenu (km/h, limite ≤ 50) → [amende €, points]
-function bareme(excess) {
-  if (excess < 20) return [135, 1];
+// barème : excès retenu (km/h) → [amende €, points] ; au-dessus de 50 km/h autorisés, le petit excès coûte 68 €
+// et, depuis 2024, un excès de moins de 5 km/h ne retire plus de point
+function bareme(excess, limite = 50) {
+  if (excess < 20) return [limite > 50 ? 68 : 135, excess < 5 ? 0 : 1];
   if (excess < 30) return [135, 2];
   if (excess < 40) return [135, 3];
   if (excess < 50) return [135, 4];
@@ -59,9 +60,9 @@ export class Rules {
         if (r.kind === 'speed' && this.radarsOn !== false) {
           const kmh = player.v * 3.6;
           this.radarsPassed++;
-          const retenue = kmh - 5; // marge technique de 5 km/h sous 100 km/h
+          const retenue = kmh - (kmh > 100 ? kmh * .05 : 5); // marge technique : 5 km/h, puis 5 % au-delà de 100 km/h
           if (retenue > CFG.SPEED_LIMIT_KMH) {
-            const [eur, pts] = bareme(retenue - CFG.SPEED_LIMIT_KMH);
+            const [eur, pts] = bareme(retenue - CFG.SPEED_LIMIT_KMH, CFG.SPEED_LIMIT_KMH);
             this.ui.flashRadar?.();
             this.audio.flash?.();
             this.radarsFlashed++;

@@ -21,7 +21,7 @@ import { LY_HAIES, LY_LAMPES, LY_SORTIES } from './lyon-quai-data.js';
 import { LS_HAIES, LS_EAU } from './lyon-sud-data.js';
 import { LE_HAIES } from './lyon-est-data.js';
 import { LP_HAIES } from './lyon-par-data.js';
-import { percer } from './lyon-trouees.js';
+import { percer, sansVoitures } from './lyon-trouees.js';
 import { tabliers } from './lyon-tabliers.js';
 import { LB_HAIES } from './lyon-bron-data.js';
 import { NORD0, bordsNord, portiquesNord, lampesNord } from './lyon-nord.js';
@@ -36,6 +36,7 @@ import { LC_HAIES } from './lyon-soie-data.js';
 import { BRON0, bordsBron, portiquesBron, lampesBron, milieu } from './lyon-bron.js';
 import { PAR0, bordsPar, portiquesPar, lampesPar } from './lyon-par.js';
 import { EST0, bordsEst, portiquesEst, lampesEst } from './lyon-est.js';
+import { LY_RADARS, radarsLyon } from './lyon-radars.js';
 import { SUD0, tpGli, bordsSud, pontsSud, portiquesSud, LAMPES_SUD } from './lyon-sud.js';
 
 const W1 = [1, 1, 1], EAU = -2.65, NC = Math.ceil(LY_FIN / 100), ecart = (k, c) => { const d = k - c; return d > NC / 2 ? d - NC : d < -NC / 2 ? d + NC : d; };
@@ -46,7 +47,7 @@ export class LyonWorld {
   constructor(THREE, scene, track, tex, outils) {
     this.T = THREE; this.scene = scene; this.track = track; this.tex = tex; this.o = outils; this.chunks = new Map(); this.trafficLevel = 1;
     this.ramps = track.ramps = new LyonRamps(track); this.survey = track.survey = { side: () => null, wideMedian: () => false, spots: [] };
-    this.skyline = null; this.radars = []; this.vms = []; this.features = [];
+    this.skyline = null; this.radars = LY_RADARS.map(({ s, name }) => ({ s, name, kind: 'speed' })); this.vms = []; this.features = [];
     this.lampU = { value: 0 }; this.sunU = { value: 1 };
     this.mats = this.materiaux();
     // arbres : même feuillage que Paris
@@ -138,7 +139,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
   fixe() {
     const T = this.T, G = this.loin = new T.Group(); this.scene.add(G);
     // nappe percée au-dessus de la trémie de Perrache, qui passe sous la cote du fleuve
-    const pl = new T.Shape([[-2000, -2100], [3200, -2100], [3200, 3800], [-2000, 3800]].map(([x, z]) => new T.Vector2(x, z))), tr = new T.Path(), bord = (q, l) => { const r = this.rangee(q < 0 ? q + LY_FIN : q); return new T.Vector2(r.x + r.rx * l, r.z + r.rz * l); }, B1 = [-330, -290, -250, -200, -150, -100, -50, 0, 30, 60, 90]; tr.setFromPoints([...B1.map((q) => bord(q, q < -250 ? 30 : q < 0 ? 42 : 17)), ...[...B1].reverse().map((q) => bord(q, q > 60 ? -24 : q < -20 ? -62 : -45))]); pl.holes.push(tr);
+    const pl = new T.Shape([[-2000, -2100], [3200, -2100], [3200, 1700], [1480, 1700], [1480, 3800], [-2000, 3800]]/* v88 : s'arrête avant la D383, qui passe sous la cote du fleuve à Saint-Fons (s 8600 → 8780) */.map(([x, z]) => new T.Vector2(x, z))), tr = new T.Path(), bord = (q, l) => { const r = this.rangee(q < 0 ? q + LY_FIN : q); return new T.Vector2(r.x + r.rx * l, r.z + r.rz * l); }, B1 = [-330, -290, -250, -200, -150, -100, -50, 0, 30, 60, 90]; tr.setFromPoints([...B1.map((q) => bord(q, q < -250 ? 30 : q < 0 ? 42 : 17)), ...[...B1].reverse().map((q) => bord(q, q > 60 ? -24 : q < -20 ? -62 : -45))]); pl.holes.push(tr);
     const eg = new T.ShapeGeometry(pl); { const a = eg.getAttribute('position'), n = eg.getAttribute('normal'); for (let i = 0; i < a.count; i++) { a.setXYZ(i, a.getX(i), 0, a.getY(i)); n.setXYZ(i, 0, 1, 0); } const ix = eg.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } }
     const e = new T.Mesh(eg, this.mats.eau); e.position.set(0, EAU, 0); e.receiveShadow = false; G.add(e); this.eaux = [e];
     // au sud de l'Yzeron, le sol passe sous la cote du fleuve : l'eau suit les vraies rives
@@ -191,10 +192,10 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     const s0 = k * 100, rows = []; for (let i = 0; i <= 20; i++) { const q = Math.min(LY_FIN, s0 + i * 5); if (!i || q > rows[rows.length - 1].s) rows.push(this.rangee(q)); }
     const B = {}; for (const n of ['muret', 'mur', 'tag', 'mural', 'metal', 'concrete', 'lumi']) B[n] = new Batch();
     const ctx = { c, B, rows, s0, s1: Math.min(LY_FIN, s0 + 100), k, rd: rng(7700 + k), g };
-    this.bords(ctx); this.candelabres(ctx); this.ponts(ctx); this.portiques(ctx); this.treillis(ctx); this.vegetation(ctx);
+    this.bords(ctx); this.candelabres(ctx); this.ponts(ctx); this.portiques(ctx); this.treillis(ctx); radarsLyon(this, ctx); this.vegetation(ctx);
     for (const n in B) { const geo = B[n].build(T); if (!geo) continue; c.geoms.push(geo); const m = new T.Mesh(geo, this.mats[n]); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); }
     const L = this.o.liste, pose = (m) => { if (!m) return; if (c.mort) { m.userData.t.dispose(); m.geometry.dispose(); return; } g.add(m); };
-    c.pret = Promise.all([this.essai(() => this.chaussee(ctx)).then(pose), L.s.includes(k) && this.essai(() => this.tuile('s' + k, k >= 282 ? this.mats.paroi : this.mats.sol)).then(pose), k === 0 && L.s.includes(NC) && this.essai(() => this.tuile('s' + NC, this.mats.paroi)).then(pose), L.q?.includes(k) && this.essai(() => this.quai(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.geoms.push(m.geometry); g.add(m); }), L.i?.includes(k) && this.essai(() => this.immeubles(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.imm = m; c.geoms.push(m.geometry); g.add(m); }), L.b.includes(k) && this.essai(() => this.tuile('b' + k, this.mats.photo)).then((m) => { if (m) c.bat = m; pose(m); })]).then(() => { if (!c.mort) this.essai(async () => percer(T, g, rows[0].x, rows[0].z, new Set([this.mats.sol, this.mats.paroi, this.mats.photo]))); });
+    c.pret = Promise.all([this.essai(() => this.chaussee(ctx)).then(pose), L.s.includes(k) && this.essai(() => this.tuile('s' + k, k >= 282 ? this.mats.paroi : this.mats.sol)).then(pose), k === 0 && L.s.includes(NC) && this.essai(() => this.tuile('s' + NC, this.mats.paroi)).then(pose), L.q?.includes(k) && this.essai(() => this.quai(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.geoms.push(m.geometry); g.add(m); }), L.i?.includes(k) && this.essai(() => this.immeubles(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } if (k === 105) sansVoitures(T, m); c.imm = m; c.geoms.push(m.geometry); g.add(m); }), L.b.includes(k) && this.essai(() => this.tuile('b' + k, this.mats.photo)).then((m) => { if (m) c.bat = m; pose(m); })]).then(() => { if (!c.mort) this.essai(async () => percer(T, g, rows[0].x, rows[0].z, new Set([this.mats.sol, this.mats.paroi, this.mats.photo]))); });
     return c;
   }
   // chaussée : bande texturée par l'image réelle redressée le long de l'axe

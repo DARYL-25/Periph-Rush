@@ -45,3 +45,11 @@ export function percer(T, groupe, x, z, sols) {
     if (maj) P.needsUpdate = true;
   });
 }
+
+// v88 : les quatre voitures blanches garées sous la D383 (volumes simples) laissent la place aux vraies rames
+export function sansVoitures(T, m) {
+  const G = [2167.5, 2251.2, 2185.7, 2327.3], P = m.geometry.attributes.position, I = m.geometry.index, v = new T.Vector3(), dx = G[2] - G[0], dz = G[3] - G[1], l = Math.hypot(dx, dz);
+  const C = m.geometry.attributes.mat4c, n = C.normalized ? 255 : 1, LC = [[196, 200, 202], [157, 160, 162], [180, 184, 185], [144, 147, 148], [141, 144, 145], [112, 115, 116], [34, 40, 46], [58, 54, 50], [53, 49, 46], [41, 38, 36]], teinte = (i) => LC.some((c) => Math.abs(C.getX(i) * n - c[0]) + Math.abs(C.getY(i) * n - c[1]) + Math.abs(C.getZ(i) * n - c[2]) < 9);
+  const dans = (i) => { v.fromBufferAttribute(P, i).applyMatrix4(m.matrix); const a = ((v.x - G[0]) * dx + (v.z - G[1]) * dz) / l, e = Math.abs((v.x - G[0]) * dz - (v.z - G[1]) * dx) / l; return a > -14 && a < l + 14 && e < 7.5 && v.y > 3.4 && teinte(i); };
+  for (let t = 0; t < I.count; t += 3) { const a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2); if (dans(a) && dans(b) && dans(c)) { I.setX(t + 1, a); I.setX(t + 2, a); } } I.needsUpdate = true;
+}
