@@ -1332,8 +1332,9 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **Papiers et oiseaux** : `ambience.vent` (tiré par partie, un jour sur six venteux) ; papiers rares par temps calme ; oiseaux jamais sous un pont ni dans un tunnel (`Wildlife.dehors`).
 - **Accidents** : `startLaneChange` refuse une voie neutralisée (avant : les voitures qui suivaient leur aiguillage vers le péage traversaient les cônes vers s 22 900).
 
-## v89 — écritures lisibles
-- `js/lisible.js` : `lisible(mat)` (panneaux de Lyon et de Paris, plaques) lit la texture plus finement, l'accentue quand elle est réduite à l'écran, épaissit l'écriture sombre sur fond clair et baisse les fonds blancs la nuit (`NUIT`, réglé par `weather.js`). Les écrans lumineux (`led`) ne sont pas baissés.
-- Lyon : `groupes()` donne à chaque panneau d'un tronçon un point fixe et un agrandissement permis (×1,5 au plus, place libre entre voisins) ; taille réelle à moins de 16 m, maximum à 60 m. Plaques des autres véhicules : ×1,35 au-delà de 10 m, taille réelle de près. À Paris, netteté seulement, tailles inchangées.
-- Finesse du rendu : départ à 1,8 comme avant, montée possible à 2 si le téléphone tient 60 images/s (`tierCap`).
+## v89 → v90 — écritures plus nettes, plaques de moto
+- **v89 refusée par Daryl** : l'agrandissement des panneaux et des plaques au loin et l'accentuation forte déformaient tout (« trop moche »). Ne pas y revenir : **jamais d'agrandissement ni de lettres épaissies**.
+- **v90** : `js/lisible.js` (`lisible(mat)`, `LIRE`) lit les textures de panneaux et de plaques un cran plus finement et relève légèrement leur contraste quand elles sont réduites à l'écran ; fonds blancs un peu moins forts la nuit (`NUIT`). Dimensions réelles partout.
+- **Plaques de moto** : `drawMoto` (`plates.js`), 210 × 130 mm sur deux lignes ; 16 plaques ajoutées sous l'atlas (`motos`, `getMoto`, indices ≥ 1000), et version moto de la plaque choisie par le joueur (`plaqueMoto`).
+- Finesse du rendu : départ à 1,8, montée possible à 2 si le téléphone tient 60 images/s (`tierCap`).
 - Contrôle : `tools/lisibilite.py <sortie.jpg> [heure]`.

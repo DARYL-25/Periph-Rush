@@ -109,7 +109,7 @@ async function boot() {
   const plates = new PlatePool(THREE, rng(777));
   if (LYON) ajouterModeles(CATALOGUE86);
   const factory = new VehicleFactory(THREE, plates);
-  ui.on('plaque', (p) => factory.setPlaque(p.ar, p.av, p.texte)); ui.poserPlaque();   // v57
+  ui.on('plaque', (p) => factory.setPlaque(p.ar, p.av, p.texte, p.mo)); ui.poserPlaque();   // v57
 
   await step(36, 'Chargement des voitures…');
   // flotte au design original (Blender) : voiture du joueur en haute définition + modèles du trafic

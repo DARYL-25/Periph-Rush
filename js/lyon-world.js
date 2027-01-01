@@ -36,7 +36,7 @@ import { LC_HAIES } from './lyon-soie-data.js';
 import { BRON0, bordsBron, portiquesBron, lampesBron, milieu } from './lyon-bron.js';
 import { PAR0, bordsPar, portiquesPar, lampesPar } from './lyon-par.js';
 import { EST0, bordsEst, portiquesEst, lampesEst } from './lyon-est.js';
-import { lisible, groupes } from './lisible.js';
+import { lisible } from './lisible.js';
 import { LY_RADARS, radarsLyon } from './lyon-radars.js';
 import { SUD0, tpGli, bordsSud, pontsSud, portiquesSud, LAMPES_SUD } from './lyon-sud.js';
 
@@ -107,7 +107,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     return m;
   }
   ambienceHooks() { return { roadMat: this.mats.road, buildingMats: this.mats.buildings, lampMat: this.mats.lamp, tunnelLightMat: this.mats.tunnelLight, lampGlowMat: this.mats.lampGlow, paintMat: this.mats.paint }; }
-  signMat(t) { const c = this.mats.signCache; if (!c.has(t)) c.set(t, lisible(new this.T.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: t.led ? 1.1 : .3, alphaTest: .5, side: this.T.FrontSide }), { pivot: true, led: !!t.led })); return c.get(t); }
+  signMat(t) { const c = this.mats.signCache; if (!c.has(t)) c.set(t, lisible(new this.T.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: t.led ? 1.1 : .3, alphaTest: .5, side: this.T.FrontSide }), { led: !!t.led })); return c.get(t); }
 
   // ---------- maillages réels compressés ----------
   async mo(f) {
@@ -194,7 +194,6 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     const B = {}; for (const n of ['muret', 'mur', 'tag', 'mural', 'metal', 'concrete', 'lumi']) B[n] = new Batch();
     const ctx = { c, B, rows, s0, s1: Math.min(LY_FIN, s0 + 100), k, rd: rng(7700 + k), g };
     this.bords(ctx); this.candelabres(ctx); this.ponts(ctx); this.portiques(ctx); this.treillis(ctx); radarsLyon(this, ctx); this.vegetation(ctx);
-    if (ctx.pan) groupes(T, ctx.pan);   // v89 : panneaux un peu plus grands au loin
     for (const n in B) { const geo = B[n].build(T); if (!geo) continue; c.geoms.push(geo); const m = new T.Mesh(geo, this.mats[n]); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); }
     const L = this.o.liste, pose = (m) => { if (!m) return; if (c.mort) { m.userData.t.dispose(); m.geometry.dispose(); return; } g.add(m); };
     c.pret = Promise.all([this.essai(() => this.chaussee(ctx)).then(pose), L.s.includes(k) && this.essai(() => this.tuile('s' + k, k >= 282 ? this.mats.paroi : this.mats.sol)).then(pose), k === 0 && L.s.includes(NC) && this.essai(() => this.tuile('s' + NC, this.mats.paroi)).then(pose), L.q?.includes(k) && this.essai(() => this.quai(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } c.geoms.push(m.geometry); g.add(m); }), L.i?.includes(k) && this.essai(() => this.immeubles(k)).then((m) => { if (!m) return; if (c.mort) { m.geometry.dispose(); return; } if (k === 105) sansVoitures(T, m); c.imm = m; c.geoms.push(m.geometry); g.add(m); }), L.b.includes(k) && this.essai(() => this.tuile('b' + k, this.mats.photo)).then((m) => { if (m) c.bat = m; pose(m); })]).then(() => { if (!c.mort) this.essai(async () => percer(T, g, rows[0].x, rows[0].z, new Set([this.mats.sol, this.mats.paroi, this.mats.photo]))); });
@@ -359,7 +358,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
 
   // ---------- portiques et panneaux ----------
   plaque(ctx, r, lat, y, tex, w, h, dos = false, ep = .08) {
-    const T = this.T, g = new T.PlaneGeometry(w, h), m = new T.Mesh(g, this.signMat(tex)), d = dos ? 1 : -1, q = P(r, lat, y); m.position.set(q[0] + r.tx * d * (ep / 2 + .02), y, q[2] + r.tz * d * (ep / 2 + .02)); m.rotation.y = Math.atan2(r.tx * d, r.tz * d); (ctx.pan ||= []).push({ s: r.s, l: lat, y, w, h, dos: !!dos, geo: g, loc: (x, yy) => [dos ? -x : x, yy, 0] }); ctx.c.geoms.push(g); ctx.g.add(m); if (ep) boxAt(ctx.B.metal, r, lat, y - h / 2, w, h, ep, rgb(0x8b9092));
+    const T = this.T, g = new T.PlaneGeometry(w, h), m = new T.Mesh(g, this.signMat(tex)), d = dos ? 1 : -1, q = P(r, lat, y); m.position.set(q[0] + r.tx * d * (ep / 2 + .02), y, q[2] + r.tz * d * (ep / 2 + .02)); m.rotation.y = Math.atan2(r.tx * d, r.tz * d); ctx.c.geoms.push(g); ctx.g.add(m); if (ep) boxAt(ctx.B.metal, r, lat, y - h / 2, w, h, ep, rgb(0x8b9092));
   }
   portique(ctx, s, l0, l1, o = {}) {
     const { B } = ctx, r = this.rangee(s), y = (l0 + l1 < 0 ? r.hN : r.h), h = o.h || 6.1, c = o.c || rgb(0xc9c7bf), hb = 1.35;

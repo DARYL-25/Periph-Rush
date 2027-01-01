@@ -108,6 +108,8 @@ export const PAYS = [
 ];
 export const paysDe = (id) => PAYS.find((p) => p.id === id) || PAYS[0];
 export const PLAQUE_DEFAUT = { pays: 'F', region: '75', graine: 75015 };
+// v90 : la même plaque au format moto (deux lignes)
+export const plaqueMoto = (pays, region, ar) => finesse(2, () => O.drawMoto(ar.text, { dept: pays === 'F' ? region : null, code: pays, voiture: ar.canvas }));
 export function dessinerPlaque(sel, avant = false) {
   const p = paysDe(sel?.pays), x = p.liste ? (p.liste.find((q) => q[0] === sel?.region) || p.liste[0])[0] : null, r = rng((sel?.graine | 0) || 1); for (let i = 0; i < 5; i++) r();
   return finesse(2, () => p.d(r, x, avant));   // v58 : dessinée deux fois plus fin que le trafic

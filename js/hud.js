@@ -2,7 +2,7 @@
 // Périph' Rush — HUD, menus et entrées (tactile multi-touch + clavier)
 // ============================================================
 
-import { PAYS, paysDe, dessinerPlaque, plaqueDebloquee, PLAQUE_DEFAUT } from './plaques-monde.js';
+import { PAYS, paysDe, dessinerPlaque, plaqueMoto, plaqueDebloquee, PLAQUE_DEFAUT } from './plaques-monde.js';
 import { CATALOG, PLAYER_IDS } from './vehicles.js';
 import { LIVREES, PASTILLE } from './livrees.js';
 import { fmtInt, fmtKm, clamp } from './utils.js';
@@ -342,7 +342,7 @@ export class UI {
     $('plaque-ok').onclick = () => { this.audio.click(); st.plaque = { ...this._pl }; this.prog.save(); this.poserPlaque(); $('plaque-sheet').classList.add('hidden'); };
     this.poserPlaque();
   }
-  poserPlaque() { const s = this.prog.data.settings.plaque, ar = dessinerPlaque(s), av = dessinerPlaque(s, true), p = paysDe(s.pays); $('tile-plaque').textContent = p.liste ? `${p.nom} · ${s.region}` : p.nom; this.emit('plaque', { ar: ar.canvas, av: av.canvas, texte: ar.text }); }
+  poserPlaque() { const s = this.prog.data.settings.plaque, ar = dessinerPlaque(s), av = dessinerPlaque(s, true), p = paysDe(s.pays); $('tile-plaque').textContent = p.liste ? `${p.nom} · ${s.region}` : p.nom; this.emit('plaque', { ar: ar.canvas, av: av.canvas, texte: ar.text, mo: plaqueMoto(p.id, s.region, ar) }); }
   openPorteSheet() {
     const list = $('porte-list');
     list.innerHTML = '';

@@ -407,6 +407,24 @@ function drawFR(rand, choix) {
   return { canvas: cv, text: txt, country: 'F', dept };
 }
 
+// v90 : plaque de moto, 210 × 130 mm, sur deux lignes : bande européenne à gauche, numéro au milieu, département à droite.
+// Pour un pays étranger (plaque choisie par le joueur), couleurs et bande sont reprises de sa plaque de voiture.
+const MW = 420, MH = 260;
+function drawMoto(txt, { dept = null, code = 'F', voiture = null } = {}) {
+  const cv = document.createElement('canvas'); cv.width = MW * ECH; cv.height = MH * ECH; const c = cv.getContext('2d'); if (ECH !== 1) c.scale(ECH, ECH);
+  let fond = ['#fbfbfc', '#e6e8eb'], encre = '#121316', bleu = true;
+  if (voiture && !dept) { const v = voiture.getContext('2d'), e = voiture.width / W, px = (x, y) => v.getImageData(Math.round(x * e), Math.round(y * e), 1, 1).data, f = px(W * .5, 9), b = px(PAD + 4, H / 2 + 42); fond = [`rgb(${f[0]},${f[1]},${f[2]})`, `rgb(${f[0] * .95 | 0},${f[1] * .95 | 0},${f[2] * .95 | 0})`]; if (f[0] + f[1] + f[2] < 300) encre = '#f1f3f5'; bleu = b[2] > 110 && b[2] > b[0] * 1.6; }
+  c.fillStyle = '#c3c6ca'; c.beginPath(); c.roundRect(0, 0, MW, MH, 14); c.fill(); const g = c.createLinearGradient(0, 0, 0, MH); g.addColorStop(0, fond[0]); g.addColorStop(1, fond[1]); c.fillStyle = g; c.beginPath(); c.roundRect(3, 3, MW - 6, MH - 6, 12); c.fill();
+  const B = 50, P = 10; let x0 = P + 12, x1 = MW - P - 12;
+  if (bleu) { c.fillStyle = '#1f4fb0'; c.beginPath(); c.roundRect(P, P, B, MH - 2 * P, [8, 0, 0, 8]); c.fill(); c.fillStyle = '#ffd400'; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; star5(c, P + B / 2 + Math.cos(a) * 16, 62 + Math.sin(a) * 16, 3.8); }
+    c.strokeStyle = c.fillStyle = '#ffffff'; const n = code.length, w = n > 2 ? 12 : n > 1 ? 18 : 26, h = n > 2 ? 32 : 48; for (let i = 0; i < n; i++) glyph(c, code[i], P + B / 2 - (n * (w + 3) - 3) / 2 + i * (w + 3), 176, w, h, n > 2 ? 4.5 : 7.5); x0 = P + B + 10; }
+  if (dept) { const bx = MW - P - B; c.fillStyle = '#1f4fb0'; c.beginPath(); c.roundRect(bx, P, B, MH - 2 * P, [0, 8, 8, 0]); c.fill(); const reg = REGION_OF[dept], ecu = reg === 'dom' ? dept : reg; c.save(); c.translate(bx + B / 2, 62); c.scale(1.15, 1.15); if (aEmbleme(ecu)) embleme(c, 0, 0, ecu); else drawRegionLogo(c, 0, 0, 36, 38, 'star'); c.restore();
+    c.strokeStyle = c.fillStyle = '#ffffff'; const n = dept.length, w = n > 2 ? 13 : 20; for (let i = 0; i < n; i++) glyph(c, dept[i], bx + B / 2 - (n * (w + 3) - 3) / 2 + i * (w + 3), 178, w, n > 2 ? 38 : 46, n > 2 ? 4.8 : 6.6); x1 = bx - 10; }
+  const t = txt.replace(/#/g, ' ').trim(); let k = Math.max(t.lastIndexOf('-'), t.lastIndexOf(' '), t.lastIndexOf('·')), a = t.slice(0, k), b = t.slice(k + 1); if (k < 1) { k = Math.ceil(t.length / 2); a = t.slice(0, k); b = t.slice(k); }
+  c.strokeStyle = c.fillStyle = encre; const o = { ch: 96, cw: 52, sw: 13, gap: 7, dashW: 13, st: 'fr' }; drawText(c, a, x0, x1, 73, o); drawText(c, b, x0, x1, 187, o);
+  return cv;
+}
+
 // ---------------------------------------------------------------
 // ALLEMAGNE — FE-Schrift, vignettes HU + sceau du Land entre
 // l'indicatif de district et les lettres d'identification
@@ -669,6 +687,7 @@ const HEAVY_W = [30, 16, 14, 12, 9, 8, 6, 5];
 const ACOLS = 4, CW = 528, CH = 118;
 export class PlatePool {
   constructor(THREE, rand, scale = 1) {
+    this.T = THREE;
     this.rand = rand;
     this.by = {};
     this.all = [];
@@ -680,12 +699,19 @@ export class PlatePool {
         const tex = new THREE.CanvasTexture(canvas);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 4;
-        const item = { mat: lisible(new THREE.MeshBasicMaterial({ map: tex }), { force: 1.1, biais: -.9 }), text, country: c, canvas, index: this.all.length };
+        const item = { mat: lisible(new THREE.MeshBasicMaterial({ map: tex })), text, country: c, canvas, index: this.all.length };
         this.by[c].push(item);
         this.all.push(item);
       }
     }
   }
+  // v90 : plaques de moto (deux lignes), toutes françaises, département pondéré comme pour les voitures
+  motos(THREE) {
+    if (this.mo) return this.mo; this.mo = []; const r = this.rand;
+    for (let i = 0; i < 16; i++) { const q = lyon ? LYON_LOT[i] : null, dept = q && q !== 'x' ? q : pickWeighted(r, DEPTS, DEPT_W), text = plateText(r), canvas = drawMoto(text, { dept }), tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; this.mo.push({ mat: lisible(new THREE.MeshBasicMaterial({ map: tex })), text, country: 'F', canvas, index: 1000 + i }); }
+    return this.mo;
+  }
+  getMoto() { const l = this.motos(this.T); return l[(this.rand() * l.length) | 0]; }
   // local : police, secours, taxis, artisans, services de la Ville — toujours immatriculés en France (v47)
   get(heavy = false, local = false) {
     const r = this.rand;
@@ -696,11 +722,12 @@ export class PlatePool {
   atlasTexture(THREE) {
     if (this._atlas) return this._atlas;
     const rows = Math.ceil(this.all.length / ACOLS);
-    const cv = document.createElement('canvas');
-    cv.width = ACOLS * CW; cv.height = rows * CH;
+    const cv = document.createElement('canvas'), mo = this.motos(THREE); this.motoY = rows * CH;
+    cv.width = ACOLS * CW; cv.height = rows * CH + Math.ceil(mo.length / ACOLS) * (MH + 8);
     const ctx = cv.getContext('2d');
     ctx.fillStyle = '#c3c6ca'; ctx.fillRect(0, 0, cv.width, cv.height);
     this.all.forEach((it, i) => ctx.drawImage(it.canvas, (i % ACOLS) * CW + 4, Math.floor(i / ACOLS) * CH + 4));
+    mo.forEach((it, i) => ctx.drawImage(it.canvas, (i % ACOLS) * CW + 4, this.motoY + Math.floor(i / ACOLS) * (MH + 8) + 4));
     this.atlasSize = [cv.width, cv.height];
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -711,11 +738,12 @@ export class PlatePool {
   // [offsetU, offsetV, scaleU, scaleV] (V vers le haut, texture non retournée = flipY)
   uvOf(i) {
     const [aw, ah] = this.atlasSize;
+    if (i >= 1000) { const j = i - 1000, x = (j % ACOLS) * CW + 4, y = this.motoY + Math.floor(j / ACOLS) * (MH + 8) + 4; return [x / aw, 1 - (y + MH) / ah, MW / aw, MH / ah]; }
     const col = i % ACOLS, row = Math.floor(i / ACOLS);
     return [((col * CW) + 4) / aw, 1 - ((row * CH) + 4 + 110) / ah, 520 / aw, 110 / ah];
   }
 }
 export const drawPlateForTest = (rand, country) => drawPlate(rand, country);
 // v57 : outils de dessin partagés avec le choix de plaque du joueur (plaques-monde.js)
-export const OUTILS = { newCanvas, base, sheen, euroBand, glyph, drawText, star5, unionFlag, shieldPath, W, H, PAD, BAND, L, D, Ln, Dn, drawFR, drawDE, drawCH, drawGB, drawMA, drawNL, drawB, drawE };
+export const OUTILS = { newCanvas, base, sheen, euroBand, glyph, drawText, star5, unionFlag, shieldPath, W, H, PAD, BAND, L, D, Ln, Dn, drawFR, drawDE, drawCH, drawGB, drawMA, drawNL, drawB, drawE, drawMoto };
 export const glyphForTest = (...a) => glyph(...a);

@@ -396,10 +396,10 @@ export function haloPos(li, genre) {
 
 export class VehicleFactory {
   // v57 : plaque du joueur — mêmes matériaux conservés, seule la texture change (toutes les voitures du garage suivent)
-  setPlaque(ar, av, texte) {
+  setPlaque(ar, av, texte, mo) {
     const T = this.T ?? this.THREE, tex = (cv) => { const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
-    if (!this.plaque) this.plaque = { ar: lisible(new T.MeshBasicMaterial(), { force: 1.1, biais: -.9 }), av: lisible(new T.MeshBasicMaterial(), { force: 1.1, biais: -.9 }) };
-    for (const [k, cv] of [['ar', ar], ['av', av]]) { const m = this.plaque[k]; m.map?.dispose(); m.map = tex(cv); m.needsUpdate = true; }
+    if (!this.plaque) this.plaque = { ar: lisible(new T.MeshBasicMaterial()), av: lisible(new T.MeshBasicMaterial()), mo: lisible(new T.MeshBasicMaterial()) };
+    for (const [k, cv] of [['ar', ar], ['av', av], ['mo', mo]]) { const m = this.plaque[k]; m.map?.dispose(); m.map = tex(cv); m.needsUpdate = true; }
     this.plaque.texte = texte;
   }
 
@@ -1365,12 +1365,12 @@ export class VehicleFactory {
 
     // plaques
     const perso = joueur && this.plaque;                           // v57 : plaque choisie dans le menu
-    const plate = perso ? { mat: this.plaque.ar, text: this.plaque.texte } : this.plates.get(false, forPlayer || isLocal(id, m));
+    const plate = perso ? { mat: ud.moto ? this.plaque.mo : this.plaque.ar, text: this.plaque.texte } : ud.moto ? this.plates.getMoto() : this.plates.get(false, forPlayer || isLocal(id, m));
     const rearPlate = new T.Mesh(this.plateGeom, plate.mat);
     // plaque arrière sur le hayon (Clio 3…) ou sur le bouclier selon le modèle
     rearPlate.position.set(0, m.plateR ?? (m.plateHigh ? ud.H * 0.37 : ud.yBot + 0.26), m.plateXR ? -m.plateXR : -ud.L / 2 - 0.02);
     rearPlate.rotation.y = Math.PI;
-    if (ud.moto) { rearPlate.scale.setScalar(0.42); rearPlate.position.set(0, m.plateR ?? ud.wr + 0.35, m.plateX ?? -ud.L / 2 - 0.02); }
+    if (ud.moto) { rearPlate.scale.set(.21 / .52, .13 / .11, 1); rearPlate.position.set(0, m.plateR ?? ud.wr + 0.35, m.plateX ?? -ud.L / 2 - 0.02); }
     group.add(rearPlate);
     if (!ud.moto) {
       const frontPlate = new T.Mesh(this.plateGeom, perso ? this.plaque.av : plate.mat);

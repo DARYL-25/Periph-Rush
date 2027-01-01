@@ -10,7 +10,7 @@
 // ============================================================
 
 import { isLocal, haloPos, optique, STOP_ON, CLIGNO_ON } from './vehicles.js';
-import { PLAQUE_SOMMETS, PLAQUE_LIRE, NUIT } from './lisible.js';
+import { LIRE, NUIT } from './lisible.js';
 
 const LOD_DIST = 34, LOD_DIST2 = 95;
 
@@ -163,8 +163,7 @@ export class Fleet {
     const pm = new T.MeshBasicMaterial({ map: plates.atlasTexture(T) });
     pm.onBeforeCompile = (sh) => {
       sh.uniforms.lisNuit = NUIT;
-      sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PLAQUE_SOMMETS);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PLAQUE_LIRE).replace('#include <map_fragment>', '#ifdef USE_MAP\n\tdiffuseColor *= lisTex(map, vMapUv);\n#endif');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + LIRE).replace('#include <map_fragment>', '#ifdef USE_MAP\n\tdiffuseColor *= lisTex(map, vMapUv);\n#endif');
       sh.vertexShader = 'attribute vec4 plateUV;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = vMapUv * plateUV.zw + plateUV.xy;\n#endif');
     };
     pm.customProgramCacheKey = () => 'plateAtlas';
@@ -243,7 +242,8 @@ export class Fleet {
     const b = {
       brakeGeo, blinkGeo: li?.lay || null, halo: li ? { stop: hm('stop'), L: hm('L'), R: hm('R') } : null,
       id, m, ud, near, far, ufar, rot, moto, wheels,
-      plates: moto ? [lm(0, m.plateR ?? ud.wr + 0.35, m.plateX ?? -L / 2 - 0.02, Math.PI, 0.42)]
+      plates: moto ? [lm(0, m.plateR ?? ud.wr + 0.35, m.plateX ?? -L / 2 - 0.02, Math.PI, 1)].map((q) => q.scale(new T.Vector3(.21 / .52, .13 / .11, 1)))   // v90 : plaque de moto, 210 × 130 mm
+       
         : [lm(0, m.plateR ?? (m.plateHigh ? H * 0.37 : ud.yBot + 0.26), m.plateXR ? -m.plateXR : -L / 2 - 0.02, Math.PI), lm(0, m.plateF ?? ud.yBot + 0.22, m.plateXF ?? L / 2 + 0.02)],
       brakes: moto ? [lm(0, ud.wr + 0.55, -L / 2 - 0.03, Math.PI, 0.5)] : [-1, 1].map((sd) => lm(sd * (W / 2 - 0.42), by, -L / 2 - 0.03, Math.PI)),
       // clignotants : [gauche…], [droite…] (la droite du véhicule = -X local)
@@ -268,7 +268,7 @@ export class Fleet {
     const T = this.T;
     const b = this.bucket(id);
     // v26 : semi-remorques souvent immatriculées à l'étranger (transit)
-    const plate = this.plates.get(/^semi/.test(id), isLocal(id, b.m));
+    const plate = b.moto ? this.plates.getMoto() : this.plates.get(/^semi/.test(id), isLocal(id, b.m));
     const group = new T.Object3D();
     const h = {
       id, spec: b.m, ud: b.ud, group, fleet: true,
