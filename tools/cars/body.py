@@ -70,7 +70,7 @@ def recess(m, zone, d, wall=None):
 def coords(m, how):
     """front / rear / side : coordonnées du dessin de référence (les graphismes suivent les proportions) ; sideA / zy / top : mètres réels"""
     P, A = m.P, m.A; Y = m.yinv(P[:, 1])
-    return {'side': lambda: np.stack([m.xinv(P[:, 0]), Y], 1), 'sideA': lambda: P[:, :2], 'front': lambda: np.stack([A['sf'] / m.ks, Y], 1), 'rear': lambda: np.stack([A['sr'] / m.ks, Y], 1), 'zy': lambda: P[:, [2, 1]], 'top': lambda: np.stack([m.xinv(P[:, 0]), P[:, 2] / m.ks], 1)}[how]()
+    return {'side': lambda: np.stack([m.xinv(P[:, 0]), Y], 1), 'sideA': lambda: P[:, :2], 'front': lambda: np.stack([A['sf'] / m.ks, Y], 1), 'rear': lambda: np.stack([A['sr'] / m.ks, Y], 1), 'zy': lambda: P[:, [2, 1]], 'xz': lambda: np.stack([P[:, 0], np.abs(P[:, 2])], 1), 'top': lambda: np.stack([m.xinv(P[:, 0]), P[:, 2] / m.ks], 1)}[how]()
 
 def zone(m, how, poly, z, r=0., only=(0,), mask=None, band=None):
     """poly : contour dans le plan `how` ; band : bande de largeur `band` centrée sur le contour"""

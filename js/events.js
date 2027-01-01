@@ -9,6 +9,7 @@
 import { CFG, MS, laneCenter, ROAD_OUTER } from './config.js';
 import { rng, clamp, wrap, mergeGeoms, colorize, xform, pick, loopDelta } from './utils.js';
 import { worksPanelTexture } from './signs.js';
+import { Secours } from './lyon-secours.js';
 import { personGeometry, OUTFITS } from './people.js';
 
 export class Events {
@@ -23,7 +24,7 @@ export class Events {
     this.nextAt = 2200;        // distance joueur avant le prochain
     this.lapBoost = 1;
     this.time = 0;
-    this._p = {};
+    this._p = {}; this.secours = track.lyon ? new Secours(this) : null;
     // matériaux partagés
     this.coneMat = new THREE.MeshLambertMaterial({ vertexColors: true });
     this.arrowOn = new THREE.MeshBasicMaterial({ color: 0xffb020 });
@@ -61,15 +62,15 @@ export class Events {
     }
     this.nextAt -= player.v * dt;
     if (this.nextAt <= 0) {
-      this.spawn(player.s);
+      const pose = this.spawn(player.s);
       const gap = CFG.EVENT_MIN_GAP + this.rand() * (CFG.EVENT_MAX_GAP - CFG.EVENT_MIN_GAP);
-      this.nextAt = gap / this.lapBoost;
+      this.nextAt = pose === false ? 500 : gap / this.lapBoost;
     }
     // v26 : intervention de la dépanneuse — appelée sur un accident frais, elle remonte la file en
     // interfile (gyrophare orange), charge l'épave, puis la voie est rouverte
     for (const e of this.active.slice()) {
       if (e.type !== 'accident') continue;
-      if (!e.towTried && e.phase !== 'depannage' && traffic && traffic.level >= 1) {
+      if (!this.secours && !e.towTried && e.phase !== 'depannage' && traffic && traffic.level >= 1) {
         const ahead = loopDelta(e.s0, player.s, L);
         if (ahead > 350 && ahead < 900) {
           e.towTried = true;
@@ -97,6 +98,7 @@ export class Events {
     for (let i = this.active.length - 1; i >= 0; i--) {
       const e = this.active[i];
       // clignotement flèche / gyrophares
+      if (this.secours) e.group.visible = Math.abs(loopDelta(e.s0, player.s, L)) < 520;
       const blink = Math.sin(this.time * 6) > 0;
       for (const b of e.blinkers) b.visible = blink;
       const blink2 = Math.sin(this.time * 9 + 2) > 0;
@@ -116,14 +118,15 @@ export class Events {
       if (a.mode !== 'lane' || a.heavy || a.moto) continue;
       const d = loopDeltaE(a.s, player.s, L);
       if (d < 250 || d > traffic.LV.winA - 15) continue;
-      if (T0.coverAt(a.s) || T0.onBridge(a.s) || T0.lanesAt(a.s) < 4 || (T0.ramps && T0.ramps.at(a.s, 0).some((o) => !o.parallel && o.g < 3))) continue;
+      if (T0.coverAt(a.s) || T0.onBridge(a.s) || (!T0.lyon && T0.lanesAt(a.s) < 4) || (T0.ramps && T0.ramps.at(a.s, 0).some((o) => !o.parallel && o.g < 3))) continue;
       const b = traffic.npcs.find((o) => o !== a && o.mode === 'lane' && !o.heavy && !o.moto && Math.abs(o.lat - a.lat) < 2.5 && loopDeltaE(o.s, a.s, L) > 0 && loopDeltaE(o.s, a.s, L) < 24);
       if (!b) continue;
       const lane = a.laneTo;
       const ids = [a.id, b.id].map((id) => (traffic.factory.glb?.has(id) ? id : 'concorde'));
       const cols = [a.bundle?.color?.getHex?.(), b.bundle?.color?.getHex?.()];
+      const ne = this.spawnAccident(wrap(a.s - 18, L), { phase: 'frais', lane, ids, cols }); if (!ne) continue;
       for (const n of [a, b]) n.gone = true;
-      this.spawnAccident(wrap(a.s - 18, L), { phase: 'frais', lane, ids, cols });
+      if (T0.lyon) for (const n of traffic.npcs) { const q = loopDelta(n.s, a.s, L); if (q > -24 && q < 22 && Math.abs(n.lat - a.lat) < 2.2) n.gone = true; }
       return true;
     }
     return false;
@@ -144,6 +147,7 @@ export class Events {
 
   spawn(playerS) {
     const L = this.track.length;
+    if (this.secours) { for (let k = 0; k < 24; k++) { const c = wrap(playerS + 1000 + this.rand() * 1700, L); if (this.rand() < .30 ? this.secours.panne(c) : this.secours.lancer(c)) return true; } return false; }
     // pas d'événement en tunnel, sur pont ni dans une divergence de bretelle : plusieurs essais
     const T0 = this.track;
     let s0 = null;
@@ -305,6 +309,7 @@ export class Events {
   //    fourgon jaune à flèche lumineuse 100 m en amont, parfois les pompiers.
   // Ralentissement « de curiosité » des deux côtés.
   spawnAccident(s0, opts = {}) {
+    if (this.secours) return this.secours.lancer(s0, opts);
     const T = this.T, track = this.track, L = track.length;
     const r = this.rand();
     const phase = opts.phase || (r < 0.32 ? 'frais' : r < 0.72 ? 'police' : 'depannage');
@@ -389,7 +394,6 @@ export class Events {
         for (let k = 0; k < 2; k++) this.addPerson(e, { ...OUTFITS.pompier, pose: 'stand' }, sAcc - 2 + k * 3, laneCenter(laneA) + 1.2 * (k ? -1 : 1), this.rand() * 6);
       }
     }
-    for (const dz of [150, 320]) this.roadSign(e, s0 - dz, true, 'ACCIDENT');
     this.finalize(e, cones, statics);
     return e;
   }

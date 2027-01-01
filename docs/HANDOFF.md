@@ -1308,4 +1308,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `assets/lyon/` (542 Mo) est copié dans **DARYL-25/Periph-Rush-Lyon** (même arborescence), servi sur `https://daryl-25.github.io/Periph-Rush-Lyon/` : même origine que le jeu, donc ni CORS ni changement pour le joueur.
 - `outilsLyon()` (lyon-boot.js) essaie `../Periph-Rush-Lyon/assets/lyon/`, puis `assets/lyon/` ; le dossier retenu est `this.o.dir` dans lyon-world.js.
 - En local, cloner les deux dépôts côte à côte (`periph-rush`, `periph-rush-lyon`) : `tools/devserver.py` fait le lien.
-- **Publication** : toute tuile modifiée se pousse d'abord dans Periph-Rush-Lyon, puis le code ici. Étape restante : une fois Pages activé là-bas et vérifié, retirer `assets/lyon/` d'ici.
+- **Publication** : toute tuile modifiée se pousse d'abord dans Periph-Rush-Lyon, puis le code ici. Fait en v86 : `assets/lyon/` retiré d'ici (ignoré par git ; en local, lien symbolique vers l'autre dépôt pour les scripts `tools/lyon`).
+
+## v86 — véhicules lyonnais et scènes d'accident
+- **Modèles** : `tools/cars/lyonnais.py` (d'après 16 photos) → `assets/cars86/` : `vsav69`, `samu69` (blanc), `samu69_j` (jaune), `smur_ly`, `crs_auto`, `crs_blanc`, `ambu`, `dirce`, `autor`. `python3 cars.py <nom> <sortie> 123` (fourgons), `python3 moderne.py crs_auto,smur_ly <sortie> 123` (SUV). Lettrages de service, aucun logo de société ou de constructeur. Chargés seulement à Lyon (`IDS86`, `ajouterModeles`), non préchargés par sw.js.
+- **`js/lyon-secours.js`** : catalogue, urgences (`URGENCES69`), patrouilleurs selon l'endroit (`periphNord(s)` : 22 360 → 31 780 = fourgon blanc, ailleurs DIR Centre-Est), véhicules de service dans le trafic (`service69`), scènes (`Secours.lancer`, `Secours.panne`).
+- **Scène** (150 m) : biseau de cônes, patrouilleur à 50 m avec panneau « ACCIDENT » + sept feux + triangle, CRS de biais à flèche, VSAV ou SAMU, épaves (une sur trois sur le flanc), dépanneuse, agents. Une seule voie de rive fermée ; `libre()` refuse tunnels, péage, sorties, changements de files.
+- Panneaux jaunes « ACCIDENT » supprimés partout (Paris compris) ; les panneaux « TRAVAUX » de Paris restent.
+- Motos et secours s'écartent des cônes (`Traffic.ecarte`). Bouchon d'accident plus court à Lyon.

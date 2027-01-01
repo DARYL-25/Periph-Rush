@@ -9,6 +9,7 @@
 // Rendu : poignées instanciées (fleet.js).
 // ============================================================
 
+import { service69, URGENCES69 } from './lyon-secours.js';
 import { CFG, MS, laneCenter, interfileCenter } from './config.js';
 import { CATALOG, PARC, TRAFFIC_IDS } from './vehicles.js';
 import { rng, clamp, lerp, wrap, loopDelta, wave1, pickWeighted, pick, smoothstep } from './utils.js';
@@ -18,12 +19,12 @@ const CAR_W = CAR_IDS.map((id) => CATALOG[id].w);
 // v65 : seuls les modèles du parc chargés pour cette partie circulent ; les voitures génériques leur laissent la place
 const GENERIQUES = ['lutece', 'lutece_t', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'tramontane', 'meridien'];
 // Lyon : pas de bus RATP ni de taxis parisiens
-export function parcLyon() { CAR_IDS.forEach((id, i) => { if (['bus', 'bus_noct', 'taxi', 'taxi_b'].includes(id)) CAR_W[i] = 0; }); }
+export function parcLyon() { CAR_IDS.forEach((id, i) => { if (['bus', 'bus_noct', 'taxi', 'taxi_b', 'patrouilleur'].includes(id)) CAR_W[i] = 0; }); }
 export function parcEnCirculation(ids) { CAR_IDS.forEach((id, i) => { CAR_W[i] = PARC.includes(id) && !ids.includes(id) ? 0 : CATALOG[id].w * (ids.length && GENERIQUES.includes(id) ? .4 : 1); }); }
 const MOTO_IDS = TRAFFIC_IDS.filter((id) => CATALOG[id].kind === 'moto');
 const MOTO_W = MOTO_IDS.map((id) => CATALOG[id].w);
 const SPORT_IDS = ['furia'];
-const HEAVY = ['bus', 'bus_noct', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'trafic', 'semi', 'semi_pv', 'semi_cit', 'semi_frigo', 'u6', 'u10', 'u14', 'u17', 'patrouilleur'];
+const HEAVY = ['bus', 'bus_noct', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'trafic', 'semi', 'semi_pv', 'semi_cit', 'semi_frigo', 'u6', 'u10', 'u14', 'u17', 'patrouilleur', 'dirce', 'autor'];
 const EMERG_IDS = ['police', 'police', 'police', 'samu', 'smur', 'pompiers'];   // v47 : les CRS ont leur propre rythme (spawnCRS)
 
 // niveaux de trafic : 0 fluide · 1 chargé · 3 dense (accordéon) · 2 heure de pointe (très bouché)
@@ -76,6 +77,12 @@ export class Traffic {
   get LV() { const L = TRAFFIC_LEVELS[this.level] || TRAFFIC_LEVELS[1]; if (!this.track?.lyon || L.winA >= 400) return L; return (this._lv ||= {})[L.key] ||= { ...L, winA: 400 }; }
   lc(k, s) { return this.track.centre ? this.track.centre(s, k) : laneCenter(k); }
   ic(g, s) { return this.track.centreInter ? this.track.centreInter(s, g) : interfileCenter(g); }
+  // v86, Lyon : le long d'une voie neutralisée, motos et véhicules prioritaires s'écartent des cônes
+  ecarte(s, g, large) {
+    if (!this.evC?.length) return 0; const L = this.track.length, m = large ? 1.05 : .55; let d = 0;
+    for (const c of this.evC) { if (c.lanes.length !== 1) continue; const l = c.lanes[0], sg = l === g ? 1 : l === g + 1 ? -1 : 0; if (!sg) continue; const a = loopDelta(s, c.s0, L), b = loopDelta(c.s1, s, L), k = Math.min(clamp((a + 90) / 80, 0, 1), clamp((b + 50) / 45, 0, 1)); if (k > 0) d = sg * m * k * k * (3 - 2 * k); }
+    return d;
+  }
   get reserved() { return this.level === 2; }
   get busy() { return this.level === 2 || this.level === 3; } // très chargé (pointe ou accordéon)
 
@@ -170,6 +177,7 @@ export class Traffic {
       if (((hm >= 11.5 && hm < 14) || (hm >= 19 && hm < 22.5)) && this.rand() < 0.38) return 'scooter_liv';
       return pickWeighted(this.rand, MOTO_IDS, MOTO_W);
     }
+    if (this.track.lyon) { const q = service69(this.rand(), wrap((this.ps ?? 0) + 250, this.track.length)); if (q) return q; }
     if (this.rand() < P.speederFrac * 0.35) return pick(this.rand, SPORT_IDS);
     let id = pickWeighted(this.rand, CAR_IDS, CAR_W);
     const h = this.hour ?? 14, night = h >= 0.5 && h < 5.5;
@@ -370,7 +378,7 @@ export class Traffic {
 
   // véhicule de secours qui remonte par le corridor (entre voie 1 et voie 2)
   spawnEmergency(playerS) {
-    const id = pick(this.rand, EMERG_IDS);
+    const id = pick(this.rand, this.track.lyon ? URGENCES69 : EMERG_IDS);
     this.column([id], playerS);
   }
 
@@ -396,7 +404,8 @@ export class Traffic {
   // v47 : convoi de CRS — cinq ou six véhicules qui se suivent, parfois ouvert par une voiture de police.
   // Soit pressé (sirènes, remontée entre les files), soit en déplacement : dans une voie, gyrophares allumés, sans sirène.
   spawnCRS(playerS, calm = this.rand() < 0.5) {
-    const n = this.rand() < 0.5 ? 5 : 6, ids = Array.from({ length: n }, (_, k) => (k === 0 && this.rand() < 0.45 ? 'police' : 'crs'));
+    const n = this.rand() < 0.5 ? 5 : 6, ids = Array.from({ length: n }, (_, k) => (k === 0 && this.rand() < 0.45 ? (this.track.lyon ? 'crs_auto' : 'police') : 'crs'));
+    if (this.track.lyon && this.rand() < .45) for (let k = 0; k < n; k++) if (ids[k] === 'crs') ids[k] = 'crs_blanc';   // v86 : les anciens fourgons roulent toujours à Lyon
     if (!calm) { this.column(ids, playerS); return true; }
     const L = this.track.length, gap = 17, span = n * gap, s0 = wrap(playerS + (this.track.lyon ? 320 + span : Math.min(this.LV.winA - 30, 190 + span)), L);
     if (this.laneCount(s0) < 3 || this.laneCount(wrap(s0 - span, L)) < 3) return false;
@@ -528,10 +537,10 @@ export class Traffic {
   computeLat(n) {
     const ky = 1 - (this.track.serre?.(n.s) || 0);
     if (n.mode === 'interfile') {
-      const base = n.gapT >= 1 ? this.ic(n.gapTo, n.s) : lerp(this.ic(n.gapFrom, n.s), this.ic(n.gapTo, n.s), smoothstep(0, 1, n.gapT));
+      const base = (n.gapT >= 1 ? this.ic(n.gapTo, n.s) : lerp(this.ic(n.gapFrom, n.s), this.ic(n.gapTo, n.s), smoothstep(0, 1, n.gapT))) + this.ecarte(n.s, n.gapTo, false);
       return base + n.yieldOff * ky + (n.gl && !n.gl.fixe ? this.track.decale(n.gl, n.s) : 0);
     }
-    if (n.mode === 'emerg') return this.ic(0, n.s);
+    if (n.mode === 'emerg') return this.ic(0, n.s) + this.ecarte(n.s, 0, true);
     let laneLat = lerp(this.lc(n.laneFrom, n.s), this.lc(n.laneTo, n.s), n.laneT) + (n.yieldOff + (n.laneOff || 0)) * ky + (n.gl && !n.gl.fixe ? this.track.decale(n.gl, n.s) : 0);
     if (!n.laneOff && !n.crsCol && !n.convoy2) laneLat += (n.laneTo === 0 ? -Math.abs(n.bias) : n.laneTo === 1 ? Math.abs(n.bias) : n.bias) * (this.track.lyon ? 0.5 : 1) + 0.07 * Math.sin(this.time * 0.31 + n.phPh * 3) * Math.min(1, n.v / 6);
     // v23 : conducteur au téléphone — dérive lente dans sa voie, puis se recale d'un coup de volant
@@ -600,6 +609,8 @@ export class Traffic {
     const L = track.length;
     const playerS = player.s;
     const LV = this.LV;
+    this.ps = playerS;
+    this.evC = track.lyon && events ? events.closures : null;
     this.closures = (events ? events.closures : []).concat(this.track.laneDrops || []);
     this.slowZones = events ? events.slowZones : []; if (track.lents) this.slowZones = this.slowZones.concat(track.lents);
     if (track.glisses) { this._ps = playerS; this._pl = player.lat; this.glisser(track); track.branches.maj(this, dt, player); this.npcs = this.npcs.filter((n) => !(n.gone && n.mode === 'branche' && (this.release(n.bundle), true))); }
@@ -630,15 +641,15 @@ export class Traffic {
     // v23 : un accident (ou une panne qui mord sur la voie) crée une vraie file qui remonte en amont
     if (events && this.level >= 1) {
       for (const e of events.active || []) {
-        if (e.type !== 'accident' && e.type !== 'panne') continue;
-        if (!this.jams.some((j) => j.ev === e)) this.jams.push({ ev: e, s: e.s0, len: 40, sev: e.type === 'accident' ? 0.9 : 0.6, age: 0, life: 1e9, grow: true });
+        if (e.type !== 'accident' && e.type !== 'panne' || !e.lanes.length) continue;
+        if (!this.jams.some((j) => j.ev === e)) this.jams.push({ ev: e, s: e.s0, len: 40, sev: (e.type === 'accident' ? 0.9 : 0.6) * (track.lyon ? .68 : 1), age: 0, life: 1e9, grow: true });
       }
     }
     for (const j of this.jams) {
       j.age += dt;
       if (j.ev) {
         // la queue s'allonge (jusqu'à ~600 m en trafic chargé), la tête reste au droit de l'accident
-        const maxLen = (this.level === 2 ? 650 : this.level === 3 ? 480 : 320) * (j.ev.type === 'panne' ? 0.5 : 1);
+        const maxLen = (this.level === 2 ? 650 : this.level === 3 ? 480 : 320) * (j.ev.type === 'panne' ? 0.5 : 1) * (track.lyon ? .45 : 1);
         j.len = Math.min(maxLen, j.len + dt * 5);
         j.s = wrap(j.ev.s0 + 30 - j.len / 2, L);
         if (!(events?.active || []).includes(j.ev) && j.life > j.age + 8) j.life = j.age + 8;

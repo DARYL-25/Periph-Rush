@@ -36,6 +36,12 @@ def decal(C, S, m, face, sdf, box, col, h, lod=2, zones=(0, 23), up=.003, cotes=
         for s in cotes:
             q = patch(m, k, fine); q.split(sdf(s * (q.P[:, 0] - cx), q.P[:, 1] - cy), 1); f = q.F[q.R == 1]
             if len(f): f = simplify(q.P, q.N, f, bud, wn=.05); P = (q.P + q.N * up) * [1, 1, s]; C.add(col if isinstance(col, str) else 'det', (P, q.N * [1, 1, s], f if s > 0 else f[:, ::-1]), None if isinstance(col, str) else col, w=99., lod=lod)
+    elif face == 'capot':                                                 # à plat sur le capot, lisible de face ; cx en travers, cy le long de la voiture
+        k = okz & (np.abs(c[:, 0] - cy) < bh + .03) & (np.abs(c[:, 2]) < abs(cx) + bw + .03) & (n[:, 1] > .5) & (c[:, 1] > .7)
+        if not k.any(): return
+        for s in (1, -1):
+            q = patch(m, k, fine); q.split(sdf(-q.P[:, 2] * s - cx, cy - q.P[:, 0]), 1); f = q.F[q.R == 1]
+            if len(f): f = simplify(q.P, q.N, f, bud // 2, wn=.05); C.add('det', ((q.P + q.N * up) * [1, 1, s], q.N * [1, 1, s], f if s > 0 else f[:, ::-1]), col, w=99., lod=lod)
     else:
         sg = -1 if face == 'arriere' else 1; k = okz & (np.abs(c[:, 1] - cy) < bh + .03) & (c[:, 2] < abs(cx) + bw + .03) & (n[:, 0] * sg > .25)
         if not k.any(): return

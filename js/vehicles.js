@@ -273,7 +273,8 @@ const PERF46 = {
   atlas: [185, 0.56, 0.58, 0.64], riviera: [205, 0.62, 0.66, 0.70], concorde: [215, 0.68, 0.68, 0.74], odyssee: [180, 0.48, 0.52, 0.60], u6: [165, 0.38, 0.48, 0.52], u10: [155, 0.32, 0.40, 0.48], u14: [150, 0.28, 0.34, 0.45], u17: [145, 0.24, 0.28, 0.42], furia: [240, 0.94, 0.78, 0.86],
 };
 for (const id in PERF46) { const [vmax, acc, man, frein] = PERF46[id]; CATALOG[id].perf = { vmax, acc, man, frein }; CATALOG[id].unlock = { start: true }; }
-export const isLocal = (id, m) => !!(m.emergency || m.municipal || m.taxi || /^(u\d|fourgon|livr|vtc|auto_ecole|patrouilleur|police|bus|depanneuse|scooter_liv)/.test(id));
+export const ajouterModeles = (c) => Object.assign(CATALOG, c);   // v86 : véhicules propres à une ville
+export const isLocal = (id, m) => !!(m.emergency || m.municipal || m.taxi || /^(u\d|fourgon|livr|vtc|auto_ecole|patrouilleur|police|bus|depanneuse|dirce|autor|ambu|scooter_liv)/.test(id));
 // v58 : teinte n° i d'un véhicule : couleur de peinture, puis livrées (utilitaires)
 export const teinte = (id, i) => { const m = CATALOG[id], n = m.cols.length, L = m.util ? m.livs : [], k = (i ?? 0) % (n + L.length); return k < n ? m.cols[k] : { liv: L[k - n] }; };
 export const NEW46 = Object.keys(PERF46);
@@ -474,7 +475,7 @@ export class VehicleFactory {
     const T = this.T;
     const gltf = await new GLTFLoaderClass().loadAsync(url);
     gltf.scene.updateMatrixWorld(true);
-    const tpl = { v45: /cars(45|56|57|58|61)/.test(url), parts: { paint: [], glass: [], det: [], bright: [], lensF: [], lensR: [] }, wheels: [] };
+    const tpl = { v45: /cars(45|56|57|58|61|86)/.test(url), parts: { paint: [], glass: [], det: [], bright: [], lensF: [], lensR: [] }, wheels: [] };
     const wheelMap = new Map(); // nom → {center, geoms}
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
@@ -1240,7 +1241,7 @@ export class VehicleFactory {
     const gid = (CATALOG[id]?.glbId || id).replace(/_hi$/, ''), tpl = this.glb?.get(CATALOG[id]?.glbId || id);
     let out = null;
     if (tpl?.v45 && tpl.parts.lensR.length) {
-      const src = this.feux?.[gid === 'lutece_t' ? 'lutece' : gid];
+      const src = this.feux?.[CATALOG[id]?.feuxDe || (gid === 'lutece_t' ? 'lutece' : gid)];
       let S = [], CR = [], CF = [];                                      // triangles (9 nombres), côté droit
       const tri = (o) => { const r = []; if (o) for (let i = 0; i < o.f.length; i += 3) { const q = []; for (let k = 0; k < 3; k++) for (let a = 0; a < 3; a++) q.push(o.p[o.f[i + k] * 3 + a] / 1000); r.push(q); } return r; };
       const sym = (L) => L.concat(L.map((q) => [q[0], q[1], -q[2], q[6], q[7], -q[8], q[3], q[4], -q[5]]));

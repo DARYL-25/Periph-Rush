@@ -12,7 +12,8 @@ import { Track } from './track.js';
 import { PlatePool } from './plates.js';
 import { Mirror } from './mirror.js';
 import { Fleet } from './fleet.js';
-import { VehicleFactory, CATALOG, PARC, PLAYER_IDS, teinte, tirageParc } from './vehicles.js';
+import { VehicleFactory, CATALOG, PARC, PLAYER_IDS, teinte, tirageParc, ajouterModeles } from './vehicles.js';
+import { CATALOGUE86, IDS86 } from './lyon-secours.js';
 import { World } from './world.js';
 import { LyonTrack } from './lyon-track.js';
 import { LyonWorld } from './lyon-world.js';
@@ -105,6 +106,7 @@ async function boot() {
 
   await step(30, 'Immatriculations préfecture…');
   const plates = new PlatePool(THREE, rng(777));
+  if (LYON) ajouterModeles(CATALOGUE86);
   const factory = new VehicleFactory(THREE, plates);
   ui.on('plaque', (p) => factory.setPlaque(p.ar, p.av, p.texte)); ui.poserPlaque();   // v57
 
@@ -118,14 +120,14 @@ async function boot() {
       'taxi_b', 'vtc', 'bus', 'bus_noct', 'semi', 'semi_frigo', 'semi_cit', 'semi_pv', 'convoi', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'pompiers', 'laveuse', 'm_maxi', 'm_scoot', 'm_road', 'm_trail', 'm_livreur', 'm_police']);
     const V57 = new Set(['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'furia', 'tramontane', 'meridien', 'taxi', 'taxi_b', 'vtc', 'auto_ecole', 'police_pn', 'smur_vl']);   // v57 : trafic refait (tools/cars/moderne.py)
     const V58 = new Set(['u6', 'u10', 'u14', 'u17', 'semi', 'semi_frigo', 'fourgon', 'livraison']);   // v58 : utilitaires et camions à livrée
-    const dirOf = (f) => /^u(6|10|14|17)(_|$)/.test(f) ? 'assets/cars61/' : V58.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars58/' : V57.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars57/' : (V55.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars56/' : V45.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars45/' : 'assets/fleet/');
+    const dirOf = (f) => IDS86.includes(f.replace(/_(far|ufar)$/, '')) ? 'assets/cars86/' : /^u(6|10|14|17)(_|$)/.test(f) ? 'assets/cars61/' : V58.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars58/' : V57.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars57/' : (V55.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars56/' : V45.has(f.replace(/_(hi|far|ufar)$/, '')) ? 'assets/cars45/' : 'assets/fleet/');
     // v65 : parc français, un tirage par partie (8 modèles sur téléphone, 14 sur ordinateur) ; les autres n'ont que leur silhouette, en attendant la version détaillée au garage
     const parcVu = tirageParc(matchMedia('(pointer: coarse)').matches ? 8 : 14);
     const FLEET = [...PARC.map((id) => parcVu.includes(id) ? [id] : [id, id + '_ufar']), ['lutece', 'lutece_hi'], ['lutece_t', 'lutece'], ['mistral'], ['aurore'], ['concorde'], ['taxi'], ['riviera'], ['atlas'], ['odyssee'], ['u6'], ['u10'], ['u14'], ['u17'], ['furia'], ['tramontane'], ['meridien'], 
       ['azur', 'azur_far'], ['garance', 'garance_far'], ['onyx', 'onyx_far'], ['tornade', 'tornade_far'], ['foudre', 'foudre_far'], ['basalte', 'basalte_far'], ['lumiere', 'lumiere_far'], ['vauban', 'vauban_far'], ['eclipse', 'eclipse_far'], ['kyoto', 'kyoto_far'], ['montana', 'montana_far'], ['mirage', 'mirage_far'], ['zephyr', 'zephyr_far'], ['alize', 'alize_far'],   // v54 : version légère en attendant _hi
       ['m_maxi'], ['m_scoot'], ['m_road'], ['m_trail'], ['m_livreur'], ['police_pn'], ['crs_van'], ['w_heavy'], ['m_police'], ['patrol_van'],
       ['smur_vl'], ['samu_umh'], ['auto_ecole'], 
-      ['taxi_b'], ['vtc'], ['bus'], ['bus_noct'], ['semi'], ['semi_frigo'], ['semi_cit'], ['semi_pv'], ['convoi'], ['fourgon'], ['livraison'], ['depanneuse'], ['municipal'], ['pompiers'], ['laveuse']];
+      ['taxi_b'], ['vtc'], ['bus'], ['bus_noct'], ['semi'], ['semi_frigo'], ['semi_cit'], ['semi_pv'], ['convoi'], ['fourgon'], ['livraison'], ['depanneuse'], ['municipal'], ['pompiers'], ['laveuse'], ...(LYON ? IDS86.map((id) => [id]) : [])];
     factory.livrees = new Livrees(THREE);
     const feux = fetch('assets/cars58/feux.json').then((r) => r.json()).then((j) => { factory.feux = j; }, (e) => console.warn('optiques', e));
     await Promise.all(FLEET.map(async ([id, file]) => {
@@ -137,7 +139,7 @@ async function boot() {
     // LOD lointains (≈ 1/3 des triangles) pour le trafic dense
     const FAR = ['u6', 'u10', 'u14', 'u17', 'lutece', 'mistral', 'aurore', 'concorde', 'taxi', 'riviera', 'atlas', 'odyssee', 'furia', 'tramontane', 'meridien', 'm_maxi', 'm_scoot', 'm_road', 'm_trail', 'm_livreur', 'police_pn', 'crs_van', 'm_police', 'patrol_van',
       'smur_vl', 'samu_umh', 'auto_ecole', ...parcVu,
-      'taxi_b', 'vtc', 'bus', 'bus_noct', 'semi', 'semi_frigo', 'semi_cit', 'semi_pv', 'convoi', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'pompiers', 'laveuse'];
+      'taxi_b', 'vtc', 'bus', 'bus_noct', 'semi', 'semi_frigo', 'semi_cit', 'semi_pv', 'convoi', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'pompiers', 'laveuse', ...(LYON ? IDS86 : [])];
     // la variante « lutece_t » du trafic partage les LOD de la Lutèce
     for (const [id, file] of [['lutece_t_far', 'lutece_far'], ['lutece_t_ufar', 'lutece_ufar']]) {
       try { await factory.loadGLB(id, `${dirOf(file)}${file}.glb`, GLTFLoader); } catch (e) { console.warn('LOD ' + id, e); }

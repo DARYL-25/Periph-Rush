@@ -383,6 +383,9 @@ SERVICE = dict(taxi=taxi, taxi_b=taxi_b, vtc=vtc, auto_ecole=auto_ecole, police_
 MODELES = dict(azur=azur, garance=garance, onyx=onyx, tornade=tornade, foudre=foudre, zephyr=zephyr, alize=alize, basalte=basalte)
 JOUABLES = list(MODELES); MODELES.update(TRAFIC); MODELES.update(SERVICE)
 
+def _lyon(): import lyonnais; return lyonnais.SUV
+MODELES.update(_lyon())
+
 def make(name, out, levels='0123'):
     import os; res = []
     for lv, sfx, body, ratio in ((0, '_hi', 58000, 1.), (1, '', 9000, .42), (2, '_far', 3600, .16), (3, '_ufar', 1100, .05)):

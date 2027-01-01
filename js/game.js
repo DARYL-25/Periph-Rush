@@ -434,7 +434,7 @@ export class Game {
     if (best && bd < 320) {
       const vr = best.ds < 0 ? best.n.v - p.v : p.v - best.n.v; // vitesse de rapprochement
       const dop = 343 / (343 - clamp(vr, -60, 60));
-      a.siren(0.16 * Math.pow(1 - bd / 320, 1.6), dop, clamp((best.n.lat - p.lat) / 8, -1, 1), dt, /pomp/.test(best.n.id) ? 'pompiers' : /samu|smur/.test(best.n.id) ? 'samu' : 'police');
+      a.siren(0.16 * Math.pow(1 - bd / 320, 1.6), dop, clamp((best.n.lat - p.lat) / 8, -1, 1), dt, /pomp|vsav/.test(best.n.id) ? 'pompiers' : /samu|smur/.test(best.n.id) ? 'samu' : 'police');
     } else a.siren(0, 1, 0, dt);
     // (v23 : joints, reprises et tampons → feel.js)
     this.cityAmbience(dt);

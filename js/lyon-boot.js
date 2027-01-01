@@ -15,11 +15,12 @@ class Ktx {
   }
 }
 export async function outilsLyon(T, renderer) {
-  // v85 : la carte de Lyon est dans un deuxième dépôt (Periph-Rush-Lyon), servi à côté du jeu sur la même adresse ; à défaut, dossier local
+  // v85 : la carte de Lyon est dans un deuxième dépôt (Periph-Rush-Lyon), servi à côté du jeu sur la même adresse (trois essais)
   const carte = async () => {
-    for (const d of ['../Periph-Rush-Lyon/assets/lyon/', 'assets/lyon/', '../Periph-Rush-Lyon/assets/lyon/']) {
+    for (const d of ['../Periph-Rush-Lyon/assets/lyon/', '../Periph-Rush-Lyon/assets/lyon/', '../Periph-Rush-Lyon/assets/lyon/']) {
       const dir = new URL(d, document.baseURI).href;
       try { const r = await fetch(dir + 'liste.json'); if (r.ok) return { dir, liste: await r.json() }; } catch (e) { console.warn('carte de Lyon', d, e.message); }
+      await new Promise((r) => setTimeout(r, 500));
     }
     throw new Error('carte de Lyon introuvable');
   };
