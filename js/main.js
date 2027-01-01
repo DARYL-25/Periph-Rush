@@ -410,12 +410,12 @@ async function boot() {
   let dynDpr = null;
   // v42 (cinéma) : l'affichage reste net (densité 2) ; c'est l'image de travail du TAA qui s'adapte
   const setRes = (v) => { if (!pipe) { renderer.setPixelRatio(v); return; } const full = Math.min(devicePixelRatio, 2); if (Math.abs(renderer.getPixelRatio() - full) > .001) renderer.setPixelRatio(full); pipe.scale = Math.min(1, v / full); };
-  function tierCap(tier) { if (pipe) return Math.min(devicePixelRatio, tier === 'high' ? 1.8 : tier === 'med' ? 1.5 : 1.25); return Math.min(devicePixelRatio, tier === 'high' ? 2 : tier === 'med' ? 1.6 : 1.2); }
+  function tierCap(tier) { if (pipe) return Math.min(devicePixelRatio, tier === 'high' ? 2 : tier === 'med' ? 1.5 : 1.25); return Math.min(devicePixelRatio, tier === 'high' ? 2 : tier === 'med' ? 1.6 : 1.2); }
   function applyQuality(q) {
     autoQuality = q === 'auto';
     const tier = autoQuality ? qualityTier : q;
     qualityTier = tier;
-    dynDpr = tierCap(tier);
+    dynDpr = pipe ? Math.min(tierCap(tier), 1.8) : tierCap(tier);   // v89 : départ à 1,8 ; la finesse monte à 2 seulement si le téléphone tient les 60 images/s
     setRes(dynDpr);
     if (pipe) pipe.setTier(tier);
     traffic.quality = tier === 'high' ? 1 : tier === 'med' ? 0.8 : 0.6;

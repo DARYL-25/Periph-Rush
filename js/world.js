@@ -11,6 +11,7 @@
 // Chaque segment fusionne son décor par matériau (≈ 20 draw calls).
 // ============================================================
 
+import { lisible } from './lisible.js';
 import { CFG } from './config.js';
 import { rng, wrap, clamp, lerp, smoothstep } from './utils.js';
 import { Batch, TileView, rgb, shade, P, band, boxAt, boxWorld, cylinder } from './geo.js';
@@ -198,7 +199,7 @@ float n1 = texture2D(uNo, vW.xz * .011).r, n2 = texture2D(uNo, vW.xz * .047).g; 
   }
   signMat(tex) {
     if (!this.mats.signCache.has(tex)) {
-      this.mats.signCache.set(tex, new this.T.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: tex.led ? 1.15 : 0.32, transparent: false, alphaTest: 0.5, side: this.T.FrontSide }));
+      this.mats.signCache.set(tex, lisible(new this.T.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: tex.led ? 1.15 : 0.32, transparent: false, alphaTest: 0.5, side: this.T.FrontSide }), { led: !!tex.led }));
     }
     return this.mats.signCache.get(tex);
   }

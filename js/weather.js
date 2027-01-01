@@ -6,6 +6,7 @@
 // selon la hauteur du soleil puis la pluie / le brouillard.
 // ============================================================
 
+import { NUIT } from './lisible.js';
 import { lerp, clamp, smoothstep } from './utils.js';
 
 const COLOR_KEYS = ['skyTop', 'skyHor', 'fog', 'hemiSky', 'hemiGrd', 'sunCol'];
@@ -395,6 +396,7 @@ export class Ambience {
       H.lampMat.color.setHex(0x40454c).lerp(new T.Color(0xffc46a), c.lamps);
       H.lampMat.color.multiplyScalar((1 + c.lamps * 1.2) * (this.cine ? 1 + c.lamps * 13 : 1));
     }
+    NUIT.value = c.windows || 0;
     if (H.buildingMats) for (const bm of H.buildingMats) bm.emissiveIntensity = c.windows;
     if (H.lampGlowMat) { H.lampGlowMat.opacity = c.lamps * 0.85; if (this.cine) H.lampGlowMat.color.setScalar(0.03); }   // l'opacité sert aussi de signal « nuit » ailleurs
     if (H.roadMat && H.roadMat.isMeshStandardMaterial) { // v30 : enrobé PBR — sec et mat, ou mouillé et miroitant

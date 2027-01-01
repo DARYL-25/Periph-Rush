@@ -10,6 +10,7 @@
 // ============================================================
 
 import { isLocal, haloPos, optique, STOP_ON, CLIGNO_ON } from './vehicles.js';
+import { PLAQUE_SOMMETS, PLAQUE_LIRE, NUIT } from './lisible.js';
 
 const LOD_DIST = 34, LOD_DIST2 = 95;
 
@@ -161,6 +162,9 @@ export class Fleet {
     const pg = new T.PlaneGeometry(0.52, 0.11);
     const pm = new T.MeshBasicMaterial({ map: plates.atlasTexture(T) });
     pm.onBeforeCompile = (sh) => {
+      sh.uniforms.lisNuit = NUIT;
+      sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PLAQUE_SOMMETS);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PLAQUE_LIRE).replace('#include <map_fragment>', '#ifdef USE_MAP\n\tdiffuseColor *= lisTex(map, vMapUv);\n#endif');
       sh.vertexShader = 'attribute vec4 plateUV;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = vMapUv * plateUV.zw + plateUV.xy;\n#endif');
     };
     pm.customProgramCacheKey = () => 'plateAtlas';

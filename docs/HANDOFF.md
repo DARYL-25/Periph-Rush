@@ -1331,3 +1331,9 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **Plaques** : `plaquesLyon()` ; lot partagé fixe (69 ≈ la moitié, puis 01, 74, 38, 26, 42, 71) ; étrangers : Suisse d'abord.
 - **Papiers et oiseaux** : `ambience.vent` (tiré par partie, un jour sur six venteux) ; papiers rares par temps calme ; oiseaux jamais sous un pont ni dans un tunnel (`Wildlife.dehors`).
 - **Accidents** : `startLaneChange` refuse une voie neutralisée (avant : les voitures qui suivaient leur aiguillage vers le péage traversaient les cônes vers s 22 900).
+
+## v89 — écritures lisibles
+- `js/lisible.js` : `lisible(mat)` (panneaux de Lyon et de Paris, plaques) lit la texture plus finement, l'accentue quand elle est réduite à l'écran, épaissit l'écriture sombre sur fond clair et baisse les fonds blancs la nuit (`NUIT`, réglé par `weather.js`). Les écrans lumineux (`led`) ne sont pas baissés.
+- Lyon : `groupes()` donne à chaque panneau d'un tronçon un point fixe et un agrandissement permis (×1,5 au plus, place libre entre voisins) ; taille réelle à moins de 16 m, maximum à 60 m. Plaques des autres véhicules : ×1,35 au-delà de 10 m, taille réelle de près. À Paris, netteté seulement, tailles inchangées.
+- Finesse du rendu : départ à 1,8 comme avant, montée possible à 2 si le téléphone tient 60 images/s (`tierCap`).
+- Contrôle : `tools/lisibilite.py <sortie.jpg> [heure]`.

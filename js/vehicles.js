@@ -9,6 +9,7 @@
 // 4=optiques avant, 5=optiques arrière (émissives la nuit).
 // ============================================================
 
+import { lisible } from './lisible.js';
 import { mergeGeoms, colorize, xform, clamp, lerp } from './utils.js';
 import { Matieres } from './matieres.js';
 
@@ -397,7 +398,7 @@ export class VehicleFactory {
   // v57 : plaque du joueur — mêmes matériaux conservés, seule la texture change (toutes les voitures du garage suivent)
   setPlaque(ar, av, texte) {
     const T = this.T ?? this.THREE, tex = (cv) => { const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
-    if (!this.plaque) this.plaque = { ar: new T.MeshBasicMaterial(), av: new T.MeshBasicMaterial() };
+    if (!this.plaque) this.plaque = { ar: lisible(new T.MeshBasicMaterial(), { force: 1.1, biais: -.9 }), av: lisible(new T.MeshBasicMaterial(), { force: 1.1, biais: -.9 }) };
     for (const [k, cv] of [['ar', ar], ['av', av]]) { const m = this.plaque[k]; m.map?.dispose(); m.map = tex(cv); m.needsUpdate = true; }
     this.plaque.texte = texte;
   }

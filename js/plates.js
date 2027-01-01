@@ -11,6 +11,7 @@
 
 import { pick, pickWeighted } from './utils.js';
 
+import { lisible } from './lisible.js';
 import { embleme, aEmbleme } from './emblemes.js';
 // I, O et U sont exclus du SIV
 const LETTERS = 'ABCDEFGHJKLMNPQRSTVWXYZ';
@@ -679,7 +680,7 @@ export class PlatePool {
         const tex = new THREE.CanvasTexture(canvas);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 4;
-        const item = { mat: new THREE.MeshBasicMaterial({ map: tex }), text, country: c, canvas, index: this.all.length };
+        const item = { mat: lisible(new THREE.MeshBasicMaterial({ map: tex }), { force: 1.1, biais: -.9 }), text, country: c, canvas, index: this.all.length };
         this.by[c].push(item);
         this.all.push(item);
       }
@@ -703,7 +704,7 @@ export class PlatePool {
     this.atlasSize = [cv.width, cv.height];
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    tex.anisotropy = 8;
     this._atlas = tex;
     return tex;
   }
