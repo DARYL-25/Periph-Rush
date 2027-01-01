@@ -1303,3 +1303,9 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **Trafic (Lyon seulement)** : `n.kL` = allure / `track.limite(s)` ; ~14 % en excès, ~2 % en gros excès, zigzagueurs ; `presser()` = colle + appels de phares + réaction de celui de devant ; `vCourbe` ralentit dans les virages ; ondes de `baseLimit` propres à Lyon. Paris inchangé.
 - **Sorties** : déport sur la longueur disponible avant le nez (`rampL`, `vSortie`), abandon si trop tard. Péage : plus de changement de file après 23 924.
 - **Obstacles sur les trajectoires** : `tools/lyon/audit/corr.py` + `corr_ecrit.py` décalent les chemins au plus juste ; `js/lyon-trouees.js` dégage les restes de murets/bourrelets ; `arbres.py` retire les troncs sur la chaussée. Contrôle : `poses.py`, `juge.py`, `touche.py`.
+
+## v85 — carte de Lyon dans un deuxième dépôt
+- `assets/lyon/` (542 Mo) est copié dans **DARYL-25/Periph-Rush-Lyon** (même arborescence), servi sur `https://daryl-25.github.io/Periph-Rush-Lyon/` : même origine que le jeu, donc ni CORS ni changement pour le joueur.
+- `outilsLyon()` (lyon-boot.js) essaie `../Periph-Rush-Lyon/assets/lyon/`, puis `assets/lyon/` ; le dossier retenu est `this.o.dir` dans lyon-world.js.
+- En local, cloner les deux dépôts côte à côte (`periph-rush`, `periph-rush-lyon`) : `tools/devserver.py` fait le lien.
+- **Publication** : toute tuile modifiée se pousse d'abord dans Periph-Rush-Lyon, puis le code ici. Étape restante : une fois Pages activé là-bas et vérifié, retirer `assets/lyon/` d'ici.

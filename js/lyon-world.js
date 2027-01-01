@@ -38,7 +38,7 @@ import { PAR0, bordsPar, portiquesPar, lampesPar } from './lyon-par.js';
 import { EST0, bordsEst, portiquesEst, lampesEst } from './lyon-est.js';
 import { SUD0, tpGli, bordsSud, pontsSud, portiquesSud, LAMPES_SUD } from './lyon-sud.js';
 
-const DIR = 'assets/lyon/', W1 = [1, 1, 1], EAU = -2.65, NC = Math.ceil(LY_FIN / 100), ecart = (k, c) => { const d = k - c; return d > NC / 2 ? d - NC : d < -NC / 2 ? d + NC : d; };
+const W1 = [1, 1, 1], EAU = -2.65, NC = Math.ceil(LY_FIN / 100), ecart = (k, c) => { const d = k - c; return d > NC / 2 ? d - NC : d < -NC / 2 ? d + NC : d; };
 // béton des murets lyonnais : gris-brun, tête plus claire
 const BET = [.92, .86, .78], BET2 = [1.12, 1.07, 1.0], ACIER = rgb(0x8e9496), GRIS = rgb(0xb9bfc2), TREIL = [.80, .81, .79], ROUILLE = rgb(0x7a4a35);
 
@@ -84,7 +84,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     const route = new T.MeshStandardMaterial({ roughness: .93, metalness: 0, envMapIntensity: .9 }); patch(route, ROAD, 'lyroute');
     const sol = new T.MeshStandardMaterial({ roughness: .95, metalness: 0, side: DS }); patch(sol, `{ float d = length(vViewPosition), k = 1.0 - smoothstep(10.0, 45.0, d); float gl = dot(texture2D(uAs, vW.xz * .42).rgb, vec3(.333)); diffuseColor.rgb *= mix(1.0, clamp(gl / .16, .5, 1.6), k * .55) * .36; }`, 'lysol');
     const paroi = new T.MeshStandardMaterial({ roughness: .95, metalness: 0, side: DS }); patch(paroi, `{ float d = length(vViewPosition), k = 1.0 - smoothstep(10.0, 45.0, d); float gl = dot(texture2D(uAs, vW.xz * .42).rgb, vec3(.333)); diffuseColor.rgb *= mix(1.0, clamp(gl / .16, .5, 1.6), k * .55) * .36; }`, 'lysol2');   // tranchées : grandes parois photographiées, lumière du ciel surtout
-    const tx = (n) => { const t = new T.TextureLoader().load(DIR + n); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };
+    const tx = (n) => { const t = new T.TextureLoader().load(this.o.dir + n); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };
     const m = {
       photo, road: route, sol, paroi, musee: patch(new T.MeshStandardMaterial({ roughness: .42, metalness: .30, side: DS }), 'diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.04)) * vec3(.56, .56, .555);', 'lymusee'),
       muret: new T.MeshLambertMaterial({ map: tx('muret.webp'), vertexColors: true, side: DS }), mur: new T.MeshLambertMaterial({ map: tx('mur.webp'), vertexColors: true, side: DS }), tag: new T.MeshLambertMaterial({ map: tx('tag.webp'), vertexColors: true, side: DS }), mural: new T.MeshLambertMaterial({ map: tx('mural.webp'), vertexColors: true, side: DS }),
@@ -109,7 +109,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
 
   // ---------- maillages réels compressés ----------
   async mo(f) {
-    const { MeshoptDecoder: D } = this.o; await D.ready; const T = this.T, b = await fetch(DIR + f + '.mo').then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); });
+    const { MeshoptDecoder: D } = this.o; await D.ready; const T = this.T, b = await fetch(this.o.dir + f + '.mo').then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); });
     const u = new Uint32Array(b, 0, 4), q = new Float32Array(b, 16, 6), nv = u[0], ni = u[1], v = new Uint8Array(nv * 16), s4 = nv > 65535, ix = new Uint8Array(ni * (s4 ? 4 : 2));
     D.decodeVertexBuffer(v, nv, 16, new Uint8Array(b, 40, u[2])); D.decodeIndexBuffer(ix, ni, s4 ? 4 : 2, new Uint8Array(b, 40 + u[2], u[3]));
     const g = new T.BufferGeometry(), a = new T.InterleavedBuffer(new Uint16Array(v.buffer), 8), n = new T.InterleavedBuffer(new Int8Array(v.buffer), 16);
@@ -118,7 +118,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
     return { g, lo: [q[0], q[1], q[2]], ex: [q[3], q[4], q[5]] };
   }
   async tuile(f, mat, t2) {
-    const T = this.T, [d, t] = await Promise.all([this.mo(f), new Promise((ok, ko) => this.o.ktx.load(DIR + (t2 || f) + '.ktx2', ok, undefined, ko))]);
+    const T = this.T, [d, t] = await Promise.all([this.mo(f), new Promise((ok, ko) => this.o.ktx.load(this.o.dir + (t2 || f) + '.ktx2', ok, undefined, ko))]);
     t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const m = new T.Mesh(d.g, this.avec(mat, t)); m.position.set(...d.lo); m.scale.set(...d.ex); m.updateMatrix(); m.matrixAutoUpdate = false; m.receiveShadow = true; m.userData.t = t; return m;
   }
   // sol du quai : même paquet que les autres maillages, mais couleur et matière à la place des coordonnées de texture
@@ -199,7 +199,7 @@ diffuseColor.rgb = mix(a * .60, vec3(.60, .595, .57) * (.86 + n1 * .24), bl * .9
   }
   // chaussée : bande texturée par l'image réelle redressée le long de l'axe
   async chaussee(ctx) {
-    const T = this.T, { k, s0, rows } = ctx, a = LY_RT[0][k], H = LY_RT[1][k] * .06, t = await new Promise((ok, ko) => this.o.ktx.load(DIR + 'r' + (LV_RT[k] || (k < 309 ? LK_RT[k] : 0) || k) + '.ktx2', ok, undefined, ko)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16;
+    const T = this.T, { k, s0, rows } = ctx, a = LY_RT[0][k], H = LY_RT[1][k] * .06, t = await new Promise((ok, ko) => this.o.ktx.load(this.o.dir + 'r' + (LV_RT[k] || (k < 309 ? LK_RT[k] : 0) || k) + '.ktx2', ok, undefined, ko)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16;
     const p = [], u = [], n = [], ix = [], cols = 12; let v = 0; const large = s0 >= 2100 && s0 < 2500;
     const est = s0 >= EST0, face = rows.map((r) => !est || faceA(r.s) > 0);
     for (const r of rows) {

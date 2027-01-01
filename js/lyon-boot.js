@@ -15,8 +15,16 @@ class Ktx {
   }
 }
 export async function outilsLyon(T, renderer) {
-  const [{ MeshoptDecoder }, liste] = await Promise.all([import('../vendor/meshopt_decoder.mjs'), fetch('assets/lyon/liste.json').then((r) => r.json())]);
-  return { ktx: new Ktx(T, renderer), MeshoptDecoder, liste };
+  // v85 : la carte de Lyon est dans un deuxième dépôt (Periph-Rush-Lyon), servi à côté du jeu sur la même adresse ; à défaut, dossier local
+  const carte = async () => {
+    for (const d of ['../Periph-Rush-Lyon/assets/lyon/', 'assets/lyon/', '../Periph-Rush-Lyon/assets/lyon/']) {
+      const dir = new URL(d, document.baseURI).href;
+      try { const r = await fetch(dir + 'liste.json'); if (r.ok) return { dir, liste: await r.json() }; } catch (e) { console.warn('carte de Lyon', d, e.message); }
+    }
+    throw new Error('carte de Lyon introuvable');
+  };
+  const [{ MeshoptDecoder }, { dir, liste }] = await Promise.all([import('../vendor/meshopt_decoder.mjs'), carte()]);
+  return { ktx: new Ktx(T, renderer), MeshoptDecoder, liste, dir };
 }
 export async function texLyon(T) {
   const B = 'assets/real51/', img = (f) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error(f)); i.src = B + f + '.webp'; }), wait = (m) => new Promise((r) => setTimeout(r, m));
