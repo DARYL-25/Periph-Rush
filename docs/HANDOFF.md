@@ -1316,3 +1316,9 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **Scène** (150 m) : biseau de cônes, patrouilleur à 50 m avec panneau « ACCIDENT » + sept feux + triangle, CRS de biais à flèche, VSAV ou SAMU, épaves (une sur trois sur le flanc), dépanneuse, agents. Une seule voie de rive fermée ; `libre()` refuse tunnels, péage, sorties, changements de files.
 - Panneaux jaunes « ACCIDENT » supprimés partout (Paris compris) ; les panneaux « TRAVAUX » de Paris restent.
 - Motos et secours s'écartent des cônes (`Traffic.ecarte`). Bouchon d'accident plus court à Lyon.
+
+## v87 — limites de conduite réelles, lignes sous les ponts, accidents infranchissables
+- **Limites** : `js/lyon-limites-data.js` (généré par `tools/lyon/v87/limites.py` puis `limites_ecrit.py`) donne tous les 2 m jusqu'où la chaussée est libre à droite, à gauche et sur chaque bretelle, lu dans la géométrie construite (`audit/geo.py` → triangles, `lim.js` → lim.json). `LyonRamps.limites()/libre()`. « dur » = barrière (choc), « doux » = bas-côté sans barrière (on ralentit, pas de dégât : `player.basCote`). À refaire si l'on déplace un muret. Contrôles : `rive.js` (longe chaque file, la bande d'arrêt et les rives), `sort.js` (prend les 26 sorties), `vl2.py` (piquets sur la limite).
+- **Lignes** : `align.py`, `alignv.py`, `sauts.py` mesurent en repère monde l'écart des lignes peintes à une courbe lisse ; `repeint87.py` redresse 27 zones (38 tuiles `r*.ktx2` du dépôt Periph-Rush-Lyon) et corrige `LY_LIGNES` au même endroit.
+- **Accidents** : plus aucun PNJ créé dans une voie neutralisée ni sur un obstacle (`spawnNPC`, `collides`), et tout obstacle de scène arrête ceux qui arrivent dessus (`evObs`). Contrôle : `tev.py` (0 traversée attendue).
+- **Départs** : `player.reset` prend le centre d'une vraie file (avant : file 3 de Paris, dans la barrière là où il n'y a que deux voies).

@@ -252,6 +252,7 @@ export class Traffic {
   }
 
   collides(npc, lat) {
+    if (this.evObs?.length) for (const o of this.evObs) if (Math.abs(loopDelta(o.s, npc.s, this.track.length)) < (o.len + npc.len) / 2 + 3 && Math.abs(o.lat - lat) < (o.wid + npc.wid) / 2 + .1) return true;
     for (const o of this.npcs) {
       if (Math.abs(loopDelta(o.s, npc.s, this.track.length)) < (o.len + npc.len) / 2 + 3.5 + Math.min(npc.v, 15) * 0.6
         && Math.abs(o.lat - lat) < ((o.mode === 'interfile' || npc.mode === 'interfile') ? 1.2 : 2.4)) return true;
@@ -287,6 +288,8 @@ export class Traffic {
     if (lane > nl - 1) lane = Math.max(0, nl - 1 - ((this.rand() * Math.min(2, nl)) | 0));
     if (this.reserved && lane === 0 && !npc.eligible && nl > 2) lane = 1;
     if (this.reserved && npc.eligible && !interfile && this.rand() < 0.55) lane = 0;
+    // v87 : jamais dans une voie neutralisée par un accident ou des travaux
+    if (!interfile && this.evL?.length && this.laneClosedAt(s, lane, 70)) { const o = [lane - 1, lane + 1, lane - 2, lane + 2].find((k) => k >= 0 && k < nl && !this.laneClosedAt(s, k, 70)); if (o == null) return null; lane = o; }
     npc.lane = npc.laneFrom = npc.laneTo = lane;
     // motos dans leur voie : calées sur le tiers gauche, plutôt vives
     if (isMoto && !interfile) { npc.laneOff = -0.45 - this.rand() * 0.25; npc.lc = 1.6; }
@@ -556,6 +559,8 @@ export class Traffic {
       return lerp(laneLat, rl, smoothstep(0, 1, n.rampBlend));
     }
     n.y = null;
+    // v87 : le long d'une scène d'accident, on serre du côté opposé
+    if (this.track.lyon && this.evL?.length && n.mode === 'lane' && n.laneT >= 1) { const c = this.lc(n.laneTo, n.s); if (this.laneClosedAt(n.s, n.laneTo + 1, 25)) laneLat = Math.min(laneLat, c - .18); else if (this.laneClosedAt(n.s, n.laneTo - 1, 25)) laneLat = Math.max(laneLat, c + .18); }
     return laneLat;
   }
   latOf(n) { return n.lat; }
@@ -610,6 +615,8 @@ export class Traffic {
     const playerS = player.s;
     const LV = this.LV;
     this.ps = playerS;
+    this.evL = events ? events.closures : null;
+    this.evObs = events ? events.obstacles().filter((o) => !o.cone) : null;
     this.evC = track.lyon && events ? events.closures : null;
     this.closures = (events ? events.closures : []).concat(this.track.laneDrops || []);
     this.slowZones = events ? events.slowZones : []; if (track.lents) this.slowZones = this.slowZones.concat(track.lents);
@@ -756,6 +763,13 @@ export class Traffic {
             if (g2 < gap) { gap = Math.max(0.3, g2); leader = { v: 0, s: c.s0, len: 0, wid: 0 }; }
           }
         }
+      }
+
+      // v87 : épaves, fourgons, personnes : personne ne leur passe au travers, quelle que soit la façon de rouler
+      if (this.evObs?.length) for (const o of this.evObs) {
+        const d = loopDelta(o.s, n.s, L); if (d < -(n.len + o.len) / 2 || d > 110) continue;
+        const ec = Math.abs(o.lat - myLat) - (o.wid + n.wid) / 2; if (ec > .12) continue;
+        const g2 = d - (n.len + o.len) / 2 - .8; if (g2 < gap) { gap = Math.max(.1, g2); leader = { v: 0, s: o.s, len: o.len, wid: o.wid }; }
       }
 
       // péage : on attend que la barrière se lève

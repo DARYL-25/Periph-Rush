@@ -73,7 +73,7 @@ export class Player {
     if (carId) this.setCar(carId, color);
     this.s = startS ?? this.track.startS;
     this.startS = this.s; // ligne de « tour bouclé » = porte de départ choisie
-    this.lat = laneCenter(2);
+    this.lat = this.track.centre ? this.track.centre(this.s, Math.min(1, this.track.lanesAt(this.s) - 1)) : laneCenter(2);   // v87 : vraie file, quel que soit le nombre de voies
     this.v = MS(48);
     this.latVel = 0;
     this.steerCmd = 0;
@@ -214,16 +214,19 @@ export class Player {
     if (this.lat >= lim.max - 0.005 && this.steerIn > 0.12 && !this.ramp) this.scraping = 1;
     else if (this.lat <= lim.min + 0.005 && this.steerIn < -0.12) this.scraping = -1;
     if (this.lat > lim.max) {
-      if (this.latVel > 2.6 || this.lat - lim.max > 0.3) this.wallContact = Math.max(this.latVel, 3);
-      this.lat = lim.max;
+      if (lim.maxDoux) this.basCote = .25; else if (this.latVel > 2.6 || this.lat - lim.max > 0.3) this.wallContact = Math.max(this.latVel, 3);
+      this.lat = lim.maxDoux ? Math.max(lim.max, this.lat - 5 * dt) : lim.max;
       this.h = Math.min(this.h, 0) * 0.3; this.r = 0; this.vy = 0; this.vl = Math.min(this.vl || 0, 0) * 0.3;
     } else if (this.lat < lim.min) {
       // à cheval sur le musoir quand la séparation commence → choc sur l'atténuateur
-      if (this.latVel < -2.6 || lim.min - this.lat > 0.3) this.wallContact = Math.min(this.latVel, -3);
-      this.lat = lim.min;
+      if (lim.minDoux) this.basCote = .25; else if (this.latVel < -2.6 || lim.min - this.lat > 0.3) this.wallContact = Math.min(this.latVel, -3);
+      this.lat = lim.minDoux ? Math.min(lim.min, this.lat + 5 * dt) : lim.min;
       this.h = Math.max(this.h, 0) * 0.3; this.r = 0; this.vy = 0; this.vl = Math.max(this.vl || 0, 0) * 0.3;
     }
 
+
+    // bas-côté sans barrière : ça secoue et ça freine, sans casser la voiture
+    if (this.basCote > 0) { this.basCote -= dt; this.v = Math.max(Math.min(this.v, 9), this.v - 5 * dt); this.camShake = Math.max(this.camShake || 0, .05); this.scraping = 0; }
 
     // — attitude : cap réel, suspension (roulis / tangage), inclinaison moto —
     this.yaw = -this.h;
@@ -335,6 +338,7 @@ export class Player {
     const t = this.track, Em = t.mainEdgeAt(this.s);
     const half = (this.wid || 1.8) / 2 - 0.18;
     const R = t.ramps;
+    if (R?.limites) return R.limites(this.s, half, this.ramp && this.rampO);   // v87, Lyon : limites relevées dans le décor construit
     const minMain = R ? R.mainMin(this.s, half) : CFG.LATERAL_MIN;
     if (this.ramp && this.rampO) {
       const o = this.rampO;

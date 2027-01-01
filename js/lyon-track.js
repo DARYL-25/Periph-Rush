@@ -11,6 +11,7 @@ import { LY_AXE, LY_TAB } from './lyon-data.js';
 import { Branches } from './lyon-branches.js';
 import { LY_SORTIES } from './lyon-quai-data.js';
 import { LY_LIGNES, LY_LIGNES0 } from './lyon-files-data.js';
+import { LY_LIM_D, LY_LIM_G, LY_LIM_X } from './lyon-limites-data.js';
 
 export const LY_FIN = 35793, LY_LONG = 35793, LY_DEBUT = 232;
 const tab = (A, s) => { const f = clamp(s, 0, LY_FIN - .01) / 5, i = Math.floor(f); return lerp(A[i], A[Math.min(A.length - 1, i + 1)], f - i); };
@@ -115,6 +116,13 @@ export class LyonTrack extends Track {
 }
 
 // sorties réelles : [abscisse, bord gauche, bord droit, cote de la chaussée] ; n : pointe du musoir, b : nez du muret, o : ouverture de la voie, fin : partie perdue
+// v87 : limites de conduite relevées dans la géométrie construite (barrière, muret, bord de talus), tous les 2 m
+const AL = Array.from({ length: 92 }, (_, i) => String.fromCharCode(35 + i)).filter((c) => !"\\'`".includes(c)).join(''), RG = {}; [...AL].forEach((c, i) => { RG[c] = i; });
+const lireLim = (S) => { const n = S.length / 2, v = new Float32Array(n), d = new Uint8Array(n); for (let i = 0; i < n; i++) { const q = RG[S[2 * i]] * 89 + RG[S[2 * i + 1]]; v[i] = (q >> 1) / 10 - 16; d[i] = q & 1; } return { v, d, n }; };
+const LIM = { D: lireLim(LY_LIM_D), G: lireLim(LY_LIM_G), X: Object.fromEntries(Object.entries(LY_LIM_X).map(([k, [s, g, d]]) => [k, { s, g: lireLim(g), d: lireLim(d) }])) };
+const _l = { v: 0, dur: 1 };
+const limA = (T, x, boucle) => { const f = boucle ? wrap(x, LY_FIN) / 2 - .5 : clamp(x / 2 - .5, 0, T.n - 1), i = Math.floor(f), a = boucle ? (i + T.n) % T.n : i, b = boucle ? (a + 1) % T.n : Math.min(i + 1, T.n - 1); _l.v = lerp(T.v[a], T.v[b], f - i); _l.dur = T.d[a] | T.d[b]; return _l; };
+
 export class LyonRamps extends Ramps {
   constructor(track) {
     super(track); this.list = LY_SORTIES.map((q, i) => { const e = q.P[q.P.length - 1][0], j = track.exits[i]; return { i, j, K: j.s, d: { g: 0 }, kind: 'X', W: q.w, n: q.n, b: q.b, B: q.b - q.n, par: q.n - q.o - q.t, taper: q.t, div: e - q.n, s0: q.o, s1: e, q, fin: (q.fin - q.n) / (e - q.n), En: 0 }; });
@@ -129,11 +137,19 @@ export class LyonRamps extends Ramps {
   talusSep() { return false; }
   // bord roulable et muret réellement construit à droite
   barrier(s, h = this.track.elevationAt(s), list = this.at(s, h)) { const Em = this.track.mainEdgeAt(s); let R = Em, RH = h; for (const o of list) if (Em + o.gap + o.w > R) { R = Em + o.gap + o.w; RH = o.hr; } return R > Em + .3 ? { R, RH, kind: 'dba', face: R + .5, c: .34 } : s > 24880 ? { R: lyTab('BR', s) - .5, RH: h, kind: 'dba', face: lyTab('BR', s) - .05, c: .6 } : { R, RH: h, kind: 'dba', face: s > 10700 ? Math.max(R + .3, lyTab('BR', s)) - .03 : Math.max(R, lyTab('SR', s)) + .95 + lyEp(s), c: .72 }; }
-  mainMax(s, half, h = this.track.elevationAt(s)) {
-    const list = this.at(s, h), b = this.barrier(s, h, list), Em = this.track.mainEdgeAt(s); let m = Math.max(b.R - .72, b.face - .12 - half);
-    for (const o of list) if (!o.parallel && this.hasSep(o)) { const q = list.find((k) => k !== o && k.gap < o.gap && !this.hasSep(k)); m = Math.min(m, q ? Em + q.gap + q.w + .55 - half : Math.max(Em, lyTab('SR', s)) + .83 - half); } return m;   // q : nouvelle sortie qui s'ouvre avant que la précédente ne s'éloigne
+  // jusqu'où l'on peut vraiment rouler : .14 = la tôle touche la barrière
+  libre(s, droite = true) { const q = limA(droite ? LIM.D : LIM.G, s, true); return { lat: q.v, dur: !!q.dur }; }
+  mainMax(s, half) { return limA(LIM.D, s, true).v - .14 - half; }
+  // limites du joueur : { min, max, minDoux, maxDoux } ; « doux » = pas de barrière, seulement un bas-côté (on est retenu, jamais détruit)
+  limites(s, half, o) {
+    const bord = (T, x, b) => { const a = limA(T, x, b); return [a.v, !a.dur]; }, Xd = (q) => { const X = LIM.X[q.r.i], x = X ? s - X.s : -1; return x >= 0 ? [X, x] : null; };
+    let [max, maxDoux] = bord(LIM.D, s, true), min = null, minDoux = false; const e = o && Xd(o);
+    if (e) { [max, maxDoux] = bord(e[0].d, e[1]); if (this.hasSep(o)) { const g = bord(e[0].g, e[1]); min = Math.min(g[0] + .14 + half, max - .14 - half - .05); minDoux = g[1]; } }
+    // tant que le nez n'a pas commencé, on peut encore passer sur la sortie
+    else if (!o) for (const q of this.at(s, this.track.elevationAt(s))) { if (q.parallel || this.hasSep(q)) continue; const x = Xd(q); if (!x) continue; const d = bord(x[0].d, x[1]); if (d[0] > max) [max, maxDoux] = d; }
+    max -= .14 + half; if (min == null) { min = this.mainMin(s, half); minDoux = !limA(LIM.G, s, true).dur; max = Math.max(max, min + .5); }
+    return { min, max, minDoux, maxDoux };
   }
-  rampMin(o, s, h, half) { return this.track.mainEdgeAt(s) + o.gap - .25 + half; }
   medianHalfAt() { return 0; }
-  mainMin(s, half) { const b = this.track.bordGauche(s); return s > 7341 && s < 7420 || s > 9978 && s < 10070 || s > 31188 && s < 31290 ? Math.min(b, this.gauche ? -40 : b) - .04 + half : b - .04 + half; }
+  mainMin(s, half) { const b = limA(LIM.G, s, true).v + .18; return s > 7341 && s < 7420 || s > 9978 && s < 10070 || s > 31188 && s < 31290 ? Math.min(b, this.gauche ? -40 : b) - .04 + half : b - .04 + half; }
 }
