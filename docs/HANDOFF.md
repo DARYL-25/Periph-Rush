@@ -1368,3 +1368,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - À Paris, l'ambulance et la CRS autoroutière sont chargées à la demande depuis `assets/cars86`. Le camion de pompiers et le SMUR ne transportent personne : mission finie sur place.
 - `e.garde` (events.js) : la scène d'une mission n'est pas retirée quand elle est à plus de 2 km devant.
 - Essais : `tools/essais/bot.py <ville> <missions> <niveau>` (pilote automatique), `mui.py` (écrans).
+
+## v95 — Contre-la-montre, records, session entre amis, barème (étape 3)
+- `js/records.js` : `Records` (all time en localStorage `periph-rush-records-v1`, session en sessionStorage), `Chrono` (course, trace, fantôme), `lienDefi` / `lireDefi` (défi entièrement contenu dans le lien `#defi=…`, aucune donnée envoyée à un serveur ; tout est revalidé à la lecture).
+- **Game Center / Play Jeux plus tard** : pousser dans `records.services` un objet `{ nom, publier(id, entree, croissant), classement(id) }`. Identifiants stables : `score.<ville>.<trafic>`, `chrono.<ville>.<distance>.<trafic>.<départ>`. Il faudra une application native (ou un habillage) : impossible depuis une page web.
+- Chrono : 5 km, 10 km, 1 tour ; contre la session, l'all time ou un ami. Trace = 2 octets toutes les 2 s. Seul le meilleur de chaque tableau garde la sienne (24 au plus). Le mode « Rouler » reste sans fantôme.
+- Barème : distance 0,5 pt/m, frôlement 300 × série (jusqu'à 10) × 1 à 2 selon la marge ; plus de bonus d'excès de vitesse ; un PV retire 200 + 250 par point de permis (`score.amende`) sans casser la série ; un tour 15 000.
+- Correction : `police.js` `updateChase` utilisait `t` non défini depuis la v77 ; toute poursuite par un motard arrêtait le jeu.
+- Essai : `tools/essais/chr.py <ville> <larg> <haut> <image>`.

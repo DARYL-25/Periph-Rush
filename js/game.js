@@ -18,6 +18,7 @@ import { RampLife } from './ambient.js';
 import { Wildlife } from './wildlife.js';
 import { Trains } from './lyon-trains.js';
 import { Missions } from './missions.js';
+import { Chrono, Records } from './records.js';
 
 export class Game {
   constructor({ THREE, scene, track, world, traffic, events, player, ambience, score, ui, audio }) {
@@ -36,6 +37,7 @@ export class Game {
     this.wildlife = new Wildlife(THREE, scene, track);   // v27 : pigeons, feuilles, sacs plastique
     this.trains = track.lyon ? new Trains(THREE, scene, track, world) : null;   // v88 : TER et TGV sur les voies proches
     this.missions = new Missions(this);   // v94
+    this.chrono = new Chrono(this);       // v95
     traffic.rampLife = this.rampLife;
     world.eventsRef = events;
     player.onLap = (lap) => this.onLap(lap);
@@ -97,8 +99,9 @@ export class Game {
   }
 
   // ---------- démarrage --------------------------------------------------------
-  start(carId, color, mission = null) {
-    this.missions.quitter();
+  start(carId, color, mission = null, chrono = false) {
+    this.missions.quitter(); this.chrono.quitter();
+    const co = chrono ? this.chrono.preparer() : null;   // v95
     this.state = 'running';
     this.timescale = 1;
     this.slowmoT = 0;
@@ -108,7 +111,7 @@ export class Game {
     this.feel.reset();
     this.rampLife.reset();
     this.wildlife.reset(); this.trains?.vider();
-    const set = this.ui.prog.data.settings;
+    const set = co ? { ...this.ui.prog.data.settings, traffic: co.lv, startPorte: co.depart } : this.ui.prog.data.settings;
     this.traffic.level = set.traffic ?? 1;
     this.world.trafficLevel = this.traffic.level;
     const LV = TRAFFIC_LEVELS[this.traffic.level];
@@ -205,6 +208,7 @@ export class Game {
     if (this.state === 'running') {
       this.player.update(dt);
       if (this.player.leftPeriph) { this.exitPeriph(); return; }
+      if (this.chrono.a) { this.chrono.update(dt); if (this.state !== 'running') return; }
       if (this.missions.m) { this.missions.update(dt); if (this.state !== 'running') return; }
       if (this.peage?.update(dt, this)) this.crash(clamp(this.player.v / 40, .36, .8), 'peage', null); else if (this.peage?.ilot(this.player)) this.crash(clamp(this.player.v / 30, .3, .95), 'front', null);
       if (this.rules.update(dt, this.player, this.traffic) === 'permis') { this.endRun('PERMIS INVALIDÉ', 'Plus aucun point sur votre permis : retrait immédiat, la voiture reste au bord de la route.'); return; }
@@ -222,7 +226,7 @@ export class Game {
     if (this.state === 'running') {
       const st = this.ui.prog.data.settings;
       this.rules.radarsOn = st.radars !== false;
-      this.police.enabled = st.jumelles !== false && !this.missions.m;
+      this.police.enabled = st.jumelles !== false && !this.missions.m && !this.chrono.a;
       this.police.update(dt, this.player, this);
     }
     if (this.state !== 'running' && this.state !== 'crashing') return;
@@ -373,7 +377,7 @@ export class Game {
     const next = this.track.nextPorte(p.s);
     let warning = null;
     const ev = this.events.warningAhead(p.s);
-    const mi = this.missions.hud();   // v94
+    const mi = this.missions.hud() || this.chrono.hud();   // v94, v95
     if (mi?.warning) warning = mi.warning;
     else if (p.ramp && p.ramp.kind === 'X') {
       const dest = p.ramp.j?.dests?.find((d) => /^Porte/.test(d[0]))?.[0] || p.ramp.j?.dests?.[0]?.[0];
@@ -593,12 +597,12 @@ export class Game {
       const latGap = Math.abs(this.traffic.latOf(n) - p.lat) - (n.wid + p.wid) / 2;
       const relSpeed = Math.abs(p.v - n.v) + Math.abs(p.latVel);
       if (overlap && latGap < CFG.NEAR_MISS_DIST && latGap > -0.05 && relSpeed > CFG.NEAR_MISS_RELSPEED) {
-        n.nearFlag = true;
+        n.nearFlag = true; n.ras = Math.min(n.ras ?? 9, latGap);
       }
       if (n.nearFlag && d < -(n.len + p.len) / 2 - 1) {
         n.nearFlag = false;
-        const { pts, combo } = this.score.nearMiss();
-        this.ui.popup(`FRÔLEMENT +${pts}`, '');
+        const ras = n.ras ?? 1, { pts, combo } = this.score.nearMiss(ras); n.ras = null;
+        this.ui.popup(`${ras < .25 ? 'AU RAS' : 'FRÔLEMENT'} +${pts}`, '');
         if (combo > 1) this.ui.popup(`COMBO ×${combo}`, 'combo');
         this.ui.haptic(12);
         this.audio.nearMiss();
@@ -740,6 +744,7 @@ export class Game {
     this.audio.stopEngine();
     this.audio.siren?.(0);
     const result = this.withFines(this.score.finalize(this.player));
+    this.noter(result);
     const extras = this.ui.prog.applyRun(result);
     this.ui.showGameOver(result, 0.2, text + this.finesText(), extras, title);
     this.result = result;
@@ -757,6 +762,17 @@ export class Game {
   }
 
   // le joueur a pris une sortie : hors périphérique = partie perdue
+  // v95 : arrivée d'un contre-la-montre
+  finChrono(r) {
+    this.audio.stopRadio?.(); this.state = 'over'; this.timescale = 1; this.audio.stopEngine(); this.audio.siren?.(0); this.ui.haptic([30, 40, 30, 40, 60]);
+    const result = this.withFines(this.score.finalize(this.player)); result.chrono = r; const extras = this.ui.prog.applyRun(result); this.audio.coin();
+    this.ui.showGameOver(result, 0.2, r.texte + this.finesText(), extras, r.titre); this.result = result;
+  }
+  // v95 : manche libre terminée : tableau des scores ; chrono interrompu : rien n'est noté
+  noter(result) {
+    if (this.chrono.a) { result.chrono = { ok: false, id: this.chrono.a.id }; this.chrono.retirer(); return; }
+    if (!result.mission && result.points > 0) { const id = Records.score(this.track.lyon ? 'lyon' : 'paris', this.traffic.level); result.tableau = { id, ...this.ui.records.ajouter(id, result.points, this.player.carId) }; }
+  }
   // v94 : fin de mission, réussie ou non
   finMission(r) {
     if (this.state === 'over') return;
@@ -776,6 +792,7 @@ export class Game {
     const dest = r?.j?.dests?.find((d) => /^Porte/.test(d[0]))?.[0];
     this.audio.siren?.(0);
     const result = this.withFines(this.score.finalize(this.player));
+    this.noter(result);
     const extras = this.ui.prog.applyRun(result);
     this.ui.showGameOver(result, 0.2, (r?.j?.lyon ? r.j.msg || `Tu as quitté ${r.j.route || 'la M7'} par la sortie ${r.j.lyon}. Il fallait rester sur l’axe !` : `Vous avez quitté le boulevard périphérique${dest ? ` par la sortie ${dest}` : ''}. Ici, on reste sur l’anneau !`) + this.finesText(), extras, 'SORTIE · PERDU');
     this.result = result;
@@ -787,6 +804,7 @@ export class Game {
     this.timescale = 1;
     this.audio.siren?.(0);
     const result = this.withFines(this.score.finalize(this.player));
+    this.noter(result);
     const extras = this.ui.prog.applyRun(result);
     const damage0 = this.damageText(this.crashSeverity, this.crashKind), damage = damage0 + this.finesText();
     if (this.missions.m) { this.missions.m.fini = true; result.mission = { ok: false, etoiles: 0, gain: 0, id: this.missions.m.id }; this.fin ||= ['MISSION ÉCHOUÉE', damage0]; this.player.gyro = null; }

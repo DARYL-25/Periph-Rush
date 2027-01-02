@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="icon" type="image/png" href="icons/icon-180.png">
   <link rel="preload" href="assets/fonts/barlow-condensed-latin-900-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=94">
+  <link rel="stylesheet" href="css/style.css?v=95">
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -123,11 +123,12 @@
           <button class="pill" id="pill-hour"><small>HEURE</small><b id="pill-hour-v">Selon trafic</b></button>
           <button class="pill" id="pill-cam"><small>VUE</small><b id="pill-cam-v">Extérieure</b></button>
         </div>
-        <div class="modes"><button class="btn play" id="m-play"><span>ROULER</span><i>▶</i></button><button class="btn play bis" id="m-missions"><span>MISSIONS</span></button></div>
+        <div class="modes"><button class="btn play" id="m-play"><span>ROULER</span><i>▶</i></button><button class="btn play bis" id="m-chrono"><span>CHRONO</span></button><button class="btn play bis" id="m-missions"><span>MISSIONS</span></button></div>
         <div class="tiles">
           <button class="tile" id="m-garage"><i class="ti-car"></i><span><b>GARAGE</b><small id="tile-car"></small></span></button>
           <button class="tile" id="m-plaque"><i class="ti-plaque"></i><span><b>PLAQUE</b><small id="tile-plaque"></small></span></button>
           <button class="tile" id="m-defis"><i class="ti-flag"></i><span><b>DÉFIS</b><small id="tile-defis"></small></span></button>
+          <button class="tile" id="m-records"><i class="ti-coupe"></i><span><b>RECORDS</b><small id="tile-records"></small></span></button>
         </div>
       </section>
     </div>
@@ -186,6 +187,55 @@
     </div>
     <div class="panel" id="defis-list"></div>
     <div class="panel" id="stats-globales"></div>
+  </div>
+
+  <!-- ===================== Contre-la-montre (v95) ===================== -->
+  <div id="chrono" class="overlay hidden ecran">
+    <div class="topbar">
+      <button class="btn small" id="ch-back">← RETOUR</button>
+      <div class="screen-title">CONTRE-LA-MONTRE</div>
+    </div>
+    <div class="deux">
+      <section class="card bloc">
+        <div class="setup-label"><span>DISTANCE</span><small id="ch-course"></small></div>
+        <div class="seg seg-3" id="ch-dist"></div>
+        <div class="setup-label"><span>CONTRE</span><small id="ch-ref-txt"></small></div>
+        <div class="seg seg-3" id="ch-ref"><button data-r="session">SESSION</button><button data-r="total">ALL TIME</button><button data-r="ami">UN AMI</button></div>
+        <div class="setup-label"><span>QUI JOUE ?</span><small>On se passe le téléphone</small></div>
+        <div class="joueurs" id="ch-joueurs"></div>
+        <button class="btn play" id="ch-go"><span>PARTIR</span><i>▶</i></button>
+      </section>
+      <section class="card bloc">
+        <div id="ch-ami" class="hidden">
+          <p id="ch-ami-txt"></p>
+          <input id="ch-lien" type="text" placeholder="Colle ici le lien du défi" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="setup-label"><span id="ch-tab-nom">CLASSEMENT</span></div>
+        <div id="ch-tab" class="tableau"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===================== Records (v95) ===================== -->
+  <div id="records" class="overlay hidden ecran">
+    <div class="topbar">
+      <button class="btn small" id="rc-back">← RETOUR</button>
+      <div class="screen-title">RECORDS</div>
+    </div>
+    <div class="deux">
+      <section class="card bloc">
+        <div class="seg seg-2" id="rc-type"><button data-t="score">SCORE</button><button data-t="chrono">CHRONO</button></div>
+        <div class="seg seg-3 hidden" id="rc-dist"></div>
+        <div class="seg seg-2" id="rc-duree"><button data-d="total">ALL TIME</button><button data-d="session">SESSION</button></div>
+        <div class="setup-label"><span>QUI JOUE ?</span><small>Les scores sont notés à ce nom</small></div>
+        <div class="joueurs" id="rc-joueurs"></div>
+        <button class="btn small" id="rc-vider">NOUVELLE SESSION</button>
+      </section>
+      <section class="card bloc">
+        <div class="setup-label"><span id="rc-nom"></span></div>
+        <div id="rc-tab" class="tableau"></div>
+      </section>
+    </div>
   </div>
 
   <!-- ===================== Missions (v94) ===================== -->
@@ -322,7 +372,7 @@
 
   <!-- v37 : démarrage — un seul fichier de code, téléchargé avec progression, reprises et message d'erreur toujours visible -->
   <script>
-    window.PERIPH_V = '94'; window.PERIPH_SIZE = 6405626;
+    window.PERIPH_V = '95'; window.PERIPH_SIZE = 6420217;
     (function () {
       var V = window.PERIPH_V, $ = function (i) { return document.getElementById(i); }, offered = false, last = '', since = Date.now();
       var txt = function (t) { $('loading-txt').textContent = t; }, bar = function (p) { $('loading-fill').style.width = p + '%'; };

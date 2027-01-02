@@ -42,7 +42,7 @@ export class Rules {
     this.fines += euros;
     this.points = Math.max(0, this.points - pts);
     this.tickets.push({ label, euros, pts });
-    this.score.penalty?.(euros * 6);
+    this.score.amende(200 + pts * 250);   // v95 : mesuré (450 à 1 700 points)
     this.ui.popup(`${label} · ${euros} €${pts ? ` · −${pts} pt${pts > 1 ? 's' : ''}` : ''}`, 'fine');
     this.ui.haptic([20, 30, 20]);
   }

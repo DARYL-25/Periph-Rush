@@ -99,7 +99,7 @@ export class Progression {
     d.totalKm += result.distance / 1000;
     d.totalLaps += result.laps;
     d.runs++;
-    if (!result.mission) d.bestScore = Math.max(d.bestScore, result.points);   // v94 : les missions ont leurs étoiles, pas de record de score
+    if (!result.mission && !result.chrono) d.bestScore = Math.max(d.bestScore, result.points);   // v94 : les missions ont leurs étoiles, pas de record de score
     d.bestDistance = Math.max(d.bestDistance, result.distance);
     d.bestLaps = Math.max(d.bestLaps, result.laps);
     d.bestCombo = Math.max(d.bestCombo, result.bestCombo);

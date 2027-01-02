@@ -14,6 +14,7 @@ import { Mirror } from './mirror.js';
 import { Fleet } from './fleet.js';
 import { VehicleFactory, CATALOG, PARC, PLAYER_IDS, teinte, tirageParc, tirageUtil, UTIL, ajouterModeles } from './vehicles.js';
 import { CATALOGUE86, IDS86 } from './lyon-secours.js';
+import { lireDefi } from './records.js';
 import { World } from './world.js';
 import { LyonTrack } from './lyon-track.js';
 import { LyonWorld } from './lyon-world.js';
@@ -300,12 +301,18 @@ async function boot() {
     state = 'running';
     game.start(prog.data.selected, prog.selectedColor(prog.data.selected));
   });
+  // v95 : contre-la-montre, et défi reçu par lien (#defi=…)
+  ui.chrono = game.chrono;
+  const jouerChrono = () => { audio.unlock(); state = 'running'; game.start(prog.data.selected, prog.selectedColor(prog.data.selected), null, true); };
+  ui.on('chrono', jouerChrono);
+  const defiRecu = () => { const d = lireDefi(location.hash); if (!d) return; history.replaceState(null, '', location.pathname + location.search); if (state === 'menu') ui.recevoirDefi(d); };
+  setTimeout(defiRecu, 0); window.addEventListener('hashchange', defiRecu);
   // v94 : missions ; le véhicule est chargé au besoin avant le départ
   const jouerMission = async (id) => {
     audio.unlock(); let v; try { v = await game.missions.charger(id); } catch (e) { console.warn('mission', e); ui.popup?.('VÉHICULE INDISPONIBLE, RÉESSAIE', 'fine'); return; }
     state = 'running'; game.start(v, undefined, id);
   };
-  const rendreVoiture = () => { game.missions.quitter(); if (player.carId !== prog.data.selected) player.setCar(prog.data.selected, prog.selectedColor(prog.data.selected)); };
+  const rendreVoiture = () => { game.missions.quitter(); game.chrono.quitter(); if (player.carId !== prog.data.selected) player.setCar(prog.data.selected, prog.selectedColor(prog.data.selected)); };
   ui.on('mission', jouerMission);
   ui.on('gyro', () => game.missions.basculer());
   ui.on('garage', () => {
@@ -381,6 +388,7 @@ async function boot() {
   }
   ui.on('restart', () => {
     if (game.missions.m) { jouerMission(game.missions.m.id); return; }
+    if (game.chrono.a) { jouerChrono(); return; }
     state = 'running';
     game.start(prog.data.selected, prog.selectedColor(prog.data.selected));
   });

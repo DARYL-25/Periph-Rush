@@ -27,7 +27,7 @@ export class Score {
 
   update(dt, player) {
     const ds = player.v * dt;
-    const speedBonus = player.v > MS(65) ? 0.5 : 0;
+    const speedBonus = 0;   // v95 : rouler au-dessus de la limite ne rapporte plus rien
     this.points += ds * CFG.SCORE_PER_METER * this.multiplier * (1 + speedBonus);
     if (speedBonus) this.speedBonusPts += ds * speedBonus;
     this.cleanTime += dt;
@@ -43,17 +43,19 @@ export class Score {
     this.cleanDistance = 0;
   }
 
-  nearMiss() {
+  // ras : marge latérale restante (m) ; plus c'est serré, plus ça paie (jusqu'au double)
+  nearMiss(ras = 1) {
     this.combo++;
     this.bestCombo = Math.max(this.bestCombo, this.combo);
-    this.comboTimer = 4;
+    this.comboTimer = 5;
     this.nearMisses++;
-    const pts = CFG.NEAR_MISS_SCORE * Math.min(this.combo, 10);
+    const serre = 1 + clamp((0.6 - ras) / 0.45, 0, 1), pts = Math.round(CFG.NEAR_MISS_SCORE * Math.min(this.combo, 10) * serre / 10) * 10;
     this.points += pts;
     this.coins += CFG.COIN_PER_NEARMISS;
     return { pts, combo: this.combo };
   }
 
+  amende(pts) { this.points = Math.max(0, this.points - pts); }   // v95 : un PV coûte quelques points, sans casser la série
   penalty(pts) { // amendes, accrochages…
     this.points = Math.max(0, this.points - pts);
     this.cleanTime = 0;

@@ -5,6 +5,7 @@
 import { PAYS, paysDe, dessinerPlaque, plaqueMoto, plaqueDebloquee, PLAQUE_DEFAUT } from './plaques-monde.js';
 import { CATALOG, PLAYER_IDS } from './vehicles.js';
 import { MISSIONS, gradeDe } from './missions.js';
+import { Records, DISTANCES, fmtT, ech, lienDefi, lireDefi } from './records.js';
 import { fmtInt, fmtKm, clamp } from './utils.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,6 +19,8 @@ export class UI {
     this.garageIndex = 0;
     this.garageColor = 0;
     this.cb = {}; // callbacks du jeu
+    this.records = new Records();   // v95
+    this.vueRec = { type: 'score', duree: 'total', dist: '5' };
     this.bindButtons();
     this.bindKeyboard();
     this.refreshRadio();
@@ -29,13 +32,15 @@ export class UI {
   // ---------- écrans ------------------------------------------------------
   show(id) {
     $('porte-sheet').classList.add('hidden');
-    for (const s of ['menu', 'garage', 'defis', 'missions', 'reglages', 'pause', 'gameover', 'photo']) {
+    for (const s of ['menu', 'garage', 'defis', 'missions', 'chrono', 'records', 'reglages', 'pause', 'gameover', 'photo']) {
       $(s).classList.toggle('hidden', s !== id);
     }
     $('hud').classList.toggle('hidden', id !== null);
     if (id === 'menu') this.refreshMenu();
     if (id === 'defis') this.refreshDefis();
     if (id === 'missions') this.refreshMissions();
+    if (id === 'chrono') this.refreshChrono();
+    if (id === 'records') this.refreshRecords();
     if (id === 'reglages') this.refreshReglages();
     if (id === 'garage') this.refreshGarage();
   }
@@ -77,6 +82,7 @@ export class UI {
     $('m-defis').onclick = () => { this.audio.click(); this.show('defis'); };
     $('m-reglages').onclick = () => { this.audio.click(); this.show('reglages'); };
     $('g-back').onclick = () => { this.audio.click(); this.emit('garageBack'); };
+    this.initRecords(tiltGesture);
     $('m-missions').onclick = () => { this.audio.click(); this.show('missions'); };
     $('mi-back').onclick = () => { this.audio.click(); this.show('menu'); };
     this.lancerMission = (id) => { this.audio.click(); tiltGesture(); this.emit('mission', id); };
@@ -245,7 +251,7 @@ export class UI {
     const mi = state.mission;   // v94 : en mission, le chrono remplace le compteur de tours
     $('hud-lap').textContent = mi ? `⏱ ${mi.chrono}` : state.laps > 0 ? `TOUR ${state.laps + 1}` : 'TOUR 1';
     $('hud-lap').classList.toggle('presse', !!mi?.presse); $('hud').classList.toggle('en-mission', !!mi);
-    $('hud-etat').classList.toggle('hidden', !mi?.etat); if (mi?.etat) { $('hud-etat').textContent = mi.etat; $('hud-etat').classList.toggle('bad', mi.etatBas); }
+    $('hud-etat').classList.toggle('hidden', !mi?.etat); if (mi?.etat) { $('hud-etat').textContent = mi.etat; $('hud-etat').classList.toggle('bad', !!mi.etatBas); $('hud-etat').classList.toggle('bon', !!mi.etatBon); }
     $('hud-mult').textContent = `×${state.mult.toFixed(1).replace('.', ',')}`;
     if (state.clock) {
       $('hud-time').textContent = state.clock;
@@ -445,9 +451,53 @@ export class UI {
     $('tile-car').textContent = CATALOG[d.selected]?.name || '';
     const ch = d.challenges?.list || [];
     $('tile-defis').textContent = `${ch.filter((c) => c.done).length}/${ch.length} réussis aujourd’hui`;
+    { const l = this.records.total(Records.score(this.prog.ville, d.settings.traffic ?? 1))[0]; $('tile-records').textContent = l ? `${fmtInt(l.v)} · ${l.n}` : 'Score et chrono'; }
     this.refreshSetup();
     const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     $('menu-hint').style.display = standalone ? 'none' : '';
+  }
+
+  // ---------- v95 : contre-la-montre, records, joueurs ----------
+  initRecords(tilt) {
+    const clic = (id, f) => { $(id).onclick = () => { this.audio.click(); f(); }; };
+    clic('m-chrono', () => this.show('chrono')); clic('m-records', () => this.show('records')); clic('ch-back', () => this.show('menu')); clic('rc-back', () => this.show('menu'));
+    clic('ch-go', () => { if (this.chrono.opt.ref === 'ami' && !this.chrono.defi) { $('ch-lien').focus(); return; } tilt(); this.emit('chrono'); });
+    clic('rc-vider', () => { this.records.nouvelleSession(); this.refreshRecords(); });
+    for (const q of ['ch-dist', 'rc-dist']) $(q).innerHTML = DISTANCES.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('');
+    const groupe = (id, cle, f) => { for (const b of $(id).children) b.onclick = () => { this.audio.click(); f(b.dataset[cle]); }; };
+    groupe('ch-dist', 'k', (k) => { this.chrono.opt.dist = k; this.refreshChrono(); }); groupe('ch-ref', 'r', (k) => { this.chrono.opt.ref = k; this.refreshChrono(); });
+    groupe('rc-type', 't', (k) => { this.vueRec.type = k; this.refreshRecords(); }); groupe('rc-duree', 'd', (k) => { this.vueRec.duree = k; this.refreshRecords(); }); groupe('rc-dist', 'k', (k) => { this.vueRec.dist = k; this.refreshRecords(); });
+    $('ch-lien').oninput = (e) => { const d = lireDefi(e.target.value); if (d) { e.target.value = ''; e.target.blur(); this.recevoirDefi(d); } else if (e.target.value.length > 20) $('ch-ami-txt').textContent = 'Ce lien n’est pas un défi Périph’Rush.'; };
+  }
+  recevoirDefi(d) {
+    if (d.ville !== this.prog.ville) { this.prog.data.settings.ville = d.ville; this.prog.save(); const u = new URL(lienDefi({ ...d, nom: d.nom })); location.href = u.href; if (u.pathname === location.pathname && u.search === location.search) location.reload(); return; }
+    this.chrono.defi = d; this.chrono.opt.ref = 'ami'; this.show('chrono');
+  }
+  tableau(l, chrono, moi = null) { return l.length ? `<ol>${l.map((e, i) => `<li class="${moi != null && Math.abs(e.v - moi) < .06 ? 'moi' : ''}"><i>${i + 1}</i><b>${ech(e.n)}</b><small>${ech(CATALOG[e.c]?.name || '')}</small><span>${chrono ? fmtT(e.v) : fmtInt(e.v)}</span></li>`).join('')}</ol>` : '<p class="vide">Personne pour l’instant : à toi de jouer.</p>'; }
+  ligneRang(tb) { const s = this.records.session(tb.id), q = tb.total === 0 ? '🏆 Nouveau record all time<br>' : tb.total > 0 ? `🏆 ${tb.total + 1}<sup>e</sup> meilleur score all time<br>` : ''; return q + (s.length > 1 ? `Session : ${tb.session + 1}<sup>${tb.session ? 'e' : 'er'}</sup> sur ${s.length}, en tête ${ech(s[0].n)} avec ${fmtInt(s[0].v)}<br>` : ''); }
+  choixJoueur() { const r = this.records; return r.s.joueurs.length > 1 ? `<div class="joueurs"><em>Prochain joueur</em>${r.s.joueurs.map((n) => `<button data-j="${ech(n)}" class="${n === r.joueur ? 'sel' : ''}">${ech(n)}</button>`).join('')}</div>` : ''; }
+  brancherJoueurs(el, suite) { const l = el.querySelectorAll('button[data-j]'); for (const b of l) b.onclick = () => { this.audio.click(); this.records.choisir(b.dataset.j); for (const q of l) q.classList.toggle('sel', q === b); suite?.(); }; }
+  poserJoueurs(id, suite) {
+    const r = this.records, el = $(id); el.innerHTML = r.s.joueurs.map((n) => `<button data-j="${ech(n)}" class="${n === r.joueur ? 'sel' : ''}">${ech(n)}</button>`).join('') + (r.s.joueurs.length < 8 ? '<input type="text" maxlength="14" placeholder="+ Ajouter" autocomplete="off" spellcheck="false">' : '');
+    this.brancherJoueurs(el, suite); const i = el.querySelector('input'); if (i) i.onchange = () => { if (!i.value.trim()) return; if (r.s.joueurs.length === 1 && r.s.joueurs[0] === 'Moi' && !Object.keys(r.s.t).length) r.s.joueurs = []; r.choisir(i.value); this.poserJoueurs(id, suite); suite?.(); };
+  }
+  refreshChrono() {
+    const C = this.chrono, c = C.course(), ami = C.opt.ref === 'ami', D = ami && C.defi, r = C.reference(c), lv = ['fluide', 'chargé', 'heure de pointe', 'dense'][c.lv];
+    for (const b of $('ch-dist').children) { b.classList.toggle('sel', b.dataset.k === c.dist); b.disabled = !!D; } for (const b of $('ch-ref').children) b.classList.toggle('sel', b.dataset.r === C.opt.ref);
+    $('ch-course').textContent = `${c.depart} · trafic ${lv}`; $('ch-ref-txt').textContent = r ? `À battre : ${fmtT(r.v)} (${r.n})` : ami ? 'Aucun défi reçu' : 'Aucun temps à battre';
+    $('ch-ami').classList.toggle('hidden', !ami); $('ch-ami-txt').textContent = D ? `${D.nom} te défie : ${fmtT(D.t)}. Départ, distance et trafic sont ceux de sa course.` : 'Ouvre le lien reçu, ou colle-le ici. Pour défier quelqu’un, finis une course puis touche « Défier un ami ».';
+    $('ch-go').classList.toggle('inactif', ami && !D); $('ch-tab-nom').textContent = C.opt.ref === 'session' ? 'CETTE SESSION' : 'ALL TIME'; $('ch-tab').innerHTML = this.tableau((C.opt.ref === 'session' ? this.records.session(c.id) : this.records.total(c.id)).slice(0, 6), true); this.poserJoueurs('ch-joueurs');
+  }
+  refreshRecords() {
+    const v = this.vueRec, lv = this.prog.data.settings.traffic ?? 1, ch = v.type === 'chrono', c = { ...this.chrono.course(), depart: this.starts[this.startIndex()].name }, id = ch ? Records.chrono(this.prog.ville, v.dist, lv, c.depart) : Records.score(this.prog.ville, lv), nlv = ['fluide', 'chargé', 'pointe', 'dense'][lv];
+    for (const [q, k, s] of [['rc-type', 't', v.type], ['rc-duree', 'd', v.duree], ['rc-dist', 'k', v.dist]]) for (const b of $(q).children) b.classList.toggle('sel', b.dataset[k] === s);
+    $('rc-dist').classList.toggle('hidden', !ch); $('rc-nom').textContent = `${this.prog.ville === 'lyon' ? 'LYON' : 'PARIS'} · ${nlv.toUpperCase()}${ch ? ` · ${c.depart.toUpperCase()}` : ''}`;
+    $('rc-tab').innerHTML = this.tableau(v.duree === 'session' ? this.records.session(id).slice(0, 10) : this.records.total(id), ch); this.poserJoueurs('rc-joueurs');
+  }
+  async partagerDefi() {
+    const d = this.chrono.dernier; if (!d) return; const url = lienDefi(d), text = `Je te défie sur Périph’Rush : ${fmtT(d.t)} au départ de ${d.depart}. Fais mieux !`, b = $('go-defi');
+    try { if (navigator.share) { await navigator.share({ title: 'Périph’Rush', text, url }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); if (b) b.textContent = '✔ LIEN COPIÉ'; } catch (e) { if (b) { const i = document.createElement('input'); i.value = url; i.readOnly = true; i.className = 'lien'; b.replaceWith(i); i.select(); } }
   }
 
   // v94 : liste des missions
@@ -580,12 +630,14 @@ export class UI {
     let extra = '';
     for (const r of extras.rewards) extra += `🏁 Défi réussi : ${r.label} (+${r.reward} 🪙)<br>`;
     for (const id of extras.unlocked) extra += `🔓 Nouveau véhicule débloqué : ${CATALOG[id].name} !<br>`;
-    const mi = result.mission;   // v94
+    const mi = result.mission, co = result.chrono, tb = result.tableau;   // v94, v95
     if (mi) { extra = `<div class="go-etoiles">${[1, 2, 3].map((k) => `<span class="${k <= mi.etoiles ? 'on' : ''}">★</span>`).join('')}</div>` + (mi.ok ? `Prime : +${fmtInt(mi.gain)} 🪙<br>` : '') + (mi.grade ? `🎖 Nouveau grade : ${mi.grade}<br>` : '') + extra; }
-    $('gameover').classList.toggle('en-mission', !!mi);
-    title.classList.toggle('gagne', !!mi?.ok); $('go-retry').textContent = mi && !mi.ok ? 'RÉESSAYER' : 'REJOUER'; $('go-garage').textContent = mi ? 'MISSIONS' : 'GARAGE';
-    $('go-garage').onclick = () => { this.audio.click(); if (mi) { this.emit('quitToMenu'); this.show('missions'); } else this.emit('garage'); };
-    $('go-extra').innerHTML = extra;
+    if (tb) extra += this.ligneRang(tb) + this.choixJoueur();
+    if (co?.ok) extra = this.tableau(this.records.session(co.id).slice(0, 4), true, co.t) + this.choixJoueur() + '<button class="btn small" id="go-defi">📨 DÉFIER UN AMI</button>' + extra;
+    $('gameover').classList.toggle('en-mission', !!mi || !!co); $('gameover').classList.toggle('en-chrono', !!co?.ok);
+    title.classList.toggle('gagne', !!mi?.ok || !!(co?.ok && co.gagne)); $('go-retry').textContent = mi && !mi.ok ? 'RÉESSAYER' : 'REJOUER'; $('go-garage').textContent = mi ? 'MISSIONS' : co ? 'CHRONO' : 'GARAGE';
+    $('go-garage').onclick = () => { this.audio.click(); if (mi) { this.emit('quitToMenu'); this.show('missions'); } else if (co) { this.emit('quitToMenu'); this.show('chrono'); } else this.emit('garage'); };
+    $('go-extra').innerHTML = extra; this.brancherJoueurs($('go-extra')); if (co?.ok) $('go-defi').onclick = () => { this.audio.click(); this.partagerDefi(); };
     // v26 : bilan de conduite
     const st = result.stats;
     if (st) {

@@ -156,7 +156,7 @@ export class Police {
   }
 
   updateChase(dt, player, game) {
-    const c = this.chase, n = c.n, L = this.track.length;
+    const c = this.chase, n = c.n, t = this.track, L = t.length;   // v95 : « t » manquait depuis la v77, la poursuite arrêtait le jeu
     c.t += dt;
     const ds = loopDelta(player.s, n.s, L); // > 0 : joueur devant le motard
     // vitesse : fond sur le joueur, puis se cale à sa hauteur

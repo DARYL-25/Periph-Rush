@@ -43,11 +43,11 @@ export const CFG = {
   LAP_EVENT_GAIN: 0.20,        // événements plus fréquents
 
   // --- Score -----------------------------------------------------
-  SCORE_PER_METER: 1,
+  SCORE_PER_METER: 0.5,         // v95 : la distance compte peu, les frôlements font le score
   NEAR_MISS_DIST: 0.85,        // marge latérale (m) pour un frôlement
   NEAR_MISS_RELSPEED: 3.5,     // vitesse relative mini (m/s)
-  NEAR_MISS_SCORE: 250,
-  LAP_SCORE: 25000,
+  NEAR_MISS_SCORE: 300,
+  LAP_SCORE: 15000,
   COIN_PER_KM: 14,
   COIN_PER_NEARMISS: 2,
   COIN_PER_LAP: 300,
