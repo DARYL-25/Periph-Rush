@@ -359,7 +359,7 @@ def interior(C, m, S):
     """fond des optiques, garnissage intérieur, sièges, planche de bord, volant (voiture du joueur : vitres transparentes)"""
     for zn, col, d in ((4, (.012, .012, .014), .010), (13, (.012, .010, .010), .010)):
         f = simplify(m.P, m.N, m.F[m.R == zn], 500); q = np.array([1, 1, -1.]); P = m.P - m.N * d; C.add('det', (P, m.N, f), col); C.add('det', (P * q, m.N * q, f[:, ::-1]), col)
-    c = m.P[m.F].mean(1); k = np.isin(m.R, (0, 2, 10)) & (c[:, 1] > .45) & (c[:, 0] < 1.05); f = simplify(m.P, m.N, m.F[k], 1800, wn=.1)
+    c = m.P[m.F].mean(1); k = np.isin(m.R, (0, 2, 10)) & (c[:, 1] > .45) & (c[:, 0] < S.get('xgarn', 1.05)); f = simplify(m.P, m.N, m.F[k], 1800, wn=.1)
     for q in (1, -1): P = (m.P - m.N * .022) * [1, 1, q]; C.add('det', (P, -m.N * [1, 1, q], f[:, ::-1] if q > 0 else f), (.05, .05, .054))
     if S.get('coque_seule'): return                                       # habitacle détaillé à part (habitacle.py)
     sx, h = S.get('seat', (S['cowl'] - .70, float(S['belt'](S['cowl'])) - .915)); g = (.030, .031, .035); g2 = (.055, .056, .062)

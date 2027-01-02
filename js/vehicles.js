@@ -52,20 +52,32 @@ export const CATALOG = {
     cols: [P.kaki, P.blancVan, P.noir, ...commonCols], w: 6 },
   odyssee: { name: 'Odyssée', kind: 'mono', dims: [4.55, 1.86, 1.66], wb: 2.8, wr: 0.334, plateR: 0.74, plateF: 0.45, plateXF: 2.268, plateXR: 2.227, brakeY: 0.91,
     cols: [P.argent, P.bleuNuit, P.beige, ...commonCols], w: 4 },
-  // ——— v58 : utilitaires (tools/cars/modeles.py) — un modèle par gabarit, livrées projetées par js/livrees.js ; 60 % de blancs dans le trafic ———
-  u6: { name: 'Fourgon 6 m³', kind: 'van', dims: [5.3, 1.95, 1.97], wb: 3.28, wr: 0.345, plateR: 0.6, plateF: 0.62, brakeY: 1.10, util: true, livZone: [-2.65, 0.28, 0.55, 1.96, 0.95], livs: [0, 1, 2, 3, 4, 5, 6, 7, 8], livP: 0.4,
-    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 9 },
-  u10: { name: 'Fourgon 10 m³', kind: 'van', dims: [5.55, 2.04, 2.5], wb: 3.68, wr: 0.355, plateR: 0.62, plateF: 0.7, brakeY: 1.10, util: true, livZone: [-2.775, 0.385, 0.58, 2.49, 1.0], livs: [0, 1, 2, 3, 4, 5, 6, 7, 8], livP: 0.4,
-    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 4 },
-  u14: { name: 'Fourgon 14 m³', kind: 'van', dims: [6.2, 2.04, 2.55], wb: 4.33, wr: 0.355, plateR: 0.62, plateF: 0.7, brakeY: 1.10, util: true, livZone: [-3.1, 0.71, 0.58, 2.54, 1.0], livs: [0, 1, 2, 3, 4, 5, 6, 7, 8], livP: 0.4,
-    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 3.5 },
-  u17: { name: 'Fourgon 17 m³', kind: 'van', dims: [6.85, 2.04, 2.8], wb: 4.33, wr: 0.355, plateR: 0.62, plateF: 0.7, brakeY: 1.10, util: true, livZone: [-3.425, 1.035, 0.58, 2.79, 1.0], livs: [0, 1, 2, 3, 4, 5, 6, 7, 8], livP: 0.4,
-    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 2 },
-  // v91 : camionnettes récentes (tools/cars/recents.py), en plus des précédentes
+  // ——— v91 : utilitaires d'après photos (tools/cars/fourgons.py → assets/cars91). Habillage découpé dans la tôle (couleurs de sommets) : `deco` = pastille du garage ; sans habillage, la même caisse unie ———
+  coursier: { name: 'Fourgon colis rouge', kind: 'van', dims: [5.91, 1.99, 2.56], wb: 3.665, wr: 0.345, plateR: 0.8, plateF: 0.52, plateXF: 2.971, plateXR: 2.891, brakeY: 1.1, util: true, deco: ['#f4f5f6', '#c8141e'], livP: 0.65,
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 2.4 },
+  express: { name: 'Fourgon Quickpost', kind: 'van', dims: [5.99, 2.04, 2.59], wb: 3.64, wr: 0.345, plateR: 0.8, plateF: 0.52, plateXF: 3.011, plateXR: 2.932, brakeY: 1.1, util: true, deco: ['#f4f5f6', '#1f78c2'], livP: 0.65,
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 2.4 },
+  urbain: { name: 'Fourgon Quickpost électrique', kind: 'van', dims: [5.93, 2.02, 2.64], wb: 3.665, wr: 0.345, plateR: 0.8, plateF: 0.52, plateXF: 2.981, plateXR: 2.902, brakeY: 1.1, util: true, deco: ['#1f78c2', '#1f8f3f'], livP: 0.65,
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 1.8 },
+  citadin: { name: 'Compact Quickpost', kind: 'van', dims: [4.805, 1.895, 1.942], wb: 3.0, wr: 0.335, plateR: 0.74, plateF: 0.45, plateXF: 2.418, plateXR: 2.339, brakeY: 1.1, util: true, deco: ['#2b8fd8', '#f4f5f6'], livP: 0.65,
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 2.2 },
+  messager: { name: 'Camion brun', kind: 'van', dims: [6.62, 1.95, 2.98], wb: 3.95, wr: 0.345, plateR: 0.94, plateF: 0.52, plateXF: 3.326, plateXR: 3.27, brakeY: 1.1, util: true, gros: true, deco: ['#3a2922', '#c99a2e'], livP: 1,
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 1.6 },
+  bleuet: { name: 'Compact bleu ciel', kind: 'van', dims: [4.972, 1.986, 2.0], wb: 2.933, wr: 0.342, plateR: 0.74, plateF: 0.45, plateXF: 2.502, plateXR: 2.422, brakeY: 1.1, util: true, deco: ['#1a9ad8', '#f4f5f6'], livP: 0.65,
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 1.6 },
+  azur_h: { name: 'Fourgon bleu ciel', kind: 'van', dims: [5.413, 2.05, 2.522], wb: 3.45, wr: 0.345, plateR: 0.8, plateF: 0.52, plateXF: 2.722, plateXR: 2.643, brakeY: 1.1, util: true, deco: ['#1a9ad8', '#8fd0f0'], livP: 0.65,
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 1.6 },
+  longiligne: { name: 'Compact location violet', kind: 'van', dims: [5.399, 1.956, 1.967], wb: 3.498, wr: 0.335, plateR: 0.74, plateF: 0.45, plateXF: 2.715, plateXR: 2.636, brakeY: 1.1, util: true, deco: ['#f4f5f6', '#5a2ca0'], livP: 0.65,
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 1.8 },
+  navette_xl: { name: 'Grand fourgon location', kind: 'van', dims: [6.945, 1.993, 2.82], wb: 4.325, wr: 0.345, plateR: 0.8, plateF: 0.52, plateXF: 3.488, plateXR: 3.409, brakeY: 1.1, util: true, gros: true, deco: ['#1d3f9a', '#d01c2a'], livP: 0.65,
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 1.2 },
+  littoral: { name: 'Compact location à vague', kind: 'van', dims: [5.309, 1.92, 1.935], wb: 3.275, wr: 0.335, plateR: 0.74, plateF: 0.45, plateXF: 2.67, plateXR: 2.591, brakeY: 1.1, util: true, deco: ['#f4f5f6', '#2a8ac4'], livP: 0.65,
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 2.0 },
+  // v92 : camionnettes blanches récentes (tools/cars/recents.py), en plus des précédentes
   v6: { name: 'Fourgon 6 m³ récent', kind: 'van', dims: [5.08, 1.956, 1.97], wb: 3.098, wr: 0.345, plateR: 0.66, plateXR: 2.56, plateF: 0.62, brakeY: 1.10, livZone: [-2.54, 0.18, 0.56, 1.96, 0.95], livs: [0, 1, 2, 3, 4, 5, 6, 7, 8], livP: 0.25,
-    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan, P.blancVan, P.blancVan, P.blancVan, P.grisF], w: 8 },
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan, P.blancVan, P.blancVan, P.blancVan, P.grisF], w: 6 },
   v12: { name: 'Fourgon 12 m³ récent', kind: 'van', dims: [5.685, 2.08, 2.5], wb: 3.585, wr: 0.355, plateR: 0.66, plateXR: 2.863, plateF: 0.66, brakeY: 1.10, livZone: [-2.8425, 0.455, 0.58, 2.49, 1.0], livs: [0, 1, 2, 3, 4, 5, 6, 7, 8], livP: 0.25,
-    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan, P.blancVan, P.blancVan, P.blancVan, P.grisF], w: 7 },
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan, P.blancVan, P.blancVan, P.blancVan, P.grisF], w: 5 },
   tramontane: { name: 'Tramontane', kind: 'suv', dims: [4.19, 1.8, 1.55], wb: 2.62, wr: 0.338, plateR: 0.77, plateF: 0.5, plateXF: 2.092, plateXR: 2.046, brakeY: 0.93,
     cols: [P.orange, P.blancNacre, P.bleuNuit, ...commonCols, P.grisBleu], w: 7 },
   meridien: { name: 'Méridien', kind: 'suv', dims: [4.51, 1.87, 1.58], wb: 2.8, wr: 0.352, plateR: 0.77, plateF: 0.5, plateXF: 2.25, plateXR: 2.206, brakeY: 0.93,
@@ -184,10 +196,6 @@ export const CATALOG = {
     cols: [P.noir], w: 1.5, taxi: true, sign: [-0.05, 1.503] },
   vtc: { name: 'VTC', kind: 'sedan', dims: [4.62, 1.83, 1.47], wb: 2.73, wr: 0.328, plateR: 0.71, plateF: 0.44, plateXF: 2.304, plateXR: 2.261, brakeY: 0.85,
     cols: [0xeeefee], w: 2.4 },
-  fourgon: { name: 'Fourgon', kind: 'box', dims: [6.2, 2.18, 3.12], wb: 3.89, wr: 0.355, plateR: 0.52, plateF: 0.7,
-    livZone: [-3.08, 0.76, 0.86, 3.12, 1.08], livs: [4, 5, 0, 1], livP: 1, cols: [P.blancVan, P.blancVan, P.gris, P.jaune], w: 3 },
-  livraison: { name: 'Livraison', kind: 'box', dims: [6.6, 2.18, 3.12], wb: 4.29, wr: 0.355, plateR: 0.52, plateF: 0.7,
-    livZone: [-3.28, 0.96, 0.86, 3.12, 1.08], livs: [6, 6, 2, 3, 8], livP: 1, cols: [P.blancVan, P.blancVan, P.gris], w: 2, stripe: true },
   // v23 : bus urbain (livrée blanche à bandeau vert jade) et bus de nuit (bleu nuit, bandeau bleu ciel), girouette à LED
   bus: { name: 'Bus', kind: 'bus', dims: [12.0, 2.55, 3.12], wb: 5.9, wr: 0.48, plateR: 0.66, plateF: 0.47,
     cols: [0xe9ebea], w: 1.2, day: true, livery: 'jade' },
@@ -205,13 +213,13 @@ export const CATALOG = {
   // v27 : convoi exceptionnel de nuit (porte-engins surbaissé + module hors gabarit) et voitures pilotes
   convoi: { name: 'Convoi exceptionnel', kind: 'semi', trailer: 'convoi', dims: [16.5, 4.3, 4.6], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6, cols: [P.blanc, P.jaune], w: 0,
     beacon: { x: 7.0, y: 4.58, z: 0.45 } },
-  pilote: { name: 'Voiture pilote', glbId: 'u6', kind: 'van', dims: [5.30, 1.95, 1.97], wb: 3.28, wr: 0.345, cols: [0xf2f3f4], w: 0,
+  pilote: { name: 'Voiture pilote', glbId: 'littoral', kind: 'van', dims: [5.309, 1.92, 1.935], wb: 3.275, wr: 0.335, plateR: 0.74, plateF: 0.45, plateXF: 2.67, plateXR: 2.591, cols: [0xf2f3f4], w: 0,
     beacon: { x: 0.2, y: 2.00, z: 0.45 } },
   // v16 : variété du trafic (designs génériques)
   roadster: { glbId: 'm_road', name: 'Roadster', kind: 'moto', dims: [2.08, 0.82, 1.45], wb: 1.45, wr: 0.312, plateR: 0.62, plateX: -0.965, moto: 'naked',
     cols: [P.rougeVif, P.noir, P.grisF, P.bleu], w: 3 },
-  semi: { name: 'Poids lourd', kind: 'semi', dims: [16.5, 2.55, 4.0], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
-    livZone: [-8.23, 5.46, 1.18, 3.98, 1.275], livs: [9], livP: 1, cols: [P.bleuSemi, P.bleuSemi, P.bleuSemi, P.blancVan], w: 1.2 },
+  semi: { name: 'Poids lourd', glbId: 'semi_basse', kind: 'semi', dims: [16.5, 2.55, 4.0], wb: 3.68, wr: 0.5, plateR: 0.84, plateF: 0.6, plateXR: 8.278, plateXF: 8.27,
+    deco: ['#12309a', '#2a8ac4'], livP: 1, cols: [0xffffff], w: 1.2 },   // v91
   // v22 : porte-voitures, citerne, frigorifique
   semi_pv: { name: 'Porte-voitures', kind: 'semi', trailer: 'carrier', dims: [16.5, 2.55, 4.1], wb: 3.68, wr: 0.5, plateR: 0.72, plateF: 0.6,
     cols: [P.blanc, P.rouge, P.bleuF], w: 0.4 },
@@ -261,11 +269,15 @@ for (const id of Object.keys(CATALOG)) {
 }
 
 // alias « <id>_hi » (non énumérables : ni trafic, ni garage)
-for (const id of ['azur', 'basalte', 'rivoli', 'auteuil', 'republique', 'madeleine', 'trocadero', 'passy', 'magma', 'ouragan', 'etoile', 'gambetta', 'jasmin', 'nation', 'vincennes', 'odeon', 'voltaire', 'opera', 'daumesnil', 'invalides', 'alesia', 'bastille', 'belleville', 'pigalle', 'lumiere', 'vauban', 'eclipse', 'kyoto', 'montana', 'mirage', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize', 'mistral', 'tramontane', 'aurore', 'meridien', 'atlas', 'riviera', 'concorde', 'odyssee', 'u6', 'u10', 'u14', 'u17', 'furia']) Object.defineProperty(CATALOG, id + '_hi', { value: CATALOG[id], enumerable: false });
+for (const id of ['azur', 'basalte', 'rivoli', 'auteuil', 'republique', 'madeleine', 'trocadero', 'passy', 'magma', 'ouragan', 'etoile', 'gambetta', 'jasmin', 'nation', 'vincennes', 'odeon', 'voltaire', 'opera', 'daumesnil', 'invalides', 'alesia', 'bastille', 'belleville', 'pigalle', 'lumiere', 'vauban', 'eclipse', 'kyoto', 'montana', 'mirage', 'garance', 'onyx', 'tornade', 'foudre', 'zephyr', 'alize', 'mistral', 'tramontane', 'aurore', 'meridien', 'atlas', 'riviera', 'concorde', 'odyssee', 'coursier', 'express', 'urbain', 'citadin', 'messager', 'bleuet', 'azur_h', 'longiligne', 'navette_xl', 'littoral', 'furia']) Object.defineProperty(CATALOG, id + '_hi', { value: CATALOG[id], enumerable: false });
 // v65 : parc français dans le trafic. Chaque partie en tire quelques modèles au sort, pondérés par leur diffusion réelle (téléchargement et mémoire limités).
 export const PARC = ['rivoli', 'auteuil', 'republique', 'madeleine', 'trocadero', 'passy', 'magma', 'ouragan', 'etoile', 'gambetta', 'jasmin', 'nation', 'vincennes', 'odeon', 'voltaire', 'opera', 'daumesnil', 'invalides', 'alesia', 'bastille', 'belleville', 'pigalle'];
-export function tirageParc(n, hasard = Math.random) {
-  const reste = PARC.slice(), pris = [];
+// v91 : utilitaires ; `vus` = ceux chargés pour la partie (tous sur ordinateur, 6 sur téléphone ; littoral toujours : il sert de voiture pilote)
+export const UTIL = ['coursier', 'express', 'urbain', 'citadin', 'messager', 'bleuet', 'azur_h', 'longiligne', 'navette_xl', 'littoral', 'v6', 'v12'];
+export const utilVus = UTIL.slice();
+export const tirageUtil = (n) => { const S = ['littoral', 'v6', 'v12'], t = [...S, ...tirageParc(n - S.length, Math.random, UTIL.filter((id) => !S.includes(id)))]; utilVus.splice(0, utilVus.length, ...t); return t; };
+export function tirageParc(n, hasard = Math.random, liste = PARC) {
+  const reste = liste.slice(), pris = [];
   while (pris.length < n && reste.length) { let t = hasard() * reste.reduce((a, id) => a + CATALOG[id].w, 0), i = 0; while (i < reste.length - 1 && (t -= CATALOG[reste[i]].w) > 0) i++; pris.push(reste.splice(i, 1)[0]); }
   return pris;
 }
@@ -276,13 +288,13 @@ const PERF46 = {
   azur: [180, 0.50, 0.77, 0.60], garance: [200, 0.60, 0.72, 0.68], onyx: [215, 0.68, 0.75, 0.74], tornade: [220, 0.72, 0.84, 0.76], foudre: [250, 1.0, 0.80, 0.92], basalte: [250, 0.96, 0.70, 0.90], bastille: [190, 0.86, 0.74, 0.80], belleville: [155, 0.66, 0.90, 0.70],
   pigalle: [140, 0.58, 0.95, 0.66], lumiere: [225, 0.92, 0.82, 0.84], vauban: [185, 0.62, 0.56, 0.66], eclipse: [260, 1.0, 0.88, 0.96], kyoto: [190, 0.62, 0.64, 0.7], montana: [185, 0.78, 0.4, 0.62], mirage: [250, 0.96, 0.93, 0.92], zephyr: [205, 0.62, 0.76, 0.70], alize: [185, 0.56, 0.74, 0.68],
   mistral: [150, 0.42, 0.78, 0.55], tramontane: [175, 0.52, 0.66, 0.62], aurore: [195, 0.64, 0.74, 0.70], meridien: [185, 0.70, 0.62, 0.70],
-  atlas: [185, 0.56, 0.58, 0.64], riviera: [205, 0.62, 0.66, 0.70], concorde: [215, 0.68, 0.68, 0.74], odyssee: [180, 0.48, 0.52, 0.60], u6: [165, 0.38, 0.48, 0.52], u10: [155, 0.32, 0.40, 0.48], u14: [150, 0.28, 0.34, 0.45], u17: [145, 0.24, 0.28, 0.42], furia: [240, 0.94, 0.78, 0.86],
+  atlas: [185, 0.56, 0.58, 0.64], riviera: [205, 0.62, 0.66, 0.70], concorde: [215, 0.68, 0.68, 0.74], odyssee: [180, 0.48, 0.52, 0.60], coursier: [158, 0.33, 0.42, 0.48], express: [158, 0.33, 0.42, 0.48], urbain: [150, 0.4, 0.42, 0.48], citadin: [168, 0.4, 0.5, 0.53], messager: [140, 0.24, 0.28, 0.42], bleuet: [166, 0.39, 0.48, 0.52], azur_h: [156, 0.32, 0.41, 0.48], longiligne: [165, 0.38, 0.47, 0.52], navette_xl: [145, 0.25, 0.29, 0.42], littoral: [165, 0.38, 0.48, 0.52], furia: [240, 0.94, 0.78, 0.86],
 };
 for (const id in PERF46) { const [vmax, acc, man, frein] = PERF46[id]; CATALOG[id].perf = { vmax, acc, man, frein }; CATALOG[id].unlock = { start: true }; }
 export const ajouterModeles = (c) => Object.assign(CATALOG, c);   // v86 : véhicules propres à une ville
-export const isLocal = (id, m) => !!(m.emergency || m.municipal || m.taxi || /^(u\d|fourgon|livr|vtc|auto_ecole|patrouilleur|police|bus|depanneuse|dirce|autor|ambu|scooter_liv)/.test(id));
-// v58 : teinte n° i d'un véhicule : couleur de peinture, puis livrées (utilitaires)
-export const teinte = (id, i) => { const m = CATALOG[id], n = m.cols.length, L = m.util ? m.livs : [], k = (i ?? 0) % (n + L.length); return k < n ? m.cols[k] : { liv: L[k - n] }; };
+export const isLocal = (id, m) => !!(m.emergency || m.municipal || m.taxi || m.util || /^(vtc|auto_ecole|patrouilleur|police|bus|depanneuse|dirce|autor|ambu|scooter_liv)/.test(id));
+// teinte n° i d'un véhicule : habillage d'abord (utilitaires), puis couleurs de peinture
+export const teinte = (id, i) => { const m = CATALOG[id], n = m.cols.length, D = m.deco ? 1 : 0, k = (i ?? 0) % (n + D); return k < D ? { liv: 0 } : m.cols[k - D]; };
 export const NEW46 = Object.keys(PERF46);
 // v47 : le garage ne propose plus que les modèles neufs (les anciennes voitures nommées ont été retirées à la demande de Daryl)
 export const NEW54 = ['azur', 'garance', 'onyx', 'tornade', 'foudre', 'basalte', 'rivoli', 'auteuil', 'republique', 'madeleine', 'trocadero', 'passy', 'magma', 'ouragan', 'etoile', 'gambetta', 'jasmin', 'nation', 'vincennes', 'odeon', 'voltaire', 'opera', 'daumesnil', 'invalides', 'alesia', 'bastille', 'belleville', 'pigalle', 'lumiere', 'vauban', 'eclipse', 'kyoto', 'montana', 'mirage', 'zephyr', 'alize'];   // v54 : en tête du garage
@@ -436,8 +448,8 @@ export class VehicleFactory {
   }
   specOf(id) { return CATALOG[id]; }
 
-  paint(hex, dirt = 0) {
-    const key = `${hex}:${dirt}`;
+  paint(hex, dirt = 0, deco = false) {
+    const key = `${hex}:${dirt}${deco ? ':d' : ''}`;
     if (this.paintCache.has(key)) return this.paintCache.get(key);
     const c = new this.T.Color(hex);
     if (dirt > 0) c.lerp(new this.T.Color(0x6b5f4e), dirt * 0.2);
@@ -446,6 +458,7 @@ export class VehicleFactory {
       clearcoat: 1 - dirt * 0.45, clearcoatRoughness: 0.08 + dirt * 0.2,
       envMapIntensity: 1.05,
     });
+    if (deco) Object.assign(m, { vertexColors: true, metalness: 0.06, roughness: 0.50, clearcoat: 0.45, clearcoatRoughness: 0.34 });   // laque opaque et adhésifs d'utilitaire
     this.paintCache.set(key, m);
     return m;
   }
@@ -481,7 +494,7 @@ export class VehicleFactory {
     const T = this.T;
     const gltf = await new GLTFLoaderClass().loadAsync(url);
     gltf.scene.updateMatrixWorld(true);
-    const tpl = { v45: /cars(45|56|57|58|61|86|91)/.test(url), parts: { paint: [], glass: [], det: [], bright: [], lensF: [], lensR: [] }, wheels: [] };
+    const tpl = { v45: /cars(45|56|57|58|86|91)/.test(url), parts: { paint: [], glass: [], det: [], bright: [], lensF: [], lensR: [] }, wheels: [] };
     const wheelMap = new Map(); // nom → {center, geoms}
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
@@ -494,7 +507,7 @@ export class VehicleFactory {
       if (g.getAttribute('tangent')) g.deleteAttribute('tangent');
       const ca = g.getAttribute('color');
       if (ca) { // couleurs de sommets (vêtements des pilotes…) gardées pour « det », normalisées en RGB flottant
-        if (matName === 'det') {
+        if (matName === 'det' || matName === 'paint') {   // peinture : habillage des utilitaires découpé dans la tôle
           const n = ca.count, arr = new Float32Array(n * 3);
           for (let i = 0; i < n; i++) { arr[i * 3] = ca.getX(i); arr[i * 3 + 1] = ca.getY(i); arr[i * 3 + 2] = ca.getZ(i); }
           g.setAttribute('color', new T.BufferAttribute(arr, 3));
@@ -1197,7 +1210,8 @@ export class VehicleFactory {
       // le groupe "det" exige des couleurs de sommets ; les autres non
       const cleaned = list.map((g) => {
         if (name === 'det' && !g.getAttribute('color')) colorize(T, g, 0x24262a);
-        if (name !== 'det' && g.getAttribute('color')) g.deleteAttribute('color');
+        if (name === 'paint') { if (!g.getAttribute('color')) colorize(T, g, 0xffffff); }
+        else if (name !== 'det' && g.getAttribute('color')) g.deleteAttribute('color');
         if (!g.getAttribute('uv')) {
           const n = g.getAttribute('position').count;
           g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2));
@@ -1252,13 +1266,13 @@ export class VehicleFactory {
       const tri = (o) => { const r = []; if (o) for (let i = 0; i < o.f.length; i += 3) { const q = []; for (let k = 0; k < 3; k++) for (let a = 0; a < 3; a++) q.push(o.p[o.f[i + k] * 3 + a] / 1000); r.push(q); } return r; };
       const sym = (L) => L.concat(L.map((q) => [q[0], q[1], -q[2], q[6], q[7], -q[8], q[3], q[4], -q[5]]));
       if (src) { S = sym(tri(src.stop)); CR = tri(src.cr); CF = tri(src.cf); }
-      else {
+      if (!S.length || !CF.length) {   // feux absents du relevé : lus dans les lentilles
         const lire = (list) => { const r = []; for (const g of list) { const p = g.getAttribute('position'), n = g.getAttribute('normal'), ix = g.index, N = ix ? ix.count : p.count; for (let i = 0; i < N; i += 3) { const q = []; for (let k = 0; k < 3; k++) { const v = ix ? ix.getX(i + k) : i + k; q.push(p.getX(v) + n.getX(v) * 0.006, p.getY(v) + n.getY(v) * 0.006, p.getZ(v) + n.getZ(v) * 0.006); } r.push(q); } } return r; };
         const couper = (L, z0) => { const r = []; for (const q of L) { let P = [[q[0], q[1], q[2]], [q[3], q[4], q[5]], [q[6], q[7], q[8]]]; const o = []; for (let i = 0; i < 3; i++) { const a = P[i], b = P[(i + 1) % 3]; if (a[2] >= z0) o.push(a); if ((a[2] >= z0) !== (b[2] >= z0)) { const t = (z0 - a[2]) / (b[2] - a[2]); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z0]); } } for (let i = 2; i < o.length; i++) r.push([...o[0], ...o[i - 1], ...o[i]]); } return r; };
         const m = CATALOG[id], moto = m.kind === 'moto', R = lire(tpl.parts.lensR).filter((q) => (q[0] + q[3] + q[6]) / 3 < 0), F = lire(tpl.parts.lensF).filter((q) => moto || ((q[1] + q[4] + q[7]) / 3 < 1.5 && (q[0] + q[3] + q[6]) / 3 > 0));
         const ext = (L) => { let a = 9, b = 0; for (const q of L) for (const k of [2, 5, 8]) if (q[k] > 0) { a = Math.min(a, q[k]); b = Math.max(b, q[k]); } return [a, b]; };
-        S = R; const [ra, rb] = ext(R), [fa, fb] = ext(F);
-        CR = couper(R, moto ? Math.max(0.004, rb * 0.45) : rb - (rb - ra) * 0.45); CF = couper(F, moto ? Math.max(0.004, fb * 0.5) : fb - Math.min(fb - fa, 0.5) * 0.45);
+        const [ra, rb] = ext(R), [fa, fb] = ext(F);
+        if (!S.length) { S = R; CR = couper(R, moto ? Math.max(0.004, rb * 0.45) : rb - (rb - ra) * 0.45); } if (!CF.length) CF = couper(F, moto ? Math.max(0.004, fb * 0.5) : fb - Math.min(fb - fa, 0.5) * 0.45);
       }
       const geo = (L) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(L.flat()), 3)); g.computeVertexNormals(); return g; };
       const mir = (L) => L.map((q) => [q[0], q[1], -q[2], q[6], q[7], -q[8], q[3], q[4], -q[5]]);
@@ -1301,7 +1315,7 @@ export class VehicleFactory {
   loadHi(id, GLTFLoaderClass) {
     if (!NEW46.includes(id)) return Promise.resolve(false);
     if (!this._hi) this._hi = new Map();
-    if (!this._hi.has(id)) this._hi.set(id, this.loadGLB(id + '_hi', `assets/cars${NEW54.includes(id) ? 56 : CATALOG[id].util ? 61 : 57}/${id}_hi.glb`, GLTFLoaderClass).then(() => CATALOG[id].hab ? this.loadHab(id, `assets/cars56/${id}_int.glb`, GLTFLoaderClass) : null).then(() => true, () => { this._hi.delete(id); return false; }));
+    if (!this._hi.has(id)) this._hi.set(id, this.loadGLB(id + '_hi', `assets/cars${NEW54.includes(id) ? 56 : CATALOG[id].util ? 91 : 57}/${id}_hi.glb`, GLTFLoaderClass).then(() => CATALOG[id].hab ? this.loadHab(id, `assets/cars56/${id}_int.glb`, GLTFLoaderClass) : null).then(() => true, () => { this._hi.delete(id); return false; }));
     return this._hi.get(id);
   }
 
@@ -1342,10 +1356,11 @@ export class VehicleFactory {
     const src = (forPlayer && this.bodyGeometry(id)) || this.geometry(id);
     const geom = forPlayer ? src.clone() : src;
     const ud = src.userData;
-    const liv = color && typeof color === 'object' ? color.liv : m.livP === 1 ? m.livs[0] : -1;   // v58 : livrée (utilitaires, camions)
+    const liv = color && typeof color === 'object' ? color.liv : m.livs && m.livP === 1 ? m.livs[0] : -1;   // v58 : livrée (utilitaires, camions)
+    const deco = m.deco && (color == null || typeof color === 'object');   // v91 : habillage, ou caisse unie si une couleur est demandée
     if (typeof color === 'object') color = m.cols[0];
     if (geom !== src) for (const a of ['aLc', 'aLa', 'aLb']) geom.deleteAttribute(a);
-    const paintMat = m.livZone && this.livrees && (liv >= 0 || m.util) ? this.livrees.peinture(m.livZone, liv, color ?? m.cols[0]) : this.paint(color ?? m.cols[0], forPlayer ? 0 : dirt);
+    const paintMat = m.livZone && this.livrees && liv >= 0 ? this.livrees.peinture(m.livZone, liv, color ?? m.cols[0]) : this.paint(deco ? 0xdddddd : color ?? m.cols[0], forPlayer ? 0 : dirt, deco);
     // v45 : habitacle visible à travers les vitres de la voiture du joueur
     const lamps = this.lampInfo(id);
     const inside = forPlayer && (id === 'lutece' || id.endsWith('_hi'));

@@ -5,7 +5,7 @@
 //  • voitures garées et circulation dans les deux sens, indépendantes du trafic de la M7
 // ============================================================
 import { rng, clamp, lerp } from './utils.js';
-import { CATALOG } from './vehicles.js';
+import { CATALOG, utilVus } from './vehicles.js';
 import { LY_PARC } from './lyon-quai-data.js';
 import { LY_CHEMINS } from './lyon-files-data.js';
 
@@ -69,7 +69,7 @@ export class Quai {
       return v;
     });
   }
-  id(court) { for (let k = 0; k < 12; k++) { const i = this.traffic.pickId(false), m = CATALOG[i]; if (/^semi|bus|u14|u17|pol|patrou|munic|depan/.test(i) || m.kind === 'moto' || m.emergency) continue; if (court && /^u|fourgon|livraison/.test(i)) continue; return i; } return 'lutece'; }
+  id(court) { for (let k = 0; k < 12; k++) { const i = this.traffic.pickId(false), m = CATALOG[i]; if (m.gros || /^semi|bus|pol|patrou|munic|depan/.test(i) || m.kind === 'moto' || m.emergency) continue; if (court && m.util) continue; return i; } return 'lutece'; }
   en(v, d, o) { const P = v.P; let a = 0, b = P.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (P[m].d <= d) a = m; else b = m; } const p = P[a], q = P[b], f = (d - p.d) / (q.d - p.d || 1); o.x = lerp(p.x, q.x, f); o.y = lerp(p.y, q.y, f); o.z = lerp(p.z, q.z, f); o.c = Math.atan2(q.x - p.x, q.z - p.z); return o; }
   // tronçons de la voie proches du joueur : devant jusqu'à LOIN, derrière jusqu'à DOS
   troncons(v, p) {
@@ -112,7 +112,7 @@ export class Quai {
     });
     // stationnement : seules les places proches portent une voiture
     if (saut || (this.n = (this.n || 0) + 1) % 12 === 0) { const pres = (e) => Math.abs(e[0] - s - 40) + Math.abs(e[1]) * .7, D = LY_PARC.filter((e) => e[0] > s - 40 && e[0] < s + 380).map(pres).sort((a, b) => a - b), lim = D.length > 100 ? D[99] : 1e9; LY_PARC.forEach(([q, l, y, uti, ang], k) => {
-      const vu = q > s - 40 && q < s + 380 && Math.abs(q - s - 40) + Math.abs(l) * .7 <= lim, b0 = this.gares.get(k); if (vu && !b0) { const b1 = this.traffic.acquire(uti ? 'fourgon' : this.id(true)), G = b1.group; b1.decor = true; this.track.pointAt(q, o); G.position.set(o.x + o.rx * l, y, o.z + o.rz * l); G.rotation.set(0, Math.atan2(o.tx, o.tz) + (l < 0 ? Math.PI : 0) + (ang || 0), 0); b1.speed = 0; b1.gare = true; this.gares.set(k, b1); } else if (!vu && b0) { this.traffic.release(b0); this.gares.delete(k); }
+      const vu = q > s - 40 && q < s + 380 && Math.abs(q - s - 40) + Math.abs(l) * .7 <= lim, b0 = this.gares.get(k); if (vu && !b0) { const b1 = this.traffic.acquire(uti ? utilVus[k % utilVus.length] : this.id(true)), G = b1.group; b1.decor = true; this.track.pointAt(q, o); G.position.set(o.x + o.rx * l, y, o.z + o.rz * l); G.rotation.set(0, Math.atan2(o.tx, o.tz) + (l < 0 ? Math.PI : 0) + (ang || 0), 0); b1.speed = 0; b1.gare = true; this.gares.set(k, b1); } else if (!vu && b0) { this.traffic.release(b0); this.gares.delete(k); }
     }); }
   }
 }

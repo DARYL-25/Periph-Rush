@@ -1339,7 +1339,13 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - Finesse du rendu : départ à 1,8, montée possible à 2 si le téléphone tient 60 images/s (`tierCap`).
 - Contrôle : `tools/lisibilite.py <sortie.jpg> [heure]`.
 
-## v91 — sorties, feux arrière, camionnettes récentes (2 janv. 2027)
+## v91 — utilitaires et semi d'après photos
+- **Modèles** : `tools/cars/fourgons.py` (volume original, habillage découpé dans la tôle en couleurs de sommets, sans logo ni nom réel) → `assets/cars91/` : `urbain`, `coursier`, `express`, `messager`, `citadin`, `bleuet`, `azur_h`, `longiligne`, `navette_xl`, `littoral`, `semi_basse`. `python3 fourgons.py <dossier> <noms|all> 0123`, puis `python3 fourgons.py feux assets/cars58/feux.json`.
+- Remplacent `u6`, `u10`, `u14`, `u17`, `fourgon`, `livraison` et l'ancienne semi (fichiers supprimés ; sauvegardes reportées dans progression.js). `semi` garde son identifiant (`glbId: 'semi_basse'`), `pilote` utilise `littoral`.
+- **`deco`** (catalogue) : le matériau de peinture lit les couleurs de sommets. Au garage, la première pastille est l'habillage, les suivantes des caisses unies. Dans la flotte instanciée (`decoMat`, fleet.js), une teinte d'instance supérieure à 2 donne la caisse unie (un fourgon sur trois, blanc).
+- **Chargement** : `tirageUtil` (vehicles.js) : les dix sur ordinateur, six au sort sur téléphone (`littoral` toujours) ; `utilVus` = modèles chargés, à utiliser pour toute scène qui pose un utilitaire.
+
+## v92 — sorties, feux arrière, camionnettes récentes (2 janv. 2027)
 - **Mur invisible aux sorties** : `LyonRamps.seuil(o, s)` (js/lyon-track.js) dit de quel côté du nez on est (milieu du zébra avant le nez, milieu de l'îlot construit ensuite) ; `player.updateRamp` s'en sert. Avant, mordre le zébra suffisait à être classé « sortie », et on était recalé jusqu'à 10 m plus loin au nez (La Doua). Sortie 18 : fin de partie avancée à 22416. Contrôle : `sort2.js` (toutes les positions latérales × 26 sorties), il ne reste que le choc sur le musoir réel.
 - **Voitures qui s'effaçaient** : sortie 19 (porte de la Pape) — trou de géométrie 23174–23196, `updateExit` ne supprime plus avant le nez ; bascule sur la branche garantie après `r.b`. Branches prolongées sur les vraies routes BD TOPO, posées sur le sol du jeu (`tools/lyon/v91/prol91.py` variantes, `cherche91.py` premier point caché, `fin91.py` écriture). `h:1` = bout caché de toutes les files (rayons, caméra à 2,9 m) ; sans `h` (X4, X10, X17) la voiture attend au bout tant qu'on peut la voir. Deux arbres retirés d'une chaussée. Contrôle : `disp.py`.
 - **Feux et clignotants** : les optiques couraient jusqu'à 70 cm sur les flancs. `tools/cars/optiques91.py <dépôt>` recoupe les GLB (cars56, cars57, cars86 crs_auto/smur_ly) là où la caisse cesse de regarder vers l'arrière / l'avant et refait `cars58/feux.json`. À NE PASSER QU'UNE FOIS sur des GLB neufs sortis de moderne/parc/gamme (repartir des originaux sinon).

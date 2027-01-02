@@ -11,7 +11,7 @@
 
 import { service69, URGENCES69 } from './lyon-secours.js';
 import { CFG, MS, laneCenter, interfileCenter } from './config.js';
-import { CATALOG, PARC, TRAFFIC_IDS } from './vehicles.js';
+import { CATALOG, PARC, TRAFFIC_IDS, UTIL, utilVus } from './vehicles.js';
 import { rng, clamp, lerp, wrap, loopDelta, wave1, pickWeighted, pick, smoothstep } from './utils.js';
 
 const CAR_IDS = TRAFFIC_IDS.filter((id) => CATALOG[id].kind !== 'moto');
@@ -20,11 +20,12 @@ const CAR_W = CAR_IDS.map((id) => CATALOG[id].w);
 const GENERIQUES = ['lutece', 'lutece_t', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'tramontane', 'meridien'];
 // Lyon : pas de bus RATP ni de taxis parisiens
 export function parcLyon() { CAR_IDS.forEach((id, i) => { if (['bus', 'bus_noct', 'taxi', 'taxi_b', 'patrouilleur'].includes(id)) CAR_W[i] = 0; }); }
-export function parcEnCirculation(ids) { CAR_IDS.forEach((id, i) => { CAR_W[i] = PARC.includes(id) && !ids.includes(id) ? 0 : CATALOG[id].w * (ids.length && GENERIQUES.includes(id) ? .4 : 1); }); }
+export function parcEnCirculation(ids) { const som = (l) => l.reduce((a, id) => a + CATALOG[id].w, 0), kU = som(UTIL) / som(utilVus);   // v91 : autant d'utilitaires, quel que soit le nombre de modèles chargés
+  CAR_IDS.forEach((id, i) => { CAR_W[i] = PARC.includes(id) && !ids.includes(id) ? 0 : UTIL.includes(id) ? (utilVus.includes(id) ? CATALOG[id].w * kU : 0) : CATALOG[id].w * (ids.length && GENERIQUES.includes(id) ? .4 : 1); }); }
 const MOTO_IDS = TRAFFIC_IDS.filter((id) => CATALOG[id].kind === 'moto');
 const MOTO_W = MOTO_IDS.map((id) => CATALOG[id].w);
 const SPORT_IDS = ['furia'];
-const HEAVY = ['bus', 'bus_noct', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'trafic', 'semi', 'semi_pv', 'semi_cit', 'semi_frigo', 'u6', 'u10', 'u14', 'u17', 'v6', 'v12', 'patrouilleur', 'dirce', 'autor', 'bus_tcl', 'bus_tcl2'];
+const HEAVY = ['bus', 'bus_noct', 'depanneuse', 'municipal', 'trafic', 'semi', 'semi_pv', 'semi_cit', 'semi_frigo', ...UTIL, 'patrouilleur', 'dirce', 'autor', 'bus_tcl', 'bus_tcl2'];
 const EMERG_IDS = ['police', 'police', 'police', 'samu', 'smur', 'pompiers'];   // v47 : les CRS ont leur propre rythme (spawnCRS)
 
 // niveaux de trafic : 0 fluide · 1 chargé · 3 dense (accordéon) · 2 heure de pointe (très bouché)
@@ -89,7 +90,7 @@ export class Traffic {
   // ---------- poignées de rendu -----------------------------------------
   acquire(id) {
     const m = CATALOG[id];
-    const cols = m.colT || m.cols, liv = m.livs && this.rand() < m.livP ? pick(this.rand, m.livs) : -1;   // v58 : utilitaires — 60 % de blancs, 40 % de livrées
+    const cols = m.colT || m.cols, liv = (m.livs || m.deco) && this.rand() < m.livP ? (m.deco ? 0 : pick(this.rand, m.livs)) : -1;   // v91 : deux utilitaires sur trois portent leur habillage, les autres sont blancs
     const h = this.fleet.add(id, { color: cols[(this.rand() * cols.length) | 0], liv });
     if (id === 'depanneuse') h.sirenOn = false;   // v26 : gyrophare seulement en intervention
     return h;
@@ -210,7 +211,7 @@ export class Traffic {
     let kL = 0;
     if (this.track.lyon && !m.emergency) {
       const u = this.rand(), f = this.rand();
-      kL = m.slow ? .78 + f * .08 : /^(semi|bus|u14|u17|livraison|municipal|depann)/.test(id) || m.kind === 'bus' ? .9 + f * .12 : zz ? (m.util ? 1.12 + f * .25 : 1.3 + f * .4) : m.kind === 'moto' ? 1 + f * .4 : u < .022 ? 1.6 + f * .4 : sport || u < .16 ? 1.14 + f * .24 : personaKey === 'dimanche' ? .84 + f * .1 : (personaKey === 'presse' ? 1.04 : .93) + f * .14;
+      kL = m.slow ? .78 + f * .08 : m.gros || /^(semi|bus|municipal|depann)/.test(id) || m.kind === 'bus' ? .9 + f * .12 : zz ? (m.util ? 1.12 + f * .25 : 1.3 + f * .4) : m.kind === 'moto' ? 1 + f * .4 : u < .022 ? 1.6 + f * .4 : sport || u < .16 ? 1.14 + f * .24 : personaKey === 'dimanche' ? .84 + f * .1 : (personaKey === 'presse' ? 1.04 : .93) + f * .14;
       v0 = MS(this.track.limite(s)) * kL;
     }
     // style de freinage : la grande majorité anticipe et freine en douceur ; une minorité
@@ -230,7 +231,7 @@ export class Traffic {
       react: phone ? 2.2 + this.rand() * 1.6 : (personaKey === 'presse' ? 0.35 : 0.65) + this.rand() * 0.7, goT: 0, polite: this.rand(),
       forgotHaz: plain && !phone && this.rand() < 0.012,
       // v24 : épaves roulantes (fument) ; motards qui lèvent la roue avant (rare)
-      smoky: (plain || id === 'u6') && this.rand() < 0.02,
+      smoky: plain && this.rand() < 0.02,
       wheelieAt: m.kind === 'moto' && !m.emergency && this.rand() < 0.06 ? 200 + this.rand() * 900 : -1, wheelie: 0,
       style, b: style === 'tardif' ? 4.2 + this.rand() * 0.8 : style === 'erratique' ? 3.0 : 1.5 + this.rand() * 0.5,
       id, bundle: null, s, v: v0 * 0.9, v0,

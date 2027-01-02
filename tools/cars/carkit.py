@@ -176,7 +176,7 @@ def write_glb(path, nodes):
             Ps, Ns, Cs, Fs, off = [], [], [], [], 0
             for P, N, F, C in lst:
                 if not len(F): continue
-                u, inv = np.unique(F, return_inverse=True); Ps.append(P[u]); Ns.append(N[u]); Fs.append(inv.reshape(-1, 3) + off); off += len(u); c = np.array(C if C is not None else (.02, .02, .022)); Cs.append(np.tile(c, (len(u), 1)))
+                u, inv = np.unique(F, return_inverse=True); Ps.append(P[u]); Ns.append(N[u]); Fs.append(inv.reshape(-1, 3) + off); off += len(u); c = np.array(C if C is not None else (1., 1., 1.) if mat == 'paint' else (.02, .02, .022)); Cs.append(np.tile(c, (len(u), 1)))
             if not Ps: continue
             P = np.vstack(Ps).astype(np.float32); N = np.vstack(Ns).astype(np.float32); F = np.vstack(Fs); C = np.vstack(Cs)
             uv = None
@@ -185,7 +185,7 @@ def write_glb(path, nodes):
             elif mat in MATIERES[:4]: P, N, F, C, uv = deplier(P, N, F, C); P = P.astype(np.float32); N = N.astype(np.float32)
             at = {'POSITION': add(P, 34962, 'VEC3', 5126, mm=True), 'NORMAL': add(N, 34962, 'VEC3', 5126)}
             if uv is not None: at['TEXCOORD_0'] = add(uv.astype(np.float32), 34962, 'VEC2', 5126)
-            if mat == 'det' or mat in MATIERES[:7]: at['COLOR_0'] = add(np.hstack([np.clip(C * 255, 0, 255).round(), np.full((len(C), 1), 255)]).astype(np.uint8), 34962, 'VEC4', 5121, norm=True)
+            if mat == 'det' or mat in MATIERES[:7] or (mat == 'paint' and any(q[3] is not None for q in lst)): at['COLOR_0'] = add(np.hstack([np.clip(C * 255, 0, 255).round(), np.full((len(C), 1), 255)]).astype(np.uint8), 34962, 'VEC4', 5121, norm=True)
             prims.append({'attributes': at, 'indices': add(F.astype(np.uint32 if len(P) > 65535 else np.uint16).ravel(), 34963, 'SCALAR', 5125 if len(P) > 65535 else 5123), 'material': mats.index(mat)})
         if prims: meshes.append({'name': name, 'primitives': prims}); nd.append({'name': name, 'mesh': len(meshes) - 1})
     J.update(scenes=[{'nodes': list(range(len(nd)))}], nodes=nd, meshes=meshes, accessors=acc, bufferViews=bv, buffers=[{'byteLength': len(buf)}])

@@ -57,8 +57,9 @@ export class Progression {
         for (const id of out.purchased || []) if (!CATALOG[id]) out.coins += OLD_PRICES[id] || 0;
         out.purchased = (out.purchased || []).filter((id) => CATALOG[id]);
         out.unlocked = out.unlocked.filter((id) => PLAYER_IDS.includes(id));
+        { const n = { u6: 'littoral', u10: 'express', u14: 'urbain', u17: 'navette_xl' }[out.selected]; if (n) out.selected = n; }   // v91 : fourgons remplacés
         if (!out.unlocked.includes(out.selected)) out.selected = 'lutece';
-        if (!PLAYER_IDS.includes(out.selected)) { const u = out.selected === 'cargo'; out.selected = u ? 'u6' : 'azur'; if (u) { out.unlocked = [...out.unlocked, 'u6']; out.colors = { ...out.colors, u6: 0 }; } }   // v58 : l'ancien fourgon est remplacé
+        if (!PLAYER_IDS.includes(out.selected)) { const u = out.selected === 'cargo'; out.selected = u ? 'littoral' : 'azur'; }   // v58 : l'ancien fourgon est remplacé
         return out;
       }
     } catch (e) { /* sauvegarde corrompue → repartir proprement */ }

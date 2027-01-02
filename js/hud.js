@@ -4,7 +4,6 @@
 
 import { PAYS, paysDe, dessinerPlaque, plaqueMoto, plaqueDebloquee, PLAQUE_DEFAUT } from './plaques-monde.js';
 import { CATALOG, PLAYER_IDS } from './vehicles.js';
-import { LIVREES, PASTILLE } from './livrees.js';
 import { fmtInt, fmtKm, clamp } from './utils.js';
 
 const $ = (id) => document.getElementById(id);
@@ -494,19 +493,13 @@ export class UI {
     const cols = $('g-colors');
     cols.innerHTML = '';
     const saved = this.prog.data.colors[id] ?? 0;
-    this.garageColor = Math.min(this.garageColor, m.cols.length + (m.util ? m.livs.length : 0) - 1);
-    m.cols.forEach((hex, i) => {
-      const dot = document.createElement('button');
-      dot.className = 'color-dot' + (i === (st.owned ? this.garageColor : saved) ? ' sel' : '');
-      dot.style.background = '#' + hex.toString(16).padStart(6, '0');
-      dot.onclick = () => { this.garageColor = i; this.emit('garageColor', id, i); this.refreshGarage(); };
-      cols.appendChild(dot);
-    });
-    // v58 : livrées des utilitaires (pastilles bicolores)
-    if (m.util) m.livs.forEach((l, k) => {
-      const i = m.cols.length + k, dot = document.createElement('button'), [a, b] = PASTILLE[l];
-      dot.className = 'color-dot liv' + (i === (st.owned ? this.garageColor : saved) ? ' sel' : '');
-      dot.style.background = `linear-gradient(135deg, ${a} 50%, ${b} 50%)`; dot.title = LIVREES[l].nom; dot.setAttribute('aria-label', 'Livrée ' + LIVREES[l].nom);
+    this.garageColor = Math.min(this.garageColor, m.cols.length + (m.deco ? 1 : 0) - 1);
+    // v91 : habillage d'origine en premier (pastille bicolore), puis les peintures unies
+    [...(m.deco ? [m.deco] : []), ...m.cols].forEach((c, i) => {
+      const dot = document.createElement('button'), bi = Array.isArray(c);
+      dot.className = 'color-dot' + (bi ? ' liv' : '') + (i === (st.owned ? this.garageColor : saved) ? ' sel' : '');
+      dot.style.background = bi ? `linear-gradient(135deg, ${c[0]} 50%, ${c[1]} 50%)` : '#' + c.toString(16).padStart(6, '0');
+      if (bi) { dot.title = 'Habillage'; dot.setAttribute('aria-label', 'Habillage'); }
       dot.onclick = () => { this.garageColor = i; this.emit('garageColor', id, i); this.refreshGarage(); };
       cols.appendChild(dot);
     });

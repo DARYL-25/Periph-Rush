@@ -57,7 +57,7 @@ function silhouette(T, o, pose, r) {
 }
 
 const H_TOIT = { dirce: 2.64, autor: 2.60, crs_blanc: 2.17 };
-const ACC = ['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'tramontane', 'meridien', 'u6'];
+const ACC = ['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'tramontane', 'meridien', 'littoral'];
 
 export class Secours {
   constructor(ev) { this.ev = ev; this.T = ev.T; this.track = ev.track; }
