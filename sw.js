@@ -5,7 +5,7 @@
 // d'abord, cache interrogé avec délai maximal, gros fichiers mis en cache après le démarrage du jeu.
 // ============================================================
 
-const V = '90', CACHE = 'periph-v' + V;
+const V = '91', CACHE = 'periph-v' + V;
 const CORE = ['./', 'index.html', 'css/style.css', 'dist/app-' + V + '.js'];
 // v65 : les versions détaillées (_hi, _int : 3 à 4,5 Mo par voiture) ne sont plus téléchargées d'avance ; elles sont gardées hors ligne quand on choisit la voiture
 const ASSETS = [
@@ -15,7 +15,7 @@ const ASSETS = [
   'css/style.css',
   'fonts/barlow-semi-condensed-latin-500-normal.woff2', 'fonts/barlow-semi-condensed-latin-600-normal.woff2',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  'assets/cars58/feux.json', 'assets/cars61/u6.glb', 'assets/cars61/u6_far.glb', 'assets/cars61/u6_ufar.glb', 'assets/cars61/u10.glb', 'assets/cars61/u10_far.glb', 'assets/cars61/u10_ufar.glb', 'assets/cars61/u14.glb', 'assets/cars61/u14_far.glb', 'assets/cars61/u14_ufar.glb', 'assets/cars61/u17.glb', 'assets/cars61/u17_far.glb', 'assets/cars61/u17_ufar.glb',
+  'assets/cars58/feux.json',
   
   'assets/cars57/lutece.glb', 'assets/cars57/mistral.glb', 'assets/cars57/aurore.glb', 'assets/cars57/concorde.glb', 'assets/cars57/taxi.glb', 'assets/cars57/riviera.glb', 'assets/cars57/atlas.glb', 'assets/cars57/odyssee.glb', 'assets/cars57/furia.glb', 'assets/cars57/tramontane.glb', 'assets/cars57/tramontane_far.glb', 'assets/cars57/tramontane_ufar.glb', 'assets/cars57/meridien.glb', 'assets/cars57/meridien_far.glb', 'assets/cars57/meridien_ufar.glb',
   'assets/cars57/lutece_far.glb', 'assets/cars57/mistral_far.glb', 'assets/cars57/aurore_far.glb', 'assets/cars57/concorde_far.glb', 'assets/cars57/taxi_far.glb', 'assets/cars57/riviera_far.glb', 'assets/cars57/atlas_far.glb', 'assets/cars57/odyssee_far.glb', 'assets/cars57/furia_far.glb',
@@ -27,13 +27,12 @@ const ASSETS = [
   'assets/cars57/vtc.glb', 'assets/cars57/vtc_far.glb', 'assets/cars57/vtc_ufar.glb',
   'assets/cars45/bus.glb', 'assets/cars45/bus_far.glb', 'assets/cars45/bus_ufar.glb',
   'assets/cars45/bus_noct.glb', 'assets/cars45/bus_noct_far.glb', 'assets/cars45/bus_noct_ufar.glb',
-  'assets/cars58/semi.glb', 'assets/cars58/semi_far.glb', 'assets/cars58/semi_ufar.glb',
+  'assets/cars91/semi_basse.glb', 'assets/cars91/semi_basse_far.glb', 'assets/cars91/semi_basse_ufar.glb',
+  'assets/cars91/littoral.glb', 'assets/cars91/littoral_far.glb', 'assets/cars91/littoral_ufar.glb',
   'assets/cars58/semi_frigo.glb', 'assets/cars58/semi_frigo_far.glb', 'assets/cars58/semi_frigo_ufar.glb',
   'assets/cars45/semi_cit.glb', 'assets/cars45/semi_cit_far.glb', 'assets/cars45/semi_cit_ufar.glb',
   'assets/cars45/semi_pv.glb', 'assets/cars45/semi_pv_far.glb', 'assets/cars45/semi_pv_ufar.glb',
   'assets/cars45/convoi.glb', 'assets/cars45/convoi_far.glb', 'assets/cars45/convoi_ufar.glb',
-  'assets/cars58/fourgon.glb', 'assets/cars58/fourgon_far.glb', 'assets/cars58/fourgon_ufar.glb',
-  'assets/cars58/livraison.glb', 'assets/cars58/livraison_far.glb', 'assets/cars58/livraison_ufar.glb',
   'assets/cars45/depanneuse.glb', 'assets/cars45/depanneuse_far.glb', 'assets/cars45/depanneuse_ufar.glb',
   'assets/cars45/municipal.glb', 'assets/cars45/municipal_far.glb', 'assets/cars45/municipal_ufar.glb',
   'assets/cars45/pompiers.glb', 'assets/cars45/pompiers_far.glb', 'assets/cars45/pompiers_ufar.glb',

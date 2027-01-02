@@ -8,6 +8,7 @@
 
 import { CFG, MS, laneCenter, ROAD_OUTER } from './config.js';
 import { rng, clamp, wrap, mergeGeoms, colorize, xform, pick, loopDelta } from './utils.js';
+import { utilVus } from './vehicles.js';
 import { worksPanelTexture } from './signs.js';
 import { Secours } from './lyon-secours.js';
 import { personGeometry, OUTFITS } from './people.js';
@@ -245,7 +246,7 @@ export class Events {
     const kind = this.rand() < 0.55 ? 'panne' : 'controle';
     const sV = wrap(s0 + 60, L);
     const B = R ? R.barrier(sV) : { face: ROAD_OUTER - 0.3, R: ROAD_OUTER - 0.9 };
-    const ids = ['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'tramontane', 'meridien', 'u6', 'u10', 'u14', 'auto_ecole'];
+    const ids = ['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'tramontane', 'meridien', ...utilVus.slice(0, 3), 'auto_ecole'];
     const id = pick(this.rand, ids);
     const car = this.factory.build(id, { forPlayer: true, color: this.randColor() });
     car._own = true;
@@ -317,7 +318,7 @@ export class Events {
     const side = this.rand() < 0.5 ? 1 : -1;
     const laneB = this.rand() < 0.55 ? laneA : clamp(laneA + side, 0, CFG.LANES - 1);
     const lanes = [...new Set([laneA, laneB])].sort();
-    const ids = ['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'tramontane', 'meridien', 'taxi', 'taxi_b', 'vtc', 'u6'];
+    const ids = ['lutece', 'mistral', 'aurore', 'concorde', 'riviera', 'atlas', 'odyssee', 'tramontane', 'meridien', 'taxi', 'taxi_b', 'vtc', utilVus[0]];
     const lead = phase === 'frais' ? 0 : phase === 'police' ? 45 : 140; // protection en amont
     const len = lead + 40 + this.rand() * 20;
     const sAcc = wrap(s0 + lead + 18, L);

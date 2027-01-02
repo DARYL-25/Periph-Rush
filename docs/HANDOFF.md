@@ -1338,3 +1338,9 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - **Plaques de moto** : `drawMoto` (`plates.js`), 210 × 130 mm sur deux lignes ; 16 plaques ajoutées sous l'atlas (`motos`, `getMoto`, indices ≥ 1000), et version moto de la plaque choisie par le joueur (`plaqueMoto`).
 - Finesse du rendu : départ à 1,8, montée possible à 2 si le téléphone tient 60 images/s (`tierCap`).
 - Contrôle : `tools/lisibilite.py <sortie.jpg> [heure]`.
+
+## v91 — utilitaires et semi d'après photos
+- **Modèles** : `tools/cars/fourgons.py` (volume original, habillage découpé dans la tôle en couleurs de sommets, sans logo ni nom réel) → `assets/cars91/` : `urbain`, `coursier`, `express`, `messager`, `citadin`, `bleuet`, `azur_h`, `longiligne`, `navette_xl`, `littoral`, `semi_basse`. `python3 fourgons.py <dossier> <noms|all> 0123`, puis `python3 fourgons.py feux assets/cars58/feux.json`.
+- Remplacent `u6`, `u10`, `u14`, `u17`, `fourgon`, `livraison` et l'ancienne semi (fichiers supprimés ; sauvegardes reportées dans progression.js). `semi` garde son identifiant (`glbId: 'semi_basse'`), `pilote` utilise `littoral`.
+- **`deco`** (catalogue) : le matériau de peinture lit les couleurs de sommets. Au garage, la première pastille est l'habillage, les suivantes des caisses unies. Dans la flotte instanciée (`decoMat`, fleet.js), une teinte d'instance supérieure à 2 donne la caisse unie (un fourgon sur trois, blanc).
+- **Chargement** : `tirageUtil` (vehicles.js) : les dix sur ordinateur, six au sort sur téléphone (`littoral` toujours) ; `utilVus` = modèles chargés, à utiliser pour toute scène qui pose un utilitaire.

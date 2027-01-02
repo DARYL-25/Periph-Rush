@@ -132,6 +132,9 @@ export class Fleet {
     this.paintMat = new T.MeshPhysicalMaterial({
       color: 0xffffff, metalness: 0.55, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.05,
     });
+    // v91 : habillage des utilitaires (couleurs de sommets) ; teinte d'instance > 2 = caisse unie de cette teinte
+    this.decoMat = new T.MeshPhysicalMaterial({ color: 0xdddddd, vertexColors: true, metalness: 0.06, roughness: 0.50, clearcoat: 0.45, clearcoatRoughness: 0.34, envMapIntensity: 1.05 });
+    { const avant = 'vColor.xyz *= instanceColor.xyz;', chunk = T.ShaderChunk.color_vertex.replace(avant, 'if (instanceColor.r > 1.5) vColor.xyz = instanceColor.xyz - 2.0;'); this.decoMat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', chunk); }; this.decoMat.customProgramCacheKey = () => 'deco91'; }
     this.mats = [this.paintMat, ...[f.glassMat, f.matteMat, f.brightMat, f.lensFMat, f.lensRMat].map((m) => noInstanceColor(T, m.clone()))];
     f.instMats = this.mats; // setNight() met aussi à jour ces clones
     this.tireMat = new T.MeshStandardMaterial({ color: 0x141619, roughness: 0.92 });
@@ -193,6 +196,7 @@ export class Fleet {
     }
     const LV = m.livZone && f.livrees ? f.livrees : null;
     if (LV) { mats = mats.slice(); mats[0] = LV.materiau(m.livZone); }
+    if (m.deco) { mats = mats.slice(); mats[0] = this.decoMat; }
     const mk = (geom, shadow) => {
       if (LV && !geom.userData._liv) { geom = geom.clone(); geom.userData = { ...geom.userData, _liv: 1 }; }   // attributs par instance : géométrie propre à la flotte
       const layer = new Layer(T, this.scene, geom, mats, 160, { shadow, color: true, liv: LV });
@@ -280,6 +284,7 @@ export class Fleet {
       blinkPhase: Math.random(),
       visible: true,
     };
+    if (b.m.deco) { if (liv >= 0 || b.m.livP === 1) h.color.setRGB(1, 1, 1); else { h.color.r += 2; h.color.g += 2; h.color.b += 2; } }
     this.handles.add(h);
     return h;
   }
