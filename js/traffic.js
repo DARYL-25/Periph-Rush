@@ -24,7 +24,7 @@ export function parcEnCirculation(ids) { CAR_IDS.forEach((id, i) => { CAR_W[i] =
 const MOTO_IDS = TRAFFIC_IDS.filter((id) => CATALOG[id].kind === 'moto');
 const MOTO_W = MOTO_IDS.map((id) => CATALOG[id].w);
 const SPORT_IDS = ['furia'];
-const HEAVY = ['bus', 'bus_noct', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'trafic', 'semi', 'semi_pv', 'semi_cit', 'semi_frigo', 'u6', 'u10', 'u14', 'u17', 'patrouilleur', 'dirce', 'autor', 'bus_tcl', 'bus_tcl2'];
+const HEAVY = ['bus', 'bus_noct', 'fourgon', 'livraison', 'depanneuse', 'municipal', 'trafic', 'semi', 'semi_pv', 'semi_cit', 'semi_frigo', 'u6', 'u10', 'u14', 'u17', 'v6', 'v12', 'patrouilleur', 'dirce', 'autor', 'bus_tcl', 'bus_tcl2'];
 const EMERG_IDS = ['police', 'police', 'police', 'samu', 'smur', 'pompiers'];   // v47 : les CRS ont leur propre rythme (spawnCRS)
 
 // niveaux de trafic : 0 fluide · 1 chargé · 3 dense (accordéon) · 2 heure de pointe (très bouché)
@@ -497,7 +497,7 @@ export class Traffic {
     for (const n of this.npcs) {
       if (n.mode === 'branche') continue;
       const g = track.glisseA(n.s);
-      if (n.mode === 'exit' && B && n.ramp && n.s > n.ramp.q.n + 4 && n.rampBlend > 0.98) { const b = B.sortie.find((q) => q.x === n.ramp.i); if (b) { B.versBranche(n, b, 0); continue; } }
+      if (n.mode === 'exit' && B && n.ramp && (n.s > n.ramp.q.n + 4 && n.rampBlend > 0.98 || n.s > n.ramp.b)) { const b = B.sortie.find((q) => q.x === n.ramp.i); if (b) { B.versBranche(n, b, 0); continue; } }
       if (n.gl && n.gl !== g) { if (n.mode === 'interfile') { n.gapFrom = n.gapTo; n.gapTo = Math.min(1, n.gapTo); n.gapT = 0; } n.gl = null; n.glD = null; n.hx = 0; }
       if (g && !n.gl && n.glV !== g) {
         n.glV = g; if (n.mode !== 'lane' && n.mode !== 'interfile' || n.s > g.s0 + 40) continue;
@@ -1130,7 +1130,7 @@ export class Traffic {
   rampSpeed(n) {
     const o = this.rampGeom(n);
     if (o && n.mode === 'exit' && this.track.lyon && n.rampBlend < 1 && !(n.exitPlan?.busy && o.t > .25)) return this.vSortie(n.ramp);
-    if (!o) return MS(40);
+    if (!o) return n.mode === 'exit' && this.track.lyon ? this.vSortie(n.ramp) : MS(40);
     if (n.mode === 'exit') {
       if (n.exitPlan?.busy && o.t > 0.25) return this.level === 2 ? MS(5 + 10 * (0.5 + 0.5 * Math.sin(this.time * 0.35 + n.s * 0.01))) : MS(16);
       return this.track.lyon ? (o.vv > 0 ? MS(48) : MS(58)) : o.vv > 0 ? MS(38) : MS(46);
@@ -1147,6 +1147,7 @@ export class Traffic {
     if (n.rampBlend < 1) n.rampBlend = Math.min(1, n.rampBlend + (this.track.lyon ? n.v * dt / (n.rampL || 40) : dt / 3.0));
     else n.blinker = 0;
     const o = this.rampGeom(n);
+    if (this.track.lyon && n.ramp && loopDelta(n.s, n.ramp.b, this.track.length) < 6) return;   // v91 : avant le nez, la chaussée peut se confondre un moment avec les voies : on continue
     if (!o || o.t > 0.9) n.gone = true; // a quitté le périphérique
   }
 

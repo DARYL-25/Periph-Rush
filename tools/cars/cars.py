@@ -288,7 +288,8 @@ def ar_util(m, S):
     P = m.P; k = P[:, 0] < S['ax'][1] - S['wr'] - .05; b = np.clip((P[:, 1] / .04).astype(int), 0, 99); xm = np.full(100, 9.); zm = np.zeros(100); np.minimum.at(xm, b[k], P[k, 0]); np.maximum.at(zm, b[k], P[k, 2]); ok = zm > .5; yy = (np.arange(100) + .5) * .04
     f = lambda A: (lambda y: np.interp(y, yy[ok], np.convolve(np.pad(A[ok], 2, 'edge'), np.ones(5) / 5, 'valid'))); fx, fz = f(xm), f(zm); d0 = lambda: (m.P[:, 0] - fx(m.P[:, 1])) + (fz(m.P[:, 1]) - m.P[:, 2]); q = d0(); dm = np.full(100, 9.); np.minimum.at(dm, b[k], q[k]); fm = f(dm); d = lambda: d0() - fm(m.P[:, 1]); a, h = S['feux']; w = .088; S['fx'] = fx
     c = lambda y0, y1, e: (lambda Q: np.minimum(np.minimum(w - e - d(), np.minimum(Q[:, 1] - y0 - e, y1 - e - Q[:, 1])), 9)); R = lambda m: S['ax'][1] - S['wr'] - .08 - m.P[:, 0]; t = (h - a)
-    zone(m, 'sideA', c(a, h, 0), 13, only=(0, 23), mask=R); zone(m, 'sideA', c(a, a + t * .30, .010), 6, only=(13,), mask=R); zone(m, 'sideA', c(a + t * .30, a + t * .50, .006), 15, only=(13,), mask=R); zone(m, 'sideA', c(a + t * .50, h, .010), 6, only=(13,), mask=R)
+    if S.get('angle'): y0, y1 = S['angle']; zone(m, 'sideA', lambda Q: np.minimum(w + .032 - d(), np.minimum(Q[:, 1] - y0, y1 - Q[:, 1])), 10, only=(0, 23), mask=R)   # v91 : montant d'angle noir
+    zone(m, 'sideA', c(a, h, 0), 13, only=(0, 10, 23), mask=R); zone(m, 'sideA', c(a, a + t * .30, .010), 6, only=(13,), mask=R); zone(m, 'sideA', c(a + t * .30, a + t * .50, .006), 15, only=(13,), mask=R); zone(m, 'sideA', c(a + t * .50, h, .010), 6, only=(13,), mask=R)
     yb = S.get('ybas', .60); zone(m, 'sideA', lambda Q: yb - Q[:, 1], 2, only=(0,), mask=lambda m: np.minimum(S['ax'][1] + .9 - m.P[:, 0], 1.)); ry = float(S['roofy'](S['xr'] + .3)); g = lambda y: float(S['Yi'](y))
     S['fz'] = fz
     if S.get('lisse'): return

@@ -96,9 +96,9 @@ export const PASTILLE = [[cielC, '#ffffff'], [B, rougeC], [B, bleuC], [B, vertC]
 // Panneaux emboutis, portes, rail et trappe : relief calculé une fois par gabarit (pente x, pente y, noir, ombre), lu par le matériau.
 // Aucun triangle de plus, même netteté à toutes les distances.
 const RL = 1024, RH = 512, RF = 704;                                       // flanc 0–704, arrière 704–1024
-const ESSIEU = { '-2.65': -1.51, '-2.775': -1.865, '-3.1': -2.19, '-3.425': -1.865 };   // x arrière de la zone → essieu arrière
+const ESSIEU = { '-2.65': -1.51, '-2.775': -1.865, '-3.1': -2.19, '-3.425': -1.865, '-2.54': -1.438, '-2.8425': -1.7025 }, RECENT = new Set([-2.54, -2.8425]);   // x arrière de la zone → essieu arrière
 function tolerie(T, z) {
-  const ax = ESSIEU[z[0]] - z[0], w = z[1] - z[0], hw = z[4], top = z[3], h = top - z[2], bl = top < 2.2 ? 1.225 : 1.35, m = (z[1] + z[0] + 0.14) / 2 - 0.10 - z[0], by = bl - 0.17;
+  const ax = ESSIEU[z[0]] - z[0], w = z[1] - z[0], hw = z[4], top = z[3], h = top - z[2], neuf = RECENT.has(z[0]), bl = top < 2.2 ? 1.225 : 1.35, m = (z[1] + z[0] + 0.14) / 2 - 0.10 - z[0], by = bl - 0.17;
   const a = toile(RL, RH).getContext('2d', { willReadFrequently: true }), n = toile(RL, RH).getContext('2d', { willReadFrequently: true });
   a.fillStyle = '#c0c0c0'; a.fillRect(0, 0, RL, RH); n.fillStyle = '#000'; n.fillRect(0, 0, RL, RH);
   const face = (x0, l, W, f) => { for (const c of [a, n]) { c.save(); c.beginPath(); c.rect(x0, 0, l, RH); c.clip(); c.translate(x0, 0); c.scale(l / W, RH / h); } f((y) => top - y); a.restore(); n.restore(); };
@@ -109,7 +109,7 @@ function tolerie(T, z) {
   const noir = (x0, y0, x1, y1, r = 0.012) => { plaque(n, '#fff', x0, y0, x1, y1, r); plaque(a, '#f0f0f0', x0, y0, x1, y1, r); };
   face(0, RF, w, (Y) => {
     creux(m + 0.10, Y(top - 0.25), w - 0.15, Y(bl + 0.05)); creux(0.30, Y(top - 0.25), m - 0.10, Y(bl + 0.05));
-    creux(m + 0.10, Y(by), w - 0.15, Y(0.74)); creux(ax + 0.52, Y(by), m - 0.10, Y(0.74), 0.05);
+    if (!neuf) { creux(m + 0.10, Y(by), w - 0.15, Y(0.74)); creux(ax + 0.52, Y(by), m - 0.10, Y(0.74), 0.05); }   // v91 : flancs lisses sous le rail sur les modèles récents
     joint(m, Y(top - 0.16), w - 0.05, Y(0.60), 0.07); joint(0.155, Y(top - 0.13), 0.155, Y(z[2] - 0.2), 0);
     noir(0.34, Y(bl - 0.045), m - 0.02, Y(bl - 0.095), 0.02); plaque(a, '#202020', 0.36, Y(bl - 0.058), m - 0.05, Y(bl - 0.082), 0.01);
     joint(ax + 0.60, Y(1.02), ax + 0.79, Y(0.84), 0.03, 0.008);
@@ -117,7 +117,7 @@ function tolerie(T, z) {
   });
   face(RF, RL - RF, 2 * hw, (Y) => {
     for (const s of [-1, 1]) { const o = (f, x0, y0, x1, y1, ...k) => f(Math.min(hw + s * x0, hw + s * x1), y0, Math.max(hw + s * x0, hw + s * x1), y1, ...k);
-      o(joint, 0.004, Y(top - 0.11), hw - 0.135, Y(0.575), 0.06, 0.012); o(creux, 0.085, Y(top - 0.22), hw - 0.22, Y(1.24)); o(creux, 0.085, Y(1.06), hw - 0.22, Y(0.80), 0.05); }
+      o(joint, 0.004, Y(top - 0.11), hw - 0.135, Y(0.575), 0.06, 0.012); o(creux, 0.085, Y(top - 0.22), hw - 0.22, Y(1.24)); if (!neuf) o(creux, 0.085, Y(1.06), hw - 0.22, Y(0.80), 0.05); }
   });
   const pa = a.getImageData(0, 0, RL, RH).data, pn = n.getImageData(0, 0, RL, RH).data, N2 = RL * RH, H0 = new Float32Array(N2);
   for (let i = 0; i < N2; i++) H0[i] = pa[i * 4] / 255;

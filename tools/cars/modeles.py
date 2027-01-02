@@ -176,3 +176,4 @@ def u17(c): b = fourgon(c); return _util(c, b, 6.85, 1.02, 4.33, .48, monte=.95,
 
 MODELS = {f.__name__: f for f in (lutece, mistral, aurore, concorde, riviera, atlas, odyssee, furia, cargo, taxi, taxi_b, vtc, auto_ecole, tramontane, meridien, fourgon, comete, brigade, police_pn, smur_vl, crs_van, samu_umh, patrol_van, master_b, livr_bleu, livr_expr, pro_btp, pro_loc, pro_demen, pro_plomb, pro_elec, pro_charge, u6, u10, u14, u17)}
 import lyonnais; MODELS.update(lyonnais.MODELS)   # v86 : services lyonnais
+import recents; MODELS.update(recents.MODELS)   # v91 : camionnettes récentes

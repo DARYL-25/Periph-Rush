@@ -316,8 +316,8 @@ export class Player {
         return;
       }
       this.rampO = o;
-      const noSep = t.ramps.sepOff(o, this.s, t.elevationAt(this.s)) == null;
-      if (o.g < 0.35 || (noSep && this.lat < Em + o.mid)) { // revenu sur le périph avant le musoir
+      const noSep = t.ramps.sepOff(o, this.s, t.elevationAt(this.s)) == null, lim = t.ramps.seuil ? t.ramps.seuil(o, this.s) - .1 : Em + o.mid;
+      if (o.g < 0.35 || (noSep && this.lat < lim)) { // revenu sur le périph avant le musoir
         this.ramp = null; this.rampO = null;
       }
       if (this.ramp && this.ramp.kind === 'X') {
@@ -331,7 +331,7 @@ export class Player {
       if (o.parallel) continue;
       // v22 : zébras du musoir franchissables tant que la séparation physique n'a pas commencé
       const noSep = o.g < 1.3 || t.ramps.sepOff(o, this.s, t.elevationAt(this.s)) == null;
-      if (noSep && this.lat > Em + o.mid + 0.2) { this.ramp = o.r; this.rampO = o; return; }
+      if (noSep && this.lat > (t.ramps.seuil ? t.ramps.seuil(o, this.s) : Em + o.mid) + (t.ramps.seuil ? .1 : .2)) { this.ramp = o.r; this.rampO = o; return; }
     }
   }
   latLimits() {

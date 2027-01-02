@@ -61,6 +61,11 @@ export const CATALOG = {
     cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 3.5 },
   u17: { name: 'Fourgon 17 m³', kind: 'van', dims: [6.85, 2.04, 2.8], wb: 4.33, wr: 0.355, plateR: 0.62, plateF: 0.7, brakeY: 1.10, util: true, livZone: [-3.425, 1.035, 0.58, 2.79, 1.0], livs: [0, 1, 2, 3, 4, 5, 6, 7, 8], livP: 0.4,
     cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan], w: 2 },
+  // v91 : camionnettes récentes (tools/cars/recents.py), en plus des précédentes
+  v6: { name: 'Fourgon 6 m³ récent', kind: 'van', dims: [5.08, 1.956, 1.97], wb: 3.098, wr: 0.345, plateR: 0.66, plateXR: 2.56, plateF: 0.62, brakeY: 1.10, livZone: [-2.54, 0.18, 0.56, 1.96, 0.95], livs: [0, 1, 2, 3, 4, 5, 6, 7, 8], livP: 0.25,
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan, P.blancVan, P.blancVan, P.blancVan, P.grisF], w: 8 },
+  v12: { name: 'Fourgon 12 m³ récent', kind: 'van', dims: [5.685, 2.08, 2.5], wb: 3.585, wr: 0.355, plateR: 0.66, plateXR: 2.863, plateF: 0.66, brakeY: 1.10, livZone: [-2.8425, 0.455, 0.58, 2.49, 1.0], livs: [0, 1, 2, 3, 4, 5, 6, 7, 8], livP: 0.25,
+    cols: [P.blancVan, P.grisF, P.noir], colT: [P.blancVan, P.blancVan, P.blancVan, P.blancVan, P.grisF], w: 7 },
   tramontane: { name: 'Tramontane', kind: 'suv', dims: [4.19, 1.8, 1.55], wb: 2.62, wr: 0.338, plateR: 0.77, plateF: 0.5, plateXF: 2.092, plateXR: 2.046, brakeY: 0.93,
     cols: [P.orange, P.blancNacre, P.bleuNuit, ...commonCols, P.grisBleu], w: 7 },
   meridien: { name: 'Méridien', kind: 'suv', dims: [4.51, 1.87, 1.58], wb: 2.8, wr: 0.352, plateR: 0.77, plateF: 0.5, plateXF: 2.25, plateXR: 2.206, brakeY: 0.93,
@@ -476,7 +481,7 @@ export class VehicleFactory {
     const T = this.T;
     const gltf = await new GLTFLoaderClass().loadAsync(url);
     gltf.scene.updateMatrixWorld(true);
-    const tpl = { v45: /cars(45|56|57|58|61|86)/.test(url), parts: { paint: [], glass: [], det: [], bright: [], lensF: [], lensR: [] }, wheels: [] };
+    const tpl = { v45: /cars(45|56|57|58|61|86|91)/.test(url), parts: { paint: [], glass: [], det: [], bright: [], lensF: [], lensR: [] }, wheels: [] };
     const wheelMap = new Map(); // nom → {center, geoms}
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;

@@ -64,8 +64,8 @@ export class Branches {
     this.arrivees(T, dt, player); const o = this._o, L = T.npcs.filter((n) => n.mode === 'branche').sort((a, b) => b.u - a.u), p = {}, p2 = {}; this.track.pointAt(player.s, p);
     for (const n of L) {
       const b = n.br; b.a(n.u, o); let v0 = Math.min(n.v0 * 1.12, o.vmax * (n.heavy ? .8 : 1)), gap = 1e9, vl = 0;
-      // bout de la route modélisée : tant que le joueur peut le voir, il attend là, comme à un feu
-      if (b.k === 'part' && n.u > b.L - 90) { b.a(b.L, p2); const x = p2.x - p.x, z = p2.z - p.z; n.bout = Math.hypot(x, z) < 300 && x * p.tx + z * p.tz > 0; if (n.bout) gap = Math.max(.3, b.L - 2 - n.u - n.len / 2); } else n.bout = false;
+      // bout de la route : caché du périphérique presque partout (b.h) ; sinon, tant que le joueur peut le voir, il attend là, comme à un feu
+      if (b.k === 'part' && !b.h && n.u > b.L - 90) { b.a(b.L, p2); const x = p2.x - p.x, z = p2.z - p.z; n.bout = Math.hypot(x, z) < 340 && x * p.tx + z * p.tz > -60; if (n.bout) gap = Math.max(.3, b.L - 2 - n.u - n.len / 2); } else n.bout = false;
       for (const q of L) if (q !== n && q.br === b && q.u > n.u && Math.abs(q.bo - n.bo) < (q.wid + n.wid) / 2 + .25) { const g = q.u - n.u - (q.len + n.len) / 2; if (g < gap) { gap = g; vl = q.v; } }
       // celui qui arrive regarde sa future file ; le joueur compte aussi
       if (b.k === 'arr' && b.L - n.u < 90) for (const q of [player, ...T.npcs]) if (q !== n && q.mode !== 'branche' && Math.abs((q.lat ?? 0) - n.lat) < (q.wid + n.wid) / 2 + .5) { const g = q.s - n.s - (q.len + n.len) / 2; if (g > -2 && g < gap) { gap = g; vl = q.v; } }

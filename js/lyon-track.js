@@ -151,5 +151,11 @@ export class LyonRamps extends Ramps {
     return { min, max, minDoux, maxDoux };
   }
   medianHalfAt() { return 0; }
+  // v91 : limite entre les voies et la sortie. Avant le nez, le milieu du zébra ; au nez, le milieu de l'îlot réellement construit
+  seuil(o, s) {
+    const r = o.r, l = this.track.mainEdgeAt(s) + o.gap, X = LIM.X[r.i], Dm = r.Dm ??= Math.min(...[1, 3, 5, 7].map((d) => limA(LIM.D, r.b + d, true).v));
+    if (s < r.b || !X || s < X.s) return (l + Math.min(l, Dm)) / 2;
+    const D = limA(LIM.D, s, true).v, G = Math.max(l, limA(X.g, s - X.s, false).v); return (Math.min(Dm, D, G) + G) / 2;
+  }
   mainMin(s, half) { const b = limA(LIM.G, s, true).v + .18; return s > 7341 && s < 7420 || s > 9978 && s < 10070 || s > 31188 && s < 31290 ? Math.min(b, this.gauche ? -40 : b) - .04 + half : b - .04 + half; }
 }
