@@ -289,6 +289,7 @@ export class Player {
     const ph = (this._hzT % 0.8) < 0.42;
     this.blinkOn = (this.hazardT > 0 || this.blinkDir !== 0) && ph;
     // v58 : [gauche, droite], sur les vraies optiques
+    if (b.blinkers?.uSeq) b.blinkers.uSeq.value = Math.min(1, .12 + (this._hzT % 0.8) / 0.26);   // v93 : clignotant à défilement
     if (b.blinkers) b.blinkers.forEach((q, i) => { q.visible = ph && (this.hazardT > 0 || this.blinkDir === (i ? 1 : -1)); });
   }
 

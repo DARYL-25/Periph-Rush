@@ -402,6 +402,13 @@ export function optique(m, fond, coeur) {
   };
   m.customProgramCacheKey = () => 'optique' + fond + coeur; return m;
 }
+// v93 : clignotants à défilement (du centre vers l'extérieur) ; aSeq va de 0 à 1 d'un bout à l'autre du feu
+export const SEQ = new Set(['ouragan', 'magma', 'etoile', 'tornade', 'zephyr']);
+export function defile(m, u) {
+  const avant = m.onBeforeCompile, k = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh) => { avant(sh); sh.uniforms.uSeq = u; sh.vertexShader = 'attribute float aSeq;\nvarying float vSeq;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeq = aSeq;'); sh.fragmentShader = 'uniform float uSeq;\nvarying float vSeq;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif (vSeq > uSeq) discard;'); };
+  m.customProgramCacheKey = () => k + 'seq'; return m;
+}
 export const STOP_ON = ['0.40, 0.0, 0.004', '1.0, 0.10, 0.06'], CLIGNO_ON = ['0.72, 0.20, 0.0', '1.0, 0.56, 0.10'];
 export function haloPos(li, genre) {
   const r = [];
@@ -1281,6 +1288,10 @@ export class VehicleFactory {
       const cr = pousse(CR, -0.004), cf = pousse(CF, 0.004), droite = cr.concat(cf);
       out = { stop: geo(S), blinkR: geo(droite), blinkL: geo(mir(droite)), brake: null, r: cen(S), f: cen(CF), hs: cen(S), hr: cen(cr), hf: cen(cf) };
       out.brake = out.stop;
+      if (SEQ.has(gid)) {
+        out.seq = true;
+        for (const g of [out.blinkR, out.blinkL]) { const p = g.getAttribute('position'), a = new Float32Array(p.count); for (const av of [0, 1]) { let z0 = 9, z1 = 0; for (let i = 0; i < p.count; i++) if (p.getX(i) > 0 === !!av) { const z = Math.abs(p.getZ(i)); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } for (let i = 0; i < p.count; i++) if (p.getX(i) > 0 === !!av) a[i] = .02 + .96 * (Math.abs(p.getZ(i)) - z0) / Math.max(.01, z1 - z0); } g.setAttribute('aSeq', new T.BufferAttribute(a, 1)); }
+      }
     }
     this.geomCache.set(key, out);
     return out;
@@ -1415,7 +1426,8 @@ export class VehicleFactory {
     const blinkers = [new T.Group(), new T.Group()];
     if (lamps) {
       if (!this.blinkMat) this.blinkMat = optique(new T.MeshBasicMaterial({ color: 0xff9a10, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), ...CLIGNO_ON);
-      [lamps.blinkL, lamps.blinkR].forEach((g, i) => { const q = new T.Mesh(g, this.blinkMat); q.rotation.y = -Math.PI / 2; blinkers[i].add(q); this.halos(blinkers[i], lamps, i ? 'R' : 'L'); });
+      const uSeq = lamps.seq ? { value: 1 } : null, bm = uSeq ? defile(optique(new T.MeshBasicMaterial({ color: 0xff9a10, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), ...CLIGNO_ON), uSeq) : this.blinkMat; blinkers.uSeq = uSeq;
+      [lamps.blinkL, lamps.blinkR].forEach((g, i) => { const q = new T.Mesh(g, bm); q.rotation.y = -Math.PI / 2; blinkers[i].add(q); this.halos(blinkers[i], lamps, i ? 'R' : 'L'); });
     }
     for (const q of blinkers) { q.visible = false; group.add(q); }
     const glows = new T.Group(); // compat (les lentilles émissives font le travail)

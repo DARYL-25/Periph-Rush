@@ -9,7 +9,7 @@
 // bundle (group / brake / glows), sans objet dans la scène.
 // ============================================================
 
-import { isLocal, haloPos, optique, STOP_ON, CLIGNO_ON } from './vehicles.js';
+import { isLocal, haloPos, optique, defile, STOP_ON, CLIGNO_ON } from './vehicles.js';
 import { LIRE, NUIT } from './lisible.js';
 
 const LOD_DIST = 34, LOD_DIST2 = 95;
@@ -239,7 +239,9 @@ export class Fleet {
       if (!this.brakeMat45) { this.brakeMat45 = optique(f.glowBrake.clone(), ...STOP_ON); Object.assign(this.brakeMat45, { toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }
       brakeGeo = new Layer(T, this.scene, li.stop.clone(), this.brakeMat45, 96);
       if (!this.blinkMat58) this.blinkMat58 = optique(new T.MeshBasicMaterial({ color: 0xff9a10, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), ...CLIGNO_ON);
-      li.lay = { L: new Layer(T, this.scene, li.blinkL.clone(), this.blinkMat58, 64), R: new Layer(T, this.scene, li.blinkR.clone(), this.blinkMat58, 64) };
+      if (li.seq && !this.blinkMat93) this.blinkMat93 = defile(optique(this.blinkMat58.clone(), ...CLIGNO_ON), this.uSeq ||= { value: 1 });
+      const bm = li.seq ? this.blinkMat93 : this.blinkMat58;
+      li.lay = { L: new Layer(T, this.scene, li.blinkL.clone(), bm, 64), R: new Layer(T, this.scene, li.blinkR.clone(), bm, 64) };
     }
     const lf = li?.f || null;
     const hm = (g) => haloPos(li, g).map(([x, y, z, av]) => lm(-z, y, x, av ? 0 : Math.PI));
@@ -282,6 +284,7 @@ export class Fleet {
       blink: 0,         // -1 gauche, 1 droite, 2 warnings
       taxiFree: Math.random() < 0.45,
       blinkPhase: Math.random(),
+      seq: !!this.factory.lampInfo?.(id)?.seq,
       visible: true,
     };
     if (b.m.deco) { if (liv >= 0 || b.m.livP === 1) h.color.setRGB(1, 1, 1); else { h.color.r += 2; h.color.g += 2; h.color.b += 2; } }
@@ -314,7 +317,7 @@ export class Fleet {
     }
     for (const b of this.buckets.values()) { b.near.begin(); b.brakeGeo?.begin(); b.blinkGeo?.L.begin(); b.blinkGeo?.R.begin(); b.far?.begin(); b.ufar?.begin(); if (b.wheels) for (const l of b.wheels.layers) l.begin(); }
     for (const k in this.L) this.L[k].begin();
-    const blinkOn = (h) => ((this.time + h.blinkPhase) % 0.8) < 0.42;
+    const blinkOn = (h) => ((this.time + (h.seq ? 0 : h.blinkPhase)) % 0.8) < 0.42; if (this.uSeq) this.uSeq.value = Math.min(1, .12 + (this.time % 0.8) / 0.26);   // v93 : défilement en un quart de seconde, puis tenu
     const flash = Math.floor(this.time * 6) % 2;
     const wetLights = this.wet > 0.25;
     const night = this.night;

@@ -6,7 +6,7 @@
 // secours, solde de points du permis (12 au départ).
 // ============================================================
 
-import { CFG, MS, interfileCenter } from './config.js';
+import { CFG, MS } from './config.js';
 import { wrap, loopDelta } from './utils.js';
 
 // barème : excès retenu (km/h) → [amende €, points] ; au-dessus de 50 km/h autorisés, le petit excès coûte 68 €
@@ -81,8 +81,7 @@ export class Rules {
     const eb = traffic.emergBehindPlayer;
     this.emergWarn = null;
     if (eb) {
-      const corridor = interfileCenter(0);
-      const blocking = Math.abs(player.lat - corridor) < (player.wid + eb.npc.wid) / 2 + 0.1;
+      const blocking = Math.abs(player.lat - eb.npc.lat) < (player.wid + eb.npc.wid) / 2 + 0.1;   // v93 : il roule dans une file quand ça circule, entre les files à l'arrêt
       this.emergWarn = { dist: eb.dist, blocking };
       if (blocking && eb.dist < 35) this.blockT += dt; else this.blockT = Math.max(0, this.blockT - dt * 0.5);
       if (this.blockT > 4 && !this.flagged.has(eb.npc)) {
@@ -95,7 +94,7 @@ export class Rules {
   }
 
   get warning() {
-    if (this.emergWarn) return this.emergWarn.blocking ? '🚨 SECOURS — SERREZ-VOUS, LIBÉREZ LE CORRIDOR !' : '🚨 VÉHICULE DE SECOURS DERRIÈRE VOUS';
+    if (this.emergWarn) return this.emergWarn.blocking ? '🚨 SECOURS — SERREZ-VOUS, LAISSEZ-LE PASSER !' : '🚨 VÉHICULE DE SECOURS DERRIÈRE VOUS';
     if (this.hovT > 0 && this.hovT < 2.5) return '◇ VOIE RÉSERVÉE AU COVOITURAGE';
     return null;
   }
