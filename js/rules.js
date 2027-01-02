@@ -61,7 +61,7 @@ export class Rules {
           const kmh = player.v * 3.6;
           this.radarsPassed++;
           const retenue = kmh - (kmh > 100 ? kmh * .05 : 5); // marge technique : 5 km/h, puis 5 % au-delà de 100 km/h
-          if (retenue > CFG.SPEED_LIMIT_KMH) {
+          if (retenue > CFG.SPEED_LIMIT_KMH && player.gyro !== 'bleu') {   // v94 : véhicule prioritaire en intervention
             const [eur, pts] = bareme(retenue - CFG.SPEED_LIMIT_KMH, CFG.SPEED_LIMIT_KMH);
             this.ui.flashRadar?.();
             this.audio.flash?.();
@@ -78,7 +78,7 @@ export class Rules {
     if (traffic.reserved && inLeft) this.hovT += dt; else this.hovT = 0; // simple information, sans pénalité
 
     // secours derrière : laisser le corridor libre (entre voie 1 et voie 2)
-    const eb = traffic.emergBehindPlayer;
+    const eb = player.gyro ? null : traffic.emergBehindPlayer;
     this.emergWarn = null;
     if (eb) {
       const blocking = Math.abs(player.lat - eb.npc.lat) < (player.wid + eb.npc.wid) / 2 + 0.1;   // v93 : il roule dans une file quand ça circule, entre les files à l'arrêt

@@ -300,7 +300,16 @@ async function boot() {
     state = 'running';
     game.start(prog.data.selected, prog.selectedColor(prog.data.selected));
   });
+  // v94 : missions ; le véhicule est chargé au besoin avant le départ
+  const jouerMission = async (id) => {
+    audio.unlock(); let v; try { v = await game.missions.charger(id); } catch (e) { console.warn('mission', e); ui.popup?.('VÉHICULE INDISPONIBLE, RÉESSAIE', 'fine'); return; }
+    state = 'running'; game.start(v, undefined, id);
+  };
+  const rendreVoiture = () => { game.missions.quitter(); if (player.carId !== prog.data.selected) player.setCar(prog.data.selected, prog.selectedColor(prog.data.selected)); };
+  ui.on('mission', jouerMission);
+  ui.on('gyro', () => game.missions.basculer());
   ui.on('garage', () => {
+    rendreVoiture();
     state = 'garage';
     ui.garageIndex = Math.max(0, PLAYER_IDS.indexOf(prog.data.selected));
     ui.garageColor = prog.data.colors[prog.data.selected] ?? 0;
@@ -371,12 +380,14 @@ async function boot() {
     el.addEventListener('wheel', (e) => { photo.dist = Math.max(3, Math.min(40, photo.dist * (1 + Math.sign(e.deltaY) * 0.1))); e.preventDefault(); }, { passive: false });
   }
   ui.on('restart', () => {
+    if (game.missions.m) { jouerMission(game.missions.m.id); return; }
     state = 'running';
     game.start(prog.data.selected, prog.selectedColor(prog.data.selected));
   });
   ui.on('quitToMenu', () => {
     state = 'menu';
     audio.stopEngine(); audio.siren(0); audio.stopRadio();
+    rendreVoiture();
     ui.show('menu');
     game.preview(prog.data.settings.startPorte, prog.data.settings.traffic ?? 1);
   });

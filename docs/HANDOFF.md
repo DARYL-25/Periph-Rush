@@ -1360,3 +1360,11 @@ Un fichier mémoire existe déjà à `C:\Users\daryl\.claude\projects\C--Users-d
 - `resolveOverlaps` : deux véhicules arrêtés trop serrés s'écartent doucement.
 - Clignotants à défilement : `SEQ`, `defile()` dans `js/vehicles.js` (attribut `aSeq`, uniforme `uSeq`). Ouragan : feux élargis et fine bande au milieu, `tools/cars/rs6.py` (une seule fois, sur des GLB v92).
 - Mesures (100 s, heure de pointe) : 15 à 20 % des voitures à l'arrêt (3 à 9 avant), 0 chevauchement. Outils : `tools/essais/bouch.py`, `gyro.py`.
+
+## v94 — Missions et gyrophares du joueur (étape 2)
+- `js/missions.js` : `MISSIONS` (colis, samu, ambu, vsav, crsauto, police, crs, patrouille), `HOPITAUX` (sortie → hôpital réel, Paris et Lyon), `Missions` (`charger` → `preparer` → `lancer` → `update` → `finir`). Étapes : `scene` (s'arrêter derrière l'accident 4,5 s), `hopital` / `sortie` (prendre la bonne sortie), `poursuite` (coller le chauffard 6 s, gyrophares allumés).
+- Gyrophares : bouton `#btn-gyro` (touche G), `player.gyro` = `bleu` (deux-tons), `muet` (ambulance privée, sans son), `orange`. Au `bleu`, pas de PV de vitesse. Gyrophares allumés : pas de points de frôlement.
+- Récompense : pièces (base × étoiles × trafic), 1 à 3 étoiles (temps restant, état du patient ou du colis, carrosserie), grades (`GRADES`). Sauvegarde : `data.missions['ville:id']`. Les missions ne touchent pas au record de score.
+- À Paris, l'ambulance et la CRS autoroutière sont chargées à la demande depuis `assets/cars86`. Le camion de pompiers et le SMUR ne transportent personne : mission finie sur place.
+- `e.garde` (events.js) : la scène d'une mission n'est pas retirée quand elle est à plus de 2 km devant.
+- Essais : `tools/essais/bot.py <ville> <missions> <niveau>` (pilote automatique), `mui.py` (écrans).

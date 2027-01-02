@@ -17,6 +17,7 @@ import { Feel } from './feel.js';
 import { RampLife } from './ambient.js';
 import { Wildlife } from './wildlife.js';
 import { Trains } from './lyon-trains.js';
+import { Missions } from './missions.js';
 
 export class Game {
   constructor({ THREE, scene, track, world, traffic, events, player, ambience, score, ui, audio }) {
@@ -34,6 +35,7 @@ export class Game {
     this.rampLife = new RampLife(THREE, scene, track);
     this.wildlife = new Wildlife(THREE, scene, track);   // v27 : pigeons, feuilles, sacs plastique
     this.trains = track.lyon ? new Trains(THREE, scene, track, world) : null;   // v88 : TER et TGV sur les voies proches
+    this.missions = new Missions(this);   // v94
     traffic.rampLife = this.rampLife;
     world.eventsRef = events;
     player.onLap = (lap) => this.onLap(lap);
@@ -95,7 +97,8 @@ export class Game {
   }
 
   // ---------- démarrage --------------------------------------------------------
-  start(carId, color) {
+  start(carId, color, mission = null) {
+    this.missions.quitter();
     this.state = 'running';
     this.timescale = 1;
     this.slowmoT = 0;
@@ -109,7 +112,8 @@ export class Game {
     this.traffic.level = set.traffic ?? 1;
     this.world.trafficLevel = this.traffic.level;
     const LV = TRAFFIC_LEVELS[this.traffic.level];
-    this.player.reset(carId, this.track.startFor(set.startPorte), color);
+    const mi = mission ? this.missions.preparer(mission, carId) : null;   // v94
+    this.player.reset(carId, mi ? mi.depart : this.track.startFor(set.startPorte), color);
     this.rules.reset(this.traffic.level);
     this.rules.radarsOn = set.radars !== false;
     this.police.enabled = set.jumelles !== false;
@@ -134,7 +138,8 @@ export class Game {
     this._night = null;
     this.applyNight();
     this.world.prebuild(this.player.s);
-    this.ui.showHUD();
+    if (mi) this.missions.lancer();
+    this.ui.showHUD(); this.missions.majBouton();
     this.world.updateVMS(this.player.s, true);
     this.applyCamera();
   }
@@ -200,6 +205,7 @@ export class Game {
     if (this.state === 'running') {
       this.player.update(dt);
       if (this.player.leftPeriph) { this.exitPeriph(); return; }
+      if (this.missions.m) { this.missions.update(dt); if (this.state !== 'running') return; }
       if (this.peage?.update(dt, this)) this.crash(clamp(this.player.v / 40, .36, .8), 'peage', null); else if (this.peage?.ilot(this.player)) this.crash(clamp(this.player.v / 30, .3, .95), 'front', null);
       if (this.rules.update(dt, this.player, this.traffic) === 'permis') { this.endRun('PERMIS INVALIDÉ', 'Plus aucun point sur votre permis : retrait immédiat, la voiture reste au bord de la route.'); return; }
       this.score.update(dt, this.player);
@@ -216,7 +222,7 @@ export class Game {
     if (this.state === 'running') {
       const st = this.ui.prog.data.settings;
       this.rules.radarsOn = st.radars !== false;
-      this.police.enabled = st.jumelles !== false;
+      this.police.enabled = st.jumelles !== false && !this.missions.m;
       this.police.update(dt, this.player, this);
     }
     if (this.state !== 'running' && this.state !== 'crashing') return;
@@ -367,7 +373,9 @@ export class Game {
     const next = this.track.nextPorte(p.s);
     let warning = null;
     const ev = this.events.warningAhead(p.s);
-    if (p.ramp && p.ramp.kind === 'X') {
+    const mi = this.missions.hud();   // v94
+    if (mi?.warning) warning = mi.warning;
+    else if (p.ramp && p.ramp.kind === 'X') {
       const dest = p.ramp.j?.dests?.find((d) => /^Porte/.test(d[0]))?.[0] || p.ramp.j?.dests?.[0]?.[0];
       warning = `⛔ SORTIE${dest ? ' ' + dest.toUpperCase() : ''} — REVENEZ À GAUCHE !`;
     } else if (this.police.chase) {
@@ -397,7 +405,7 @@ export class Game {
       health: p.health,
       permis: this.rules.points,
       fines: this.rules.fines,
-      gps: this.gpsInfo(),
+      gps: this.gpsInfo(mi), mission: mi,
     });
   }
 
@@ -433,7 +441,8 @@ export class Game {
       const d = Math.hypot(ds, n.lat - p.lat);
       if (d < bd) { bd = d; best = { n, ds }; }
     }
-    if (best && bd < 320) {
+    if (p.gyro === 'bleu') a.siren(0.10, 1, 0, dt, this.missions.m?.def.son || 'police');   // v94 : deux-tons du joueur
+    else if (best && bd < 320) {
       const vr = best.ds < 0 ? best.n.v - p.v : p.v - best.n.v; // vitesse de rapprochement
       const dop = 343 / (343 - clamp(vr, -60, 60));
       a.siren(0.16 * Math.pow(1 - bd / 320, 1.6), dop, clamp((best.n.lat - p.lat) / 8, -1, 1), dt, /pomp|vsav/.test(best.n.id) ? 'pompiers' : /samu|smur/.test(best.n.id) ? 'samu' : 'police');
@@ -520,7 +529,7 @@ export class Game {
   }
 
   // bandeau GPS : prochaines sorties et position de la sortie (voie de droite)
-  gpsInfo() {
+  gpsInfo(mi = null) {
     const t = this.track, L = t.length, s = this.player.s;
     const out = [];
     const exits = t.exits.map((x) => ({ x, d: wrap(x.s - s, L) })).filter((o) => o.d > -20).sort((a, b) => a.d - b.d).slice(0, 2);
@@ -529,6 +538,7 @@ export class Game {
       const other = x.dests?.filter((q) => !/^Porte/.test(q[0])).map((q) => q[0]).slice(0, 1)[0];
       out.push({ name, other: other === name ? '' : other, d });
     }
+    if (mi) { out.unshift(mi.gps); if (out[1].name === mi.gps.name) out.splice(1, 1); out.length = Math.min(2, out.length); }
     return out;
   }
 
@@ -575,7 +585,7 @@ export class Game {
 
   // ---------- frôlements ---------------------------------------------------------------
   checkNearMisses() {
-    const p = this.player;
+    const p = this.player; if (p.gyro) return;   // v94 : gyrophares allumés, on remonte les files : pas de points pour ça
     const L = this.track.length;
     for (const n of this.traffic.npcs) {
       const d = loopDelta(n.s, p.s, L);
@@ -645,7 +655,7 @@ export class Game {
     const minor = sev < 0.45 && p.health - sev * 85 > 0;
     if (!minor) return this.crash(sev, kind, npc);
     const dmg = Math.round(sev * 85);
-    p.health -= dmg;
+    p.health -= dmg; this.missions.choc(dmg);
     this.hitCooldown = 0.9;
     this.audio.crash(sev * 0.6);
     if (kind.startsWith('barrier')) this.audio.scrape();
@@ -723,6 +733,7 @@ export class Game {
   }
 
   endRun(title, text) {
+    if (this.missions.m) return this.missions.finir(false, text);
     this.audio.stopRadio?.();
     this.state = 'over';
     this.timescale = 1;
@@ -746,7 +757,16 @@ export class Game {
   }
 
   // le joueur a pris une sortie : hors périphérique = partie perdue
+  // v94 : fin de mission, réussie ou non
+  finMission(r) {
+    if (this.state === 'over') return;
+    this.audio.stopRadio?.(); this.state = 'over'; this.timescale = 1; this.audio.stopEngine(); this.audio.siren?.(0); this.ui.haptic(r.ok ? [30, 40, 30, 40, 60] : [50, 40, 50]);
+    const result = this.withFines(this.score.finalize(this.player)); result.coins = Math.round(result.coins * .5) + r.gain; result.mission = r;
+    const extras = this.ui.prog.applyRun(result); if (r.ok) this.audio.coin();
+    this.ui.showGameOver(result, 0.2, r.texte + this.finesText(), extras, r.ok ? 'MISSION RÉUSSIE' : 'MISSION ÉCHOUÉE'); this.result = result;
+  }
   exitPeriph() {
+    if (this.missions.m) { const q = this.player.ramp || this.player.lastRamp; this.missions.sortie(q?.j); return; }
     this.audio.stopRadio?.();
     this.state = 'over';
     this.timescale = 1;
@@ -768,7 +788,8 @@ export class Game {
     this.audio.siren?.(0);
     const result = this.withFines(this.score.finalize(this.player));
     const extras = this.ui.prog.applyRun(result);
-    const damage = this.damageText(this.crashSeverity, this.crashKind) + this.finesText();
+    const damage0 = this.damageText(this.crashSeverity, this.crashKind), damage = damage0 + this.finesText();
+    if (this.missions.m) { this.missions.m.fini = true; result.mission = { ok: false, etoiles: 0, gain: 0, id: this.missions.m.id }; this.fin ||= ['MISSION ÉCHOUÉE', damage0]; this.player.gyro = null; }
     const f = this.fin; this.fin = null; this.ui.showGameOver(result, this.crashSeverity, f ? f[1] + this.finesText() : damage, extras, f ? f[0] : undefined);
     this.result = result;
   }

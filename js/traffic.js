@@ -450,7 +450,7 @@ export class Traffic {
   // v93 : la voie la plus dégagée au départ, ou le couloir entre les files si tout est à l'arrêt
   choisirCouloir(n, tete = null) {
     const f = this.flux(n.s, 120); n.cor = tete ? tete.cor : !!(f && f.n > 3 && f.v < MS(22)); const right = this.rightLane(n.s);
-    let b = Math.min(1, right), bn = 1e9; for (let k = 0; k <= Math.min(2, right); k++) { const c = this.lc(k, n.s), q = this.npcs.filter((o) => Math.abs(loopDelta(o.s, n.s, this.track.length)) < 70 && Math.abs(o.lat - c) < 1.9).length + k * .3; if (q < bn) { bn = q; b = k; } }
+    let b = Math.min(1, right), bn = 1e9; for (let k = 0; k <= Math.min(2, right); k++) { if (this.laneClosedAt(n.s, k, 300)) continue; const c = this.lc(k, n.s), q = this.npcs.filter((o) => Math.abs(loopDelta(o.s, n.s, this.track.length)) < 70 && Math.abs(o.lat - c) < 1.9).length + k * .3; if (q < bn) { bn = q; b = k; } }
     n.lane = n.laneFrom = n.laneTo = tete ? tete.laneTo : b; n.laneT = 1;
   }
   majUrgence(n, leader, gap, playerObs, dt) {
@@ -1057,7 +1057,7 @@ export class Traffic {
   }
 
   ceder(n, prios, playerObs, dt) {
-    if (n.mode === 'exit' || n.mode === 'enter' || n.mode === 'branche') return 0;
+    if (n.fuyard || n.mode === 'exit' || n.mode === 'enter' || n.mode === 'branche') return 0;
     const L = this.track.length; let P = null, pd = 1e9; for (const e of prios) { const d = loopDelta(n.s, e.s, L); if (d > -10 && d < (e.genre === 'bleu' ? 130 : 80) && Math.abs(d) < pd) { P = e; pd = Math.abs(d); } }
     if (!P) { n.ced = null; n.niche = 0; return 0; }
     if (!n.ced || n.ced.ref !== P.ref || n.ced.g !== P.genre) {
@@ -1072,8 +1072,8 @@ export class Traffic {
     if (c.type === 'non' || c.t < c.delai && c.colle < 1.2) return 0;
     if (n.mode === 'interfile') {   // moto entre les files : elle file devant, et se glisse entre deux voitures dès qu'une place se présente
       if (d > 50 || d < -n.len - 3 || Math.abs(P.lat - n.lat) > 2.6) return 0;
-      if (n.niche) { n.stopT = .2; return n.niche; }
-      n.fuite = .2; const c0 = n.lat;
+      if (n.niche) { n.nicheT += dt; if (n.nicheT > 3 && Math.abs(P.lat - n.lat) < (P.wid + n.wid) / 2 + .12) { n.niche = 0; n.nicheCd = 4; } else { n.stopT = .2; return n.niche; } }   // mal rangé : il repart devant plutôt que de bloquer
+      n.fuite = .2; if ((n.nicheCd = (n.nicheCd || 0) - dt) > 0) return 0; const c0 = n.lat;
       for (const sg of P.lat > c0 ? [-1, 1] : [1, -1]) { const y = sg * 1.75; let ok = true; for (const o of this.npcs) { if (o === n || o.mode === 'branche') continue; const ds = Math.abs(loopDelta(o.s, n.s + n.v * .5, L)); if (ds < (o.len + n.len) / 2 + .35 && Math.abs(o.lat - c0 - y) < (o.wid + n.wid) / 2 + .1) { ok = false; break; } } const ds = Math.abs(loopDelta(playerObs.s, n.s, L)); if (ds < (playerObs.len + n.len) / 2 + .4 && Math.abs(playerObs.lat - c0 - y) < 1.5) ok = false; if (ok && d < 30 && n.v < 6) { n.nicheT = 0; return n.niche = y; } }
       return 0;
     }

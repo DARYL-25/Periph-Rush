@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="icon" type="image/png" href="icons/icon-180.png">
   <link rel="preload" href="assets/fonts/barlow-condensed-latin-900-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=93">
+  <link rel="stylesheet" href="css/style.css?v=94">
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -35,6 +35,7 @@
     <div id="hud-left">
       <div class="chip small" id="hud-clock"><span id="hud-wx">☀</span> <b id="hud-time">12:00</b></div>
       <div class="chip small" id="hud-permis">12 pts</div>
+      <div class="chip small hidden" id="hud-etat"></div>
     </div>
     <div id="hud-gps"><div class="gps-row" id="gps-0"></div><div class="gps-row next" id="gps-1"></div></div>
     <div id="hud-porte"></div>
@@ -65,6 +66,7 @@
       </div>
       <div id="pedals">
         <div id="aux-btns">
+          <button id="btn-gyro" class="hidden" aria-label="Gyrophares">🚨</button>
           <button id="btn-horn" aria-label="Klaxon">📯</button>
           <button id="btn-flash" aria-label="Appel de phares">💡</button>
         </div>
@@ -121,7 +123,7 @@
           <button class="pill" id="pill-hour"><small>HEURE</small><b id="pill-hour-v">Selon trafic</b></button>
           <button class="pill" id="pill-cam"><small>VUE</small><b id="pill-cam-v">Extérieure</b></button>
         </div>
-        <button class="btn play" id="m-play"><span>ROULER</span><i>▶</i></button>
+        <div class="modes"><button class="btn play" id="m-play"><span>ROULER</span><i>▶</i></button><button class="btn play bis" id="m-missions"><span>MISSIONS</span></button></div>
         <div class="tiles">
           <button class="tile" id="m-garage"><i class="ti-car"></i><span><b>GARAGE</b><small id="tile-car"></small></span></button>
           <button class="tile" id="m-plaque"><i class="ti-plaque"></i><span><b>PLAQUE</b><small id="tile-plaque"></small></span></button>
@@ -184,6 +186,16 @@
     </div>
     <div class="panel" id="defis-list"></div>
     <div class="panel" id="stats-globales"></div>
+  </div>
+
+  <!-- ===================== Missions (v94) ===================== -->
+  <div id="missions" class="overlay hidden">
+    <div class="topbar">
+      <button class="btn small" id="mi-back">← RETOUR</button>
+      <div class="screen-title">MISSIONS</div>
+      <div class="chip small" id="mi-grade"></div>
+    </div>
+    <div id="missions-liste"></div>
   </div>
 
   <!-- ===================== Réglages ===================== -->
@@ -310,7 +322,7 @@
 
   <!-- v37 : démarrage — un seul fichier de code, téléchargé avec progression, reprises et message d'erreur toujours visible -->
   <script>
-    window.PERIPH_V = '93'; window.PERIPH_SIZE = 6386941;
+    window.PERIPH_V = '94'; window.PERIPH_SIZE = 6405626;
     (function () {
       var V = window.PERIPH_V, $ = function (i) { return document.getElementById(i); }, offered = false, last = '', since = Date.now();
       var txt = function (t) { $('loading-txt').textContent = t; }, bar = function (p) { $('loading-fill').style.width = p + '%'; };

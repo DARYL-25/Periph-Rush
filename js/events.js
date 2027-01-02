@@ -106,7 +106,7 @@ export class Events {
       for (const b of e.strobes) b.visible = blink2;
       // suppression une fois loin derrière le joueur
       const behind = loopBehind(player.s, e.s1, L);
-      if (behind > 600 && behind < L - 2000) {
+      if (behind > 600 && behind < (e.garde ? 4000 : L - 2000)) {
         this.dispose(e);
         this.active.splice(i, 1);
       }

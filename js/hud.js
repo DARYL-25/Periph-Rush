@@ -4,6 +4,7 @@
 
 import { PAYS, paysDe, dessinerPlaque, plaqueMoto, plaqueDebloquee, PLAQUE_DEFAUT } from './plaques-monde.js';
 import { CATALOG, PLAYER_IDS } from './vehicles.js';
+import { MISSIONS, gradeDe } from './missions.js';
 import { fmtInt, fmtKm, clamp } from './utils.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,12 +29,13 @@ export class UI {
   // ---------- écrans ------------------------------------------------------
   show(id) {
     $('porte-sheet').classList.add('hidden');
-    for (const s of ['menu', 'garage', 'defis', 'reglages', 'pause', 'gameover', 'photo']) {
+    for (const s of ['menu', 'garage', 'defis', 'missions', 'reglages', 'pause', 'gameover', 'photo']) {
       $(s).classList.toggle('hidden', s !== id);
     }
     $('hud').classList.toggle('hidden', id !== null);
     if (id === 'menu') this.refreshMenu();
     if (id === 'defis') this.refreshDefis();
+    if (id === 'missions') this.refreshMissions();
     if (id === 'reglages') this.refreshReglages();
     if (id === 'garage') this.refreshGarage();
   }
@@ -59,6 +61,7 @@ export class UI {
     // klaxon (maintenu) et appel de phares (impulsion)
     hold('btn-horn', () => { this.input.horn = true; this.emit('horn', true); }, () => { this.input.horn = false; this.emit('horn', false); });
     hold('btn-flash', () => { this.emit('flash'); }, () => {});
+    hold('btn-gyro', () => { this.emit('gyro'); }, () => {});   // v94
     // v26 : clignotants
     hold('btn-bl', () => { this.emit('blink', -1); }, () => {});
     hold('btn-br', () => { this.emit('blink', 1); }, () => {});
@@ -74,6 +77,9 @@ export class UI {
     $('m-defis').onclick = () => { this.audio.click(); this.show('defis'); };
     $('m-reglages').onclick = () => { this.audio.click(); this.show('reglages'); };
     $('g-back').onclick = () => { this.audio.click(); this.emit('garageBack'); };
+    $('m-missions').onclick = () => { this.audio.click(); this.show('missions'); };
+    $('mi-back').onclick = () => { this.audio.click(); this.show('menu'); };
+    this.lancerMission = (id) => { this.audio.click(); tiltGesture(); this.emit('mission', id); };
     $('d-back').onclick = () => { this.audio.click(); this.show('menu'); };
     $('r-back').onclick = () => { this.audio.click(); this.show('menu'); };
     $('g-prev').onclick = () => { this.audio.click(); this.garageMove(-1); };
@@ -220,6 +226,7 @@ export class UI {
       if (e.code === 'Escape' || e.code === 'KeyP') this.emit('pause');
       if (e.code === 'KeyH') this.emit('horn', true);
       if (e.code === 'KeyF') this.emit('flash');
+      if (e.code === 'KeyG') this.emit('gyro');   // v94 : gyrophares
       if (e.code === 'KeyV') this.emit('blink', -1);   // v26 : clignotant gauche
       if (e.code === 'KeyB') this.emit('blink', 1);    //       clignotant droit
       if (e.code === 'KeyR') this.cycleRadio();
@@ -235,7 +242,10 @@ export class UI {
     $('speed-val').classList.toggle('over', state.kmh > 62);
     $('hud-score').textContent = fmtInt(state.score);
     $('hud-coins').textContent = `🪙 ${fmtInt(state.coins)}`;
-    $('hud-lap').textContent = state.laps > 0 ? `TOUR ${state.laps + 1}` : 'TOUR 1';
+    const mi = state.mission;   // v94 : en mission, le chrono remplace le compteur de tours
+    $('hud-lap').textContent = mi ? `⏱ ${mi.chrono}` : state.laps > 0 ? `TOUR ${state.laps + 1}` : 'TOUR 1';
+    $('hud-lap').classList.toggle('presse', !!mi?.presse); $('hud').classList.toggle('en-mission', !!mi);
+    $('hud-etat').classList.toggle('hidden', !mi?.etat); if (mi?.etat) { $('hud-etat').textContent = mi.etat; $('hud-etat').classList.toggle('bad', mi.etatBas); }
     $('hud-mult').textContent = `×${state.mult.toFixed(1).replace('.', ',')}`;
     if (state.clock) {
       $('hud-time').textContent = state.clock;
@@ -256,14 +266,15 @@ export class UI {
         const el = $('gps-' + i);
         if (!el) return;
         const d = g.d < 1000 ? `${Math.max(0, Math.round(g.d / 50) * 50)} m` : `${(g.d / 1000).toFixed(1).replace('.', ',')} km`;
-        const soon = i === 0 && g.d < 650;
-        const key = `${g.name}|${d}|${soon}`;
+        const soon = i === 0 && g.d < 650 && !g.libre;
+        const key = `${g.name}|${d}|${soon}|${g.tag || ''}`;
         if (el._k === key) return;
         el._k = key;
         // v23 : destination autoroutière éventuelle, et « voie de droite » à l'approche
         const other = g.other && i === 0 ? `<em>${g.other}</em>` : '';
         el.classList.toggle('soon', soon);
-        el.innerHTML = `<i>${i ? 'PUIS' : soon ? '↘ À DROITE' : 'SORTIE'}</i><b>${g.name.replace(/^Porte /, 'P<sup>te</sup> ')}${other}</b><span>${d}</span>`;
+        el.classList.toggle('but', !!g.tag);
+        el.innerHTML = `<i>${g.tag ? (soon ? '↘ À DROITE' : g.tag) : i ? 'PUIS' : soon ? '↘ À DROITE' : 'SORTIE'}</i><b>${g.name.replace(/^Porte /, 'P<sup>te</sup> ')}${other}</b><span>${d}</span>`;
       });
     }
     const w = $('hud-warning');
@@ -439,6 +450,17 @@ export class UI {
     $('menu-hint').style.display = standalone ? 'none' : '';
   }
 
+  // v94 : liste des missions
+  refreshMissions() {
+    const d = this.prog.data, l = $('missions-liste'), tot = Object.values(d.missions || {}).reduce((a, f) => a + (f.etoiles || 0), 0); l.innerHTML = '';
+    $('mi-grade').textContent = `${gradeDe(tot)} · ${tot} ★`;
+    for (const m of MISSIONS) {
+      const f = d.missions?.[`${this.prog.ville}:${m.id}`] || { etoiles: 0 }, b = document.createElement('button'); b.className = 'mission';
+      b.innerHTML = `<i>${m.icone}</i><span><b>${m.nom}</b><small>${m.texte}</small></span><em><u>${[1, 2, 3].map((k) => `<s class="${k <= f.etoiles ? 'on' : ''}">★</s>`).join('')}</u>jusqu’à ${fmtInt(Math.round(m.base * 2.1 * [1, 1.15, 1.6, 1.35][d.settings.traffic ?? 1] / 10) * 10)} 🪙</em>`;
+      b.onclick = () => this.lancerMission(m.id); l.appendChild(b);
+    }
+  }
+
   refreshDefis() {
     const d = this.prog.data;
     const list = $('defis-list');
@@ -558,6 +580,11 @@ export class UI {
     let extra = '';
     for (const r of extras.rewards) extra += `🏁 Défi réussi : ${r.label} (+${r.reward} 🪙)<br>`;
     for (const id of extras.unlocked) extra += `🔓 Nouveau véhicule débloqué : ${CATALOG[id].name} !<br>`;
+    const mi = result.mission;   // v94
+    if (mi) { extra = `<div class="go-etoiles">${[1, 2, 3].map((k) => `<span class="${k <= mi.etoiles ? 'on' : ''}">★</span>`).join('')}</div>` + (mi.ok ? `Prime : +${fmtInt(mi.gain)} 🪙<br>` : '') + (mi.grade ? `🎖 Nouveau grade : ${mi.grade}<br>` : '') + extra; }
+    $('gameover').classList.toggle('en-mission', !!mi);
+    title.classList.toggle('gagne', !!mi?.ok); $('go-retry').textContent = mi && !mi.ok ? 'RÉESSAYER' : 'REJOUER'; $('go-garage').textContent = mi ? 'MISSIONS' : 'GARAGE';
+    $('go-garage').onclick = () => { this.audio.click(); if (mi) { this.emit('quitToMenu'); this.show('missions'); } else this.emit('garage'); };
     $('go-extra').innerHTML = extra;
     // v26 : bilan de conduite
     const st = result.stats;
